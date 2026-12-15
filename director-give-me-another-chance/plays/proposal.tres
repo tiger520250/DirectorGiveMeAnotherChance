@@ -1,0 +1,388 @@
+[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://plays/scene_book.gd" id="book"]
+[resource]
+script = ExtResource("book")
+title = "求婚"
+lead = "赴约者"
+partner = "恋人"
+token = "Ring"
+doorstep = {"是 我":"我听出来啦。","你 在家 吗":"我在等你呀。","我 有点 紧张":"那我数到三，你再进来。","我 忘了 带花":"没关系，人来了就好。","…":"你在门外练嗓子吗？"}
+partner_mark = 1530.0
+scenery = PackedStringArray("Chair")
+line = "你愿意嫁给我吗"
+speaking_cues = {"tomorrow":"再问一次，或明天再来",
+
+"outside":"告诉她你有点紧张",
+"goal":"问她愿不愿意嫁给你",
+"wait":"举着戒指，再求一次婚",
+"forgot":"拿出戒指再求婚",
+"noise":"慢慢问她愿不愿意嫁你",
+"aside":"换你向她求婚"
+}
+paths = PackedStringArray("你 愿意 嫁给 我 吗", "你 愿意 等 我 吗", "我 忘了 戒指", "我 愿意", "请 等 一下", "明天 再 来 吗")
+moods = PackedStringArray("微笑", "大笑", "俏皮眨眼", "眯眼笑", "闭眼微笑", "开怀大笑")
+signature = "yes"
+notes = PackedStringArray("你揣着戒指，把求婚词练了一路。", "推开门，她却在收拾行李。", "拿出戒指，走近她，单膝跪下。", "把戒指举到胸前，笑着问：", "「你愿意嫁给我吗？」", "她没有回答，先掏出了一张车票。", "明早六点，她要去外地工作一年。", "收起笑容，惊讶地问她何时出发。", "陪她走，就把空手放在心口起誓。", "留下等她，就举手和她约好暗号。", "「我陪你走」或「我等你」", "最后，再向她求婚，或笑着眨眼。")
+late_lines = {"door":"我听见脚步了，进来吧！","handle":"门没锁，铜环往下压。","push":"推门进来吧！","walking":"别站在门口了。","bag":"你是不是忘了什么？","clasp":"包扣卡住了吗？","flap":"包里藏着什么？","fetch":"那一点亮光是戒指吗？","tear":"封口撕不开吗？","pull":"信纸还在里面呢。","unfold":"还有半页没展开。","read":"要不你说「信给你」，我自己看。","pose":"你是来求婚的吗？我等着呢。","speak":"那我先回去了？","retry":"等你准备好了再来吧。","receive":"够不到，再靠近一点吧。"}
+headlines = {
+  "tomorrow": "戒指收进口袋，约在明天再见",
+  "cut": "导演喊停，演出提前落幕",
+  "yes": "两张车票，一枚戒指，她说愿意",
+  "station": "一年后，他们凭一个眨眼认出了彼此",
+  "platform": "戒指留在掌心，答案留给明早的站台",
+  "wait": "戒指还在路上，婚期未定",
+  "forgot": "戒指失踪，求婚变寻物启事",
+  "noise": "一句也听不清，她却笑了",
+  "aside": "求婚词说反了，全场先答应",
+  "silent": "戒指很亮，台上很静",
+  "reverse": "她抢先一步，把问题问了回来",
+  "pause_line": "两个人同时深吸了一口气",
+  "vow": "一枚戒指，两个人的誓词",
+  "reverse_yes": "她先开口，你说了愿意",
+  "empty_hands": "没带戒指，他们用小指订了婚",
+  "partners": "他们决定，先从一起吃饭开始",
+  "flowers": "第二天，门口有两束花",
+  "runaway": "她数到三，你还是没开口",
+  "shared_key": "她把另一把钥匙给了你",
+  "different": "他们约定给彼此一点时间",
+  "rain": "雨下了一整夜，两人共撑一把伞",
+  "proposal_dawn": "第一班车载着两个人去看海",
+  "slow": "这一晚，他们把晚饭吃得很慢"
+}
+followups = {
+  "train": {
+    "step": 6,
+    "goal": "听到她要远行",
+    "hint": "「明早就走吗？」",
+    "seconds": 32,
+    "late": "车票我先收好。等你想清楚再说。",
+    "timeout": "platform",
+    "require": "shock",
+    "retry": "真的，明早六点。你怎么还笑得出来？",
+    "answers": {
+      "明早 就 走 吗": {
+        "say": "嗯。要去一年。你想跟我走，还是等我回来？",
+        "next": "decision",
+        "action": "concern"
+      }
+    }
+  },
+  "decision": {
+    "step": 7,
+    "goal": "一起走还是等她",
+    "require": "",
+    "hint": "「我陪你走」或「我等你」",
+    "seconds": 22,
+    "late": "你不用现在就答应。明早，车站见。",
+    "timeout": "platform",
+    "answers": {
+      "我 陪你 走": {
+        "say": "陪我走？那你把手放在心口，再说一次。",
+        "next": "heart",
+        "action": "listen"
+      },
+      "我 等你": {
+        "say": "还记得咱们的暗号吗？把空手举到脸旁。",
+        "next": "signal",
+        "action": "wave"
+      },
+      "让我 想想": {
+        "say": "好。汤还热着，先坐一会儿吧。",
+        "next": "slow",
+        "action": "curtsy"
+      }
+    }
+  },
+  "heart": {
+    "step": 8,
+    "goal": "把空手放心口",
+    "hint": "「我说到做到」",
+    "seconds": 28,
+    "late": "手都在抖。先别急着保证。",
+    "timeout": "platform",
+    "require": "heart",
+    "retry": "把没拿戒指的那只手放在胸口。",
+    "answers": {
+      "我 说到 做到": {
+        "say": "那就买两张票。刚才那句话，你能笑着再问一遍吗？",
+        "next": "again",
+        "action": "cheer"
+      }
+    }
+  },
+  "signal": {
+    "step": 8,
+    "goal": "举手约定暗号",
+    "hint": "「一言为定」",
+    "seconds": 28,
+    "late": "那我就当你在跟我道别啦。",
+    "timeout": "platform",
+    "require": "raise",
+    "retry": "空着的手，举到脸旁边，我才看得见呀。",
+    "answers": {
+      "一言 为定": {
+        "say": "还差一个眨眼！笑着眨一下，说好来接我。",
+        "next": "wink",
+        "action": "wave"
+      }
+    }
+  },
+  "again": {
+    "step": 9,
+    "goal": "笑着再求一次婚",
+    "hint": "「你愿意嫁给我吗？」",
+    "seconds": 36,
+    "late": "等到了车站，再问我一次吧。",
+    "timeout": "platform",
+    "require": "offer",
+    "retry": "让我看清你的笑脸，还有那枚戒指。",
+    "answers": {
+      "你 愿意 嫁给 我 吗": {
+        "say": "我愿意！明早六点，别忘了带上我。",
+        "finish": "yes",
+        "action": "cheer"
+      }
+    }
+  },
+  "wink": {
+    "step": 9,
+    "goal": "笑着眨一只眼",
+    "hint": "「我来接你」",
+    "seconds": 30,
+    "late": "明年这时候，别忘了来车站。",
+    "timeout": "platform",
+    "require": "wink",
+    "retry": "嘴角翘起来，只闭一只眼。咱们的暗号呀！",
+    "answers": {
+      "我 来 接你": {
+        "say": "我愿意。明年今天，我会在人群里找这个暗号。",
+        "finish": "station",
+        "action": "cheer"
+      }
+    }
+  },
+  "reverse": {
+    "goal": "这回换她来问",
+    "hint": "答应，或请求慢一点",
+    "late": "你刚刚说的愿意，还算数吗？",
+    "answers": {
+      "我 愿意": {
+        "say": "这次听清了。你说了两次愿意。",
+        "finish": "reverse_yes",
+        "action": "cheer"
+      },
+      "慢 一点 好吗": {
+        "say": "好。那今晚从哪儿开始？",
+        "next": "slow",
+        "action": "curtsy"
+      },
+      "我们 一起 说": {
+        "say": "那就一起。你先许个愿。",
+        "next": "vow",
+        "action": "cheer"
+      }
+    }
+  },
+  "slow": {
+    "goal": "把今晚留给两个人",
+    "hint": "一起吃饭，或散步",
+    "late": "不急，先把汤喝完。",
+    "answers": {
+      "一起 吃饭": {
+        "say": "好，我订了两个人的位置。",
+        "finish": "partners",
+        "action": "wave"
+      },
+      "出去 走走": {
+        "say": "在下雨呢。我的伞够大。",
+        "finish": "rain",
+        "action": "wave"
+      }
+    }
+  },
+  "vow": {
+    "goal": "许一个小小的愿",
+    "hint": "一起回家，或去看海",
+    "late": "不用许大愿，明天见。",
+    "answers": {
+      "每天 一起 回家": {
+        "say": "这个给你。以后不用敲门了。",
+        "finish": "shared_key",
+        "action": "cheer"
+      },
+      "明早 去 看海": {
+        "say": "第一班车五点半，别睡过头。",
+        "finish": "proposal_dawn",
+        "action": "wave"
+      }
+    }
+  },
+  "forgot": {
+    "goal": "没带戒指怎么办",
+    "hint": "拉钩，或拿出戒指",
+    "late": "下次出门记得摸摸口袋。",
+    "answers": {
+      "那就 拉钩": {
+        "say": "小指给我。拉了钩就不能反悔。",
+        "finish": "empty_hands",
+        "action": "cheer"
+      },
+      "我 去 找找": {
+        "say": "要我在这里等你多久？",
+        "next": "tomorrow",
+        "action": "listen"
+      },
+      "你 愿意 嫁给 我 吗": {
+        "scripted": true
+      }
+    }
+  },
+  "tomorrow": {
+    "goal": "约好明天做什么",
+    "hint": "带花，或再等一等",
+    "late": "那就说好了，明天见。",
+    "answers": {
+      "明天 我 带花": {
+        "say": "我也准备了一束。别笑。",
+        "finish": "flowers",
+        "action": "cheer"
+      },
+      "再 等 一阵": {
+        "say": "别约日子了，想好了再来。",
+        "finish": "different",
+        "action": "listen"
+      },
+      "你 愿意 嫁给 我 吗": {
+        "scripted": true
+      }
+    }
+  },
+  "pause_line": {
+    "goal": "她开始倒数了",
+    "hint": "请她来问，或一起说",
+    "late": "三……算啦，今天先放过你。",
+    "answers": {
+      "换你 问我": {
+        "say": "那我问啦。你愿意嫁给我吗？",
+        "next": "reverse",
+        "action": "wave"
+      },
+      "我们 一起 说": {
+        "say": "好，先说最想一起做的事。",
+        "next": "vow",
+        "action": "listen"
+      },
+      "你 愿意 嫁给 我 吗": {
+        "scripted": true
+      }
+    },
+    "timeout": "runaway",
+    "seconds": 12
+  },
+  "wait": {
+    "require": "offer",
+    "retry": "跪下举起戒指，笑一笑，再问我一次。",
+    "seconds": 35,
+    "goal": "她愿意再听一次",
+    "hint": "单膝献戒，或换她来问",
+    "late": "我等过你啦，今天就到这儿。",
+    "answers": {
+      "你 愿意 嫁给 我 吗": {
+        "scripted": true
+      },
+      "换你 问我": {
+        "say": "胆小鬼。那你愿意嫁给我吗？",
+        "next": "reverse",
+        "action": "cheer"
+      },
+      "明天 再 来 吗": {
+        "say": "明天，你会带什么来？",
+        "next": "tomorrow",
+        "action": "wave"
+      }
+    }
+  }
+}
+roles = {
+  "赴约者": {},
+  "恋人": {
+    "events": [
+      {
+        "event": "heard",
+        "value": "我愿意",
+        "say": "我都还没问呢！你愿意嫁给我吗？",
+        "ending": "reverse",
+        "action": "cheer"
+      },
+      {
+        "event": "heard",
+        "value": "请等一下",
+        "say": "那我数到三。一，二……",
+        "ending": "pause_line",
+        "action": "listen"
+      },
+      {
+        "event": "heard",
+        "value": "明天再来吗",
+        "action": "wave",
+        "say": "明天也在这里。你会带什么来？",
+        "ending": "tomorrow"
+      },
+      {
+        "event": "knock",
+        "say": "怎么还站在外面？",
+        "action": "look"
+      },
+      {
+        "event": "entrance",
+        "say": "先别看我的行李。你手里藏了什么？",
+        "action": "wave"
+      },
+      {
+        "event": "empty",
+        "say": "你的手里好像少了什么？",
+        "action": "listen",
+        "ending": "forgot"
+      },
+      {
+        "event": "pose",
+        "say": "跪下来，举高一点嘛。",
+        "action": "listen",
+        "ending": "wait"
+      },
+      {
+        "event": "heard",
+        "value": "你愿意嫁给我吗",
+        "say": "等一下。你看这张票……我明早就得走了。",
+        "action": "concern",
+        "ending": "train"
+      },
+      {
+        "event": "heard",
+        "value": "你愿意等我吗",
+        "say": "那我再给你一次机会。",
+        "action": "curtsy",
+        "ending": "wait"
+      },
+      {
+        "event": "heard",
+        "value": "我忘了戒指",
+        "say": "先摸摸你的挎包！",
+        "action": "concern",
+        "ending": "forgot"
+      },
+      {
+        "event": "noise",
+        "say": "慢点，我听着呢。",
+        "action": "look",
+        "ending": "noise"
+      },
+      {
+        "event": "aside",
+        "say": "该我说这句吧？",
+        "action": "clap",
+        "ending": "aside"
+      }
+    ]
+  }
+}

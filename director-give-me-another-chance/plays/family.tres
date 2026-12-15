@@ -1,0 +1,26 @@
+[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://plays/scene_book.gd" id="book"]
+[resource]
+script = ExtResource("book")
+roles = {
+  "女儿": {
+    "start": "等信",
+    "events": [
+      {
+        "from": "等信",
+        "event": "letter",
+        "to": "保密",
+        "action": "listen",
+        "say": "先别告诉爸爸。"
+      },
+      {
+        "event": "heard",
+        "value": "他还活着",
+        "to": "放心",
+        "action": "bow",
+        "say": "谢谢你告诉我。"
+      }
+    ]
+  },
+  "访客": {}
+}

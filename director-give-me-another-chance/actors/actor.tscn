@@ -1,0 +1,101 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://actors/actor_rig.gd" id="1"]
+[ext_resource type="Resource" path="res://actors/skins/mime.tres" id="2"]
+
+[ext_resource type="Script" path="res://actors/body_part.gd" id="3"]
+[ext_resource type="Script" path="res://actors/limb.gd" id="4"]
+
+[node name="Actor" type="Node2D"]
+script = ExtResource("1")
+skin = ExtResource("2")
+
+[node name="Pelvis" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="RightHip" type="Node2D" parent="."]
+script = ExtResource("4")
+position = Vector2(-23, 0)
+rotation = 0.17453293
+
+[node name="Art" type="Sprite2D" parent="RightHip"]
+
+[node name="Knee" type="Node2D" parent="RightHip"]
+script = ExtResource("3")
+rotation = -0.06981317
+
+[node name="Art" type="Sprite2D" parent="RightHip/Knee"]
+
+[node name="Ankle" type="Node2D" parent="RightHip/Knee"]
+script = ExtResource("3")
+rotation = -0.10471976
+
+[node name="Art" type="Sprite2D" parent="RightHip/Knee/Ankle"]
+
+[node name="LeftHip" type="Node2D" parent="."]
+script = ExtResource("4")
+position = Vector2(23, 0)
+rotation = -0.17453293
+
+[node name="Art" type="Sprite2D" parent="LeftHip"]
+
+[node name="Knee" type="Node2D" parent="LeftHip"]
+script = ExtResource("3")
+rotation = 0.06981317
+
+[node name="Art" type="Sprite2D" parent="LeftHip/Knee"]
+
+[node name="Ankle" type="Node2D" parent="LeftHip/Knee"]
+script = ExtResource("3")
+rotation = 0.10471976
+
+[node name="Art" type="Sprite2D" parent="LeftHip/Knee/Ankle"]
+
+[node name="Chest" type="Node2D" parent="."]
+script = ExtResource("3")
+
+[node name="RightShoulder" type="Node2D" parent="Chest"]
+script = ExtResource("4")
+position = Vector2(-39, -114)
+rotation = 0.90757121
+
+[node name="Art" type="Sprite2D" parent="Chest/RightShoulder"]
+
+[node name="Elbow" type="Node2D" parent="Chest/RightShoulder"]
+script = ExtResource("3")
+rotation = 0.6981317
+
+[node name="Art" type="Sprite2D" parent="Chest/RightShoulder/Elbow"]
+
+[node name="Wrist" type="Node2D" parent="Chest/RightShoulder/Elbow"]
+script = ExtResource("3")
+rotation = 0.52359878
+
+[node name="Art" type="Sprite2D" parent="Chest/RightShoulder/Elbow/Wrist"]
+
+[node name="LeftShoulder" type="Node2D" parent="Chest"]
+script = ExtResource("4")
+position = Vector2(39, -114)
+rotation = -0.90757121
+
+[node name="Art" type="Sprite2D" parent="Chest/LeftShoulder"]
+
+[node name="Elbow" type="Node2D" parent="Chest/LeftShoulder"]
+script = ExtResource("3")
+rotation = -0.6981317
+
+[node name="Art" type="Sprite2D" parent="Chest/LeftShoulder/Elbow"]
+
+[node name="Wrist" type="Node2D" parent="Chest/LeftShoulder/Elbow"]
+script = ExtResource("3")
+rotation = -0.52359878
+
+[node name="Art" type="Sprite2D" parent="Chest/LeftShoulder/Elbow/Wrist"]
+
+[node name="Art" type="Sprite2D" parent="Chest"]
+
+[node name="Neck" type="Node2D" parent="Chest"]
+script = ExtResource("3")
+position = Vector2(0, -131)
+
+[node name="Art" type="Sprite2D" parent="Chest/Neck"]

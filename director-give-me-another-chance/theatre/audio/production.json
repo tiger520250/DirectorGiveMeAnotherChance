@@ -1,0 +1,250 @@
+{
+  "provider": "Beatra",
+  "status": "generated",
+  "format": "mp3, wav",
+  "tracks": [
+    {
+      "name": "score",
+      "type": "instrumental",
+      "title": "幕布后的小步舞",
+      "prompt": "Instrumental chamber theatre comedy, nimble pizzicato strings, muted upright piano, dry bassoon replies and soft brushes at 92 BPM. A four bar wink, two wistful waltz variations, then the opening motif. Intimate, sparse dialogue-friendly mix, no vocals or applause.",
+      "files": [
+        "score.mp3",
+        "score_b.mp3"
+      ],
+      "net_charged_credits": 360
+    },
+    {
+      "name": "laugh",
+      "prompt": "Small theatre audience chuckles then bursts into warm laughter, no speech or music.",
+      "duration_seconds": 4,
+      "files": [
+        "laugh.mp3"
+      ],
+      "net_charged_credits": 61
+    },
+    {
+      "name": "clap",
+      "prompt": "Small live auditorium, enthusiastic uneven applause, natural room tail, no voices or music.",
+      "duration_seconds": 4,
+      "files": [
+        "clap.mp3"
+      ],
+      "net_charged_credits": 61
+    },
+    {
+      "name": "director",
+      "prompt": "Comical gruff theatrical director sighs, throat clears, impatient tut, no words or music.",
+      "duration_seconds": 1.5,
+      "files": [
+        "director.mp3"
+      ],
+      "net_charged_credits": 61
+    },
+    {
+      "name": "actor",
+      "prompt": "Short whimsical muffled puppet mouth syllable, expressive and completely unintelligible, isolated clean dry sound, no words.",
+      "duration_seconds": 0.6,
+      "files": [
+        "actor.mp3"
+      ],
+      "net_charged_credits": 61
+    },
+    {
+      "name": "tap",
+      "type": "sfx",
+      "files": [
+        "tap.wav"
+      ],
+      "prompt": "One tactile wooden ticket punch click, bright and crisp, playful small hardwood contact. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_fc3975e21736193c013f38f7db756c2bd2131ac6",
+      "artifact_id": "artifact_01M9X0ZGSZKDYDSRYW83BCFDYY",
+      "original_seconds": 0.96,
+      "duration_seconds": 0.6543,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "tick",
+      "type": "sfx",
+      "files": [
+        "tick.wav"
+      ],
+      "prompt": "Single very gentle high wooden bead tick, delicate intimate UI reading cue, light and unobtrusive. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_3cb967d4ca6e515d39b54a2afd6be5e15136b57c",
+      "artifact_id": "artifact_01M9X11EVBKYPVW3EAWDXBD14J",
+      "original_seconds": 0.96,
+      "duration_seconds": 0.37,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "step",
+      "type": "sfx",
+      "files": [
+        "step.wav"
+      ],
+      "prompt": "A single light leather shoe footfall on hollow wooden stage boards, short muted heel clop. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_224680213ae35b7ef7c0a30ad3106305fd7801b4",
+      "artifact_id": "artifact_01M9X11ES377XPS2106N6QMWYH",
+      "original_seconds": 0.96,
+      "duration_seconds": 0.5399,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "thud",
+      "type": "sfx",
+      "files": [
+        "thud.wav"
+      ],
+      "prompt": "One comic soft body flop onto a wooden stage, cloth slap and a low resonant hollow thump. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_b9126cdfb120214fa3f2ef17ce314293a9599649",
+      "artifact_id": "artifact_01M9X14SN00TW4S1K0DJSRQXJ4",
+      "original_seconds": 1.6,
+      "duration_seconds": 0.6335,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "bow",
+      "type": "sfx",
+      "files": [
+        "bow.wav"
+      ],
+      "prompt": "Tiny celebratory stage flourish, three quick rising pizzicato strings and glockenspiel notes ending in a bright major chord. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_3e7aae8b425d54a5af31b20a79b8d6aa740e2404",
+      "artifact_id": "artifact_01M9X14XSCG17RB8CC64ZM3CTQ",
+      "original_seconds": 2.88,
+      "duration_seconds": 2.3666,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "knock",
+      "type": "sfx",
+      "files": [
+        "knock.wav"
+      ],
+      "prompt": "Two quick firm human knuckle knocks on a hollow wooden front door, distinct and dry. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_90f18f6bb0a4d5b5ee3d3bb6b77dcddad1cd1cb7",
+      "artifact_id": "artifact_01M9X157D21G11M414YKA462Y3",
+      "original_seconds": 1.68,
+      "duration_seconds": 1.1834,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "latch",
+      "type": "sfx",
+      "files": [
+        "latch.wav"
+      ],
+      "prompt": "A small antique brass door latch clicking down, a compact satisfying mechanical clack. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_b3fa82e94bfcced729ba8f8337d4916a9c60c073",
+      "artifact_id": "artifact_01M9X1579CHV00B1WWK32S3E9W",
+      "original_seconds": 1.2,
+      "duration_seconds": 0.4672,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "slide",
+      "type": "sfx",
+      "files": [
+        "slide.wav"
+      ],
+      "prompt": "A heavy varnished stage door sliding open with soft wood friction and a quiet stop. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_51603315c41e0e3882ecc93db325ca5feba4e4bb",
+      "artifact_id": "artifact_01M9X15EDAPE9EQJ061735EW9W",
+      "original_seconds": 2.16,
+      "duration_seconds": 1.8088,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "tear",
+      "type": "sfx",
+      "files": [
+        "tear.wav"
+      ],
+      "prompt": "One short crisp rip along a perforated kraft paper theatre ticket. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_7c5ef500da19d8d854ddd39c476dfc4e808f2436",
+      "artifact_id": "artifact_01M9X15E7AX2B245Y66P278VHV",
+      "original_seconds": 1.04,
+      "duration_seconds": 0.557,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "curtain",
+      "type": "sfx",
+      "files": [
+        "curtain.wav"
+      ],
+      "prompt": "Velvet theatre curtains sweeping briskly open on a rail, silky fabric rush with tiny ring rattles. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_76a62e64a854b878f1f8a0b6079dfe13910c21f0",
+      "artifact_id": "artifact_01M9X15N9K2QJCYHXG0RAHT8A5",
+      "original_seconds": 2.64,
+      "duration_seconds": 1.456,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "paper",
+      "type": "sfx",
+      "files": [
+        "paper.wav"
+      ],
+      "prompt": "One thin sheet of stationery unfolding, close soft paper flick and rustle. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_cb283b3096936bbc95b5b94c7c8ffeb7d2cdf324",
+      "artifact_id": "artifact_01M9X15NBFSGP7GJBEM60F9R9H",
+      "original_seconds": 1.36,
+      "duration_seconds": 0.9837,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "pop",
+      "type": "sfx",
+      "files": [
+        "pop.wav"
+      ],
+      "prompt": "A single round playful lip pop, tiny soap bubble bursting cartoon plop, clean bright pitched attack. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_e007e8221c2c9c75f9671a79d5fd844c533f4cfa",
+      "artifact_id": "artifact_01M9X15XWY9QMSGWGT6Y7PAP5X",
+      "original_seconds": 0.96,
+      "duration_seconds": 0.3981,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "chime",
+      "type": "sfx",
+      "files": [
+        "chime.wav"
+      ],
+      "prompt": "A single delicate hanging brass theatre bell ping with a warm shimmering decay. Immediate attack, close dry studio sound. Isolated game sound effect, no background, no voice, no backing music.",
+      "model": "elevenlabs-sfx-v3",
+      "task_id": "task_mcp_d70beaed83be92f842e7f6a16c38f696d498d30e",
+      "artifact_id": "artifact_01M9X15YJQEA6BZF6YQ9ZARKTM",
+      "original_seconds": 2.4,
+      "duration_seconds": 1.9308,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "wind",
+      "files": [
+        "wind.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "An unmistakable airy gust of wind blowing across a wooden theatre stage, a soft rushing draft at first swelling to a strong sweeping whoosh with fluttering paper at the crest, then a short smooth decay. Intimate dry isolated game foley, natural, no music, no speech, no thunder.",
+      "task_id": "task_mcp_23849f7d4cb9edccf1d47ca2a83e46c91385e611",
+      "artifact_id": "artifact_01M9XEBK2S9PGJ0YZB3ZAFCSY7",
+      "original_seconds": 8.96,
+      "duration_seconds": 5,
+      "net_charged_credits": 65
+    }
+  ],
+  "net_charged_credits": 1462
+}

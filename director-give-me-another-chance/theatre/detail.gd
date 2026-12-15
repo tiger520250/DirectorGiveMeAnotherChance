@@ -1,0 +1,324 @@
+extends Node2D
+## 道具和演员特写共享时钟、返回、失衡中断和单指路由。
+const Prop = preload("res://props/prop.gd")
+const Mirror = preload("res://theatre/face_view.gd")
+const Mouth = preload("res://theatre/mouth_view.gd")
+const BACK := Rect2(51,43,194,70)
+const NONE := -10
+const CENTER := Vector2(800,450)
+const HELP := Rect2(1468,42,76,76)
+var asking := false
+var hint_left := 0.0
+var frame: CloseupFrame
+var leaving: CloseupFrame
+
+# 特写内容始终使用舞台中心坐标；只有外框负责转场，退出时不再接收操作。
+class CloseupFrame extends Node2D:
+	var pivot := Node2D.new()
+	var source: Vector2
+	var initial_scale: float
+	var motion: Tween
+
+	func _init(origin: Vector2, switching: bool) -> void:
+		source = origin
+		initial_scale = 0.89 if switching else 0.14
+		show_behind_parent = true
+		add_child(pivot)
+		set_open(0.0)
+
+	func _draw() -> void:
+		draw_rect(Rect2(0,0,1600,900),Color("0a152699"))
+
+	func set_open(t: float) -> void:
+		pivot.scale = Vector2.ONE * lerpf(initial_scale,1.0,t)
+		pivot.position = source.lerp(CENTER,t) - CENTER*pivot.scale
+		pivot.modulate.a = smoothstep(0.0,0.46,t)
+		self_modulate.a = 1.0 if initial_scale > 0.5 else t
+
+	func unfold(switching: bool) -> void:
+		motion = create_tween()
+		motion.tween_method(set_open,0.0,1.0,0.16 if switching else 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+	func settle() -> void:
+		if motion.is_running(): motion.kill()
+		set_open(1.0)
+
+	func fold(origin: Vector2) -> void:
+		motion.kill()
+		source = origin
+		initial_scale = 0.14
+		var target := Vector2.ONE * initial_scale
+		motion = create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		motion.tween_property(pivot,"scale",target,0.18)
+		motion.tween_property(pivot,"position",source-CENTER*target,0.18)
+		motion.tween_property(self,"modulate:a",0.0,0.18)
+		motion.chain().tween_callback(queue_free)
+
+@onready var stage = get_parent()
+var item: Prop
+var view
+var finger := NONE
+var returning := false
+var outside_press := false
+var link := ""
+var saved_line
+var saved_last := ""
+const NAV := {"letter":"读信", "face":"调表情", "talk":"说台词"}
+var point := Vector2.ZERO
+
+
+func open(prop: Prop) -> void:
+	if visible or not stage.can_perform() or not prop.closeup_scene or not prop.lifted(): return
+	item = prop
+	item.released.connect(close)
+	_show_view(item.closeup_scene.instantiate(),item)
+
+
+func open_entry(subject: Node) -> void:
+	if visible or not stage.can_perform() or stage.body.fallen: return
+	stage.body.stumbled.connect(close)
+	_show_view(preload("res://props/entry_view.gd").new(),subject)
+
+
+func open_face() -> void:
+	if visible or not stage.can_perform() or not stage.body.rig.skin.face: return
+	stage.body.stumbled.connect(close)
+	_show_view(Mirror.new(),stage.body.rig)
+
+
+func open_mouth() -> void:
+	if visible or not stage.can_perform(): return
+	stage.body.stumbled.connect(close)
+	_show_view(Mouth.new(),stage.body.rig)
+
+
+func _origin() -> Vector2:
+	if item: return stage.to_local(item.global_position)
+	if view is Mirror or view is Mouth: return stage.body.controls[stage.body.HEAD]+stage.body.position
+	if view.kind == "bag": return stage.hud.bag_center()
+	var door = stage.get_node("Door")
+	return door.position + door.KNOCKER
+
+
+func _show_view(content: Node2D, subject: Node) -> void:
+	stage.pointer.reset_selection()
+	stage.props.clear_offer()
+	view = content
+	if is_instance_valid(leaving): leaving.queue_free()
+	view.position = CENTER
+	var switching := is_instance_valid(frame)
+	frame = CloseupFrame.new(CENTER,switching)
+	add_child(frame)
+	frame.pivot.add_child(view)
+	view.bind(subject,stage)
+	if not switching: frame.source = _origin()
+	frame.set_open(0.0)
+	frame.unfold(switching)
+	self_modulate.a = 0.0
+	stage.stage_rate = 0.4
+	show()
+	stage.hud.queue_redraw()
+
+
+# 特写之间只转交本次会话的句子；回舞台后按正常流程接戏。
+func links() -> Dictionary:
+	var targets := {}
+	if not view or (not item and not (view is Mirror or view is Mouth)): return targets
+	var letter = stage.props.get_node("Letter")
+	var next_y := 312
+	for key in NAV:
+		if key=="letter" and (not letter.lifted() or item==letter): continue
+		if key=="face" and (view is Mirror or not stage.body.rig.skin.face): continue
+		if key=="talk" and view is Mouth: continue
+		if item and letter.step()<3: continue
+		targets[key] = Rect2(1382,next_y,177,77)
+		next_y += 96
+	return targets
+
+func _jump(key: String) -> void:
+	if view is Mouth:
+		saved_line = view.line
+		saved_last = view.last
+	_detach(true)
+	match key:
+		"face": open_face()
+		"letter": open(stage.props.get_node("Letter"))
+		"talk":
+			open_mouth()
+			if saved_line and view is Mouth:
+				saved_line.known.merge(view.line.known,true)
+				view.line = saved_line
+				view.last = saved_last
+				view.bubbles = saved_line.choices()
+
+func close() -> void:
+	saved_line = null
+	saved_last = ""
+	_detach()
+
+func _detach(switching := false) -> void:
+	if not view: return
+	cancel()
+	if item: item.released.disconnect(close)
+	else: stage.body.stumbled.disconnect(close)
+	hint_left = 0.0
+	if switching:
+		frame.queue_free()
+	else:
+		leaving = frame
+		frame = null
+		view.process_mode = Node.PROCESS_MODE_DISABLED
+		leaving.show_behind_parent = false
+		leaving.z_index = z_index
+		leaving.reparent(stage,false)
+		leaving.fold(_origin())
+	item = null
+	view = null
+	stage.stage_rate = 1.0
+	hide()
+	stage.hud.queue_redraw()
+
+
+func cancel() -> void:
+	finger = NONE
+	link = ""
+	returning = false
+	outside_press = false
+	asking = false
+	if view: view.cancel()
+
+
+func _inside(p: Vector2) -> bool:
+	var local: Vector2 = p-view.position
+	if view is Mouth:
+		return Rect2(-561,-288,1122,635).has_point(local) or Rect2(-520,-399,935,113).has_point(local) or Rect2(557,-317,230,131).has_point(local)
+	if view is Mirror: return Rect2(-472,-314,944,628).has_point(local) or Rect2(-225,338,450,72).has_point(local)
+	if item: return Rect2(-450,-305,900,619).has_point(local) or Rect2(-197,-322,390,75).has_point(local)
+	return Rect2(-511,-306,1022,603).has_point(local)
+
+func press(id: int, p: Vector2) -> void:
+	if finger != NONE: return
+	frame.settle()
+	self_modulate.a = 1.0
+	finger = id
+	point = p
+	asking = view.has_method("hint") and HELP.has_point(p)
+	if asking: return
+	hint_left = 0.0
+	returning = BACK.has_point(p)
+	var targets := links()
+	for key in targets:
+		if targets[key].has_point(p):
+			link = key
+			return
+	outside_press = not returning and not _inside(p)
+	if outside_press: return
+	if not returning: view.press(p - view.position)
+
+
+func move(id: int, p: Vector2) -> void:
+	if finger != id or outside_press: return
+	point = p
+	if not outside_press and not asking and not returning and link.is_empty(): view.move(p - view.position)
+
+
+func release(id: int, p: Vector2, cancelled: bool) -> void:
+	if finger != id: return
+	if asking:
+		if not cancelled and HELP.has_point(p): hint_left = 0.0 if hint_left > 0 else 4.0
+		cancel()
+		return
+	if not link.is_empty():
+		var action := link
+		var targets := links()
+		cancel()
+		if not cancelled and targets.has(action) and targets[action].has_point(p): _jump(action)
+		return
+	if outside_press:
+		if not cancelled and not _inside(p) and point.distance_to(p)<22: close()
+		else: cancel()
+		return
+	if not cancelled and returning and BACK.has_point(p):
+		stage.sound.cue("tap")
+		close()
+		return
+	if not cancelled:
+		move(id, p)
+		if not returning and view.has_method("finish"): view.finish(p-view.position)
+	cancel()
+	_finish_prop()
+
+
+func _finish_prop() -> void:
+	if not view or not view.has_method("complete") or not view.complete(): return
+	if view is Mouth: close()
+	elif not item and view.kind=="bag" and stage.props.get_node("Letter").lifted():
+		_jump("letter")
+	else:
+		close()
+
+
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+
+func _process(dt: float) -> void:
+	if not visible: return
+	hint_left = maxf(0.0,hint_left-dt)
+	self_modulate.a = minf(1.0,self_modulate.a+dt*5.5)
+	if item and not item.lifted():
+		close()
+		return
+	if hint_left<=0 and not asking and view and view.has_method("advance_prop"):
+		view.advance_prop(dt)
+	if finger == NONE or view is Mouth: _finish_prop()
+	if not view: return
+	view.queue_redraw()
+	queue_redraw()
+
+
+func _draw() -> void:
+	if not view: return
+	var hud = stage.hud
+	var r := BACK
+	draw_rect(Rect2(r.position + Vector2(4,6),r.size),hud.INK)
+	if returning and BACK.has_point(point): r.position.y += 4
+	draw_rect(r,hud.PAPER)
+	draw_rect(r,hud.INK,false,4)
+	var center := r.get_center()
+	draw_polyline([center+Vector2(-48,-13),center+Vector2(-64,0),center+Vector2(-48,13)],hud.INK,6,true)
+	label("回舞台", center+Vector2(18,0),32,hud.INK)
+	stage.show_run.sheet.pressure(self,stage.show_run)
+	var audience = stage.show_run.reception
+	if stage.show_run.live() and audience.urged and audience.age<2.4 and hint_left<=0:
+		var bubble := Vector2(1292,780+4*sin(12*audience.age))
+		draw_rect(Rect2(bubble-Vector2(104,28),Vector2(208,56)),hud.INK)
+		draw_rect(Rect2(bubble-Vector2(100,24),Vector2(200,48)),hud.GOLD)
+		label("接着演！" if audience.crowd=="laugh" else "别停，快！",bubble,27,hud.INK)
+	if stage.body.danger > 0.5:
+		label("快失衡了！",Vector2(1340,80),29,hud.GOLD)
+	if view.has_method("hint"):
+		var help_center := HELP.get_center()
+		draw_circle(help_center,29,hud.INK)
+		draw_circle(help_center,27,hud.PAPER,false,2,true)
+		label("?",help_center,32,hud.GOLD if asking or hint_left > 0 else hud.PAPER)
+	var targets := links()
+	for key in targets:
+		var tab: Rect2 = targets[key]
+		if link==key: tab.position.y += 5
+		draw_rect(tab.grow(4),hud.INK)
+		draw_rect(tab,hud.PAPER if link==key else hud.GOLD)
+		label(NAV[key]+"  ›",tab.get_center(),29,hud.INK)
+	if hint_left > 0 and view.has_method("hint"):
+		var words: String = view.hint()
+		var width: float = hud.heavy.get_string_size(words,0,-1,27).x + 56
+		draw_rect(Rect2(800-width/2,806,width,56),hud.INK)
+		label(words,Vector2(800,834),27,hud.PAPER)
+
+
+func label(text: String, at: Vector2, size: int, color: Color) -> void:
+	var font: Font = stage.hud.heavy
+	var offset := Vector2(-font.get_string_size(text,0,-1,size).x, font.get_ascent(size)-font.get_descent(size))*0.5
+	draw_string(font, (at+offset).round(), text, 0, -1, size, color)

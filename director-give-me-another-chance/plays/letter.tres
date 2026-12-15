@@ -1,0 +1,293 @@
+[gd_resource type="Resource" format=3]
+[ext_resource type="Script" path="res://plays/scene_book.gd" id="book"]
+[resource]
+script = ExtResource("book")
+title = "最后一封信"
+lead = "送信人"
+partner = "妻子"
+notes = PackedStringArray("她一直在等丈夫回家。", "你带来的信里，却是他的死讯。", "敲门进屋，从挎包里拿出信。", "你可以读完信，告诉她：", "「他不会回来了。」", "也可以说「信给你」，让她自己读。")
+scenery = PackedStringArray("Chair", "Desk")
+doorstep = {"有人 在吗":"谁呀？门没锁。","我 来 送信":"是他的信吗？快进来！","请 问 有人吗":"在，在呢！","我 走错 了":"那……信还给我吗？","…":"外面风大，听不清。"}
+partner_mark = 1550.0
+line = "他不会回来了"
+speaking_cues = {"ticket":"回答他还会不会回来",
+
+"outside":"告诉她你是来送信的",
+"goal":"告诉妻子坏消息",
+"unread":"先读信的最后一行",
+"hope":"劝她别再去车站等了",
+"noise":"慢慢说出坏消息",
+"aside":"说清他还会不会回来"
+}
+late_lines = {"door":"外面是送信的吗？请进！","handle":"门没锁，铜环往下压。","push":"推门进来吧！","walking":"别站在门口了。","bag":"你说的信呢？","clasp":"包扣卡住了吗？","flap":"包里藏着什么？","fetch":"把信抽出来吧。","tear":"封口撕不开吗？","pull":"信纸还在里面呢。","unfold":"还有半页没展开。","read":"要不你说「信给你」，我自己看。","pose":"你是来求婚的吗？我等着呢。","speak":"你不说，我就自己读了。","retry":"我明白了，今天就到这里吧。","receive":"够不到，再靠近一点吧。"}
+headlines = {
+  "ticket": "一张返程票，两个人的等待",
+  "cut": "导演喊停，演出提前落幕",
+  "caught": "噩耗传来，有人接住了她",
+  "missed": "信送到了，人没接住",
+  "hope": "末班车已过，她还在等",
+  "handed": "信交到了妻子手里，她选择自己读",
+  "noise": "一句也没听懂，她却点了头",
+  "aside": "送信人临场改词，结局成谜",
+  "silent": "全场屏息，等来一出默剧",
+  "platform": "站台见，谁也没说是哪一天",
+  "at_door": "门开着，她等了一整夜",
+  "promise": "说好了，明早一起去车站",
+  "truth_letter": "她读完了你没敢说的那一行",
+  "ticket_letter": "两张纸拼出了一次告别",
+  "one_seat": "只有一个座位，他让给了你",
+  "return_ticket": "她把票退了，买了两碗热面",
+  "platform_pair": "末班车开走，长椅上还有两个人",
+  "paper_boat": "他们把车票折成了一只船",
+  "empty_platform": "广播停了，她最后一个离开站台",
+  "light_on": "从今夜起，门灯为归家的人亮",
+  "wrong_door": "门牌没错，回来的人却不是他",
+  "confess": "她没有原谅那句善意的谎话"
+}
+followups = {
+  "hope": {
+    "goal": "给她一个归期",
+    "hint": "说「明早」或改口",
+    "late": "不说也好。我再等一班。",
+    "answers": {
+      "明早 回来": {
+        "say": "明早几点？你陪我去吗？",
+        "next": "promise",
+        "action": "wave"
+      },
+      "我 说谎 了": {
+        "say": "我问了你两遍。你才肯说。",
+        "finish": "confess",
+        "action": "sad"
+      },
+      "他 不会 回来 了": {
+        "say": "刚刚……你还说他活着。",
+        "action": "sad",
+        "ending": "swoon",
+        "read": true
+      },
+      "请 别 再 去 车站 等 他 了": {
+        "say": "车站……我昨天还去过。",
+        "action": "sad",
+        "ending": "swoon",
+        "read": true
+      }
+    },
+    "handoff": {
+      "say": "最后一行……你刚才骗了我。",
+      "finish": "truth_letter",
+      "action": "sad"
+    }
+  },
+  "promise": {
+    "goal": "要陪她去吗",
+    "hint": "陪她去，或承认说谎",
+    "late": "那我自己去。",
+    "answers": {
+      "我 陪你 去": {
+        "say": "要是最后一班也没他呢？",
+        "next": "platform",
+        "action": "concern"
+      },
+      "我 说谎 了": {
+        "say": "那我明早就不去了。请你走吧。",
+        "finish": "confess",
+        "action": "sad"
+      }
+    },
+    "handoff": {
+      "say": "明早？这封信可没这么写。",
+      "finish": "truth_letter",
+      "action": "sad"
+    }
+  },
+  "ticket": {
+    "goal": "交代车票的来历",
+    "hint": "只剩一张，还是退票？",
+    "late": "算了，票你留着。",
+    "answers": {
+      "只剩 一张": {
+        "say": "他把座位让给你了？",
+        "next": "one_seat",
+        "action": "concern"
+      },
+      "把票 退了 吧": {
+        "say": "够买两碗面。坐下，趁热吃。",
+        "finish": "return_ticket",
+        "action": "wave"
+      },
+      "他 不会 回来 了": {
+        "say": "所以，只有票回来了。",
+        "action": "sad",
+        "ending": "swoon",
+        "read": true
+      }
+    },
+    "handoff": {
+      "say": "信说让我看背面……是他的笔迹。",
+      "finish": "ticket_letter",
+      "action": "listen"
+    }
+  },
+  "one_seat": {
+    "goal": "最后一个座位",
+    "hint": "说是，或陪她等车",
+    "late": "他连这个也要让。",
+    "answers": {
+      "是 他让我坐的": {
+        "say": "那就替他好好活着。",
+        "finish": "one_seat",
+        "action": "sad"
+      },
+      "我 陪你 等": {
+        "say": "如果一直等不到呢？",
+        "next": "platform",
+        "action": "listen"
+      },
+      "把票 折成 小船": {
+        "say": "他小时候也这么折。这里要压平。",
+        "finish": "paper_boat",
+        "action": "wave"
+      }
+    }
+  },
+  "platform": {
+    "goal": "最后一班车要开了",
+    "hint": "陪她等，或劝她回家",
+    "late": "天亮前，我还想再等等。",
+    "answers": {
+      "一起 等到 天亮": {
+        "say": "往边上坐坐，给我留个位置。",
+        "finish": "platform_pair",
+        "action": "listen"
+      },
+      "我们 回家 吧": {
+        "say": "等广播停了，我们就走。",
+        "finish": "empty_platform",
+        "action": "sad"
+      }
+    }
+  },
+  "at_door": {
+    "goal": "她要去开门了",
+    "hint": "告诉她门外是谁",
+    "late": "门别关，他没带钥匙。",
+    "answers": {
+      "是我 送信的": {
+        "say": "我把你的脚步听成他的了。",
+        "finish": "wrong_door",
+        "action": "sad"
+      },
+      "留盏 灯 吧": {
+        "say": "好。你回去的路也能亮一点。",
+        "finish": "light_on",
+        "action": "listen"
+      }
+    }
+  }
+}
+roles = {
+  "妻子": {
+    "start": "等待",
+    "events": [
+      {
+        "event": "heard",
+        "value": "我去车站等他",
+        "say": "如果末班车也没有他呢？",
+        "ending": "platform",
+        "action": "concern"
+      },
+      {
+        "event": "heard",
+        "value": "他回来了",
+        "say": "真的？那门外是谁？",
+        "ending": "at_door",
+        "action": "wave"
+      },
+      {
+        "event": "heard",
+        "value": "他去车站了",
+        "say": "我也去。你陪我等到几点？",
+        "ending": "platform",
+        "action": "wave"
+      },
+      {
+        "event": "heard",
+        "value": "他把返程的车票留给了我",
+        "action": "concern",
+        "say": "票在你手里，那他呢？",
+        "ending": "ticket"
+      },
+      {
+        "event": "knock",
+        "say": "请进！",
+        "action": "listen"
+      },
+      {
+        "event": "entrance",
+        "say": "他哪天回来？我去车站接他。",
+        "action": "wave"
+      },
+      {
+        "event": "offer",
+        "say": "好，递给我吧。",
+        "action": "listen"
+      },
+      {
+        "event": "handed",
+        "say": "是他的字……我自己读。",
+        "action": "listen",
+        "ending": "handed"
+      },
+      {
+        "event": "noise",
+        "say": "慢慢说，我在听。",
+        "action": "concern",
+        "ending": "noise"
+      },
+      {
+        "event": "aside",
+        "say": "他到底还回不回来？",
+        "action": "look",
+        "ending": "aside"
+      },
+      {
+        "event": "caught",
+        "say": "谢谢……让我靠一会儿。",
+        "action": "sad"
+      },
+      {
+        "from": "等待",
+        "event": "letter",
+        "to": "询问",
+        "action": "listen",
+        "say": "有他的消息吗？"
+      },
+      {
+        "event": "heard",
+        "value": "他还活着",
+        "to": "期待",
+        "ending": "hope",
+        "action": "cheer",
+        "say": "那他什么时候回来？"
+      },
+      {
+        "event": "heard",
+        "value": "请别再去车站等他了",
+        "to": "悲伤",
+        "ending": "swoon",
+        "action": "sad",
+        "say": "原来……我等不到他了。"
+      },
+      {
+        "event": "heard",
+        "value": "他不会回来了",
+        "to": "悲伤",
+        "ending": "swoon",
+        "action": "sad",
+        "say": "不会回来了……"
+      }
+    ]
+  },
+  "送信人": {}
+}

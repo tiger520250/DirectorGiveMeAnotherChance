@@ -1,0 +1,228 @@
+extends RefCounted
+## 从同一张剧场版画拆出的活动景片。前排位于幕布前方。
+const MOON = preload("res://theatre/art/proscenium/moon.png")
+const WHEEL = preload("res://theatre/art/proscenium/wheel.png")
+const CLOUD = preload("res://theatre/art/proscenium/cloud.png")
+const BOARDS = preload("res://theatre/art/proscenium/boards.png")
+const RAIL = preload("res://theatre/art/proscenium/rail.png")
+const HEAD = preload("res://theatre/art/proscenium/head.png")
+const COAT = preload("res://theatre/art/proscenium/coat.png")
+const NOTES = preload("res://theatre/art/proscenium/notes.png")
+const VIEWER = preload("res://theatre/art/proscenium/viewer.png")
+# 前两片为云，第三片为月亮。挂点和绳长也用于点击判定。
+const HANG := [Vector2(427,147),Vector2(876,220),Vector2(660,161),Vector2(543,139),Vector2(799,179),Vector2(962,127),Vector2(588,114)]
+const STAGE_HANG := [Vector2(291,337),Vector2(1115,139),Vector2(372,219),Vector2(504,151),Vector2(620,109),Vector2(992,148),Vector2(447,242)]
+var anchors := HANG
+const DIRECTOR := ["台下那位，掌声留到谢幕！", "我没睡。我在听你的停顿。", "这一遍，试试把我也骗过去。", "再给一次机会？好，最后第八次。"]
+const CROWD := ["他刚才，是不是冲我挥手了？", "嘘……导演在偷听。", "票钱值了。月亮都是真吊的！", "再来一次！这回我不眨眼。"]
+const OFFSET := Vector2(-224,-142)
+const INK := Color("161a21")
+var pieces: Array[Vector2] = []
+var swings := {}
+var hovered := ""
+var nod_at := -10.0
+var cheer_at := -10.0
+var fan := -1
+const NOTES_BY_PIECE := [0,12,7,2,9,14,4]
+var phrase := {}
+var last_note := -10.0
+var remarks := 0
+var cheers := 0
+var program := false
+var clock := 0.0
+
+func advance(c, cursor: Vector2) -> void:
+	clock = c.stage.time
+	program = c.stage.menu and not c.title.visible
+	anchors = HANG if c.stage.menu else STAGE_HANG
+	pieces.resize(HANG.size())
+	for i in HANG.size():
+		var rest: Vector2 = anchors[i]
+		if program and i==2: rest = Vector2(897,127)
+		var age: float = c.stage.time-swings.get(i,-20.0)
+		var angle := 0.053*sin(c.stage.time*(1.15+i*0.074)+i*2.3)
+		angle += 0.32*sin(age*7.9)*exp(-age*1.55)
+		pieces[i] = Vector2(rest.x,0)+Vector2(0,rest.y).rotated(angle)
+	hovered = hit(cursor) if c.stage.pointer.selected<0 and not c.stage.guide else ""
+
+func _seat(id: int, t: float) -> Vector2:
+	var i := id%15
+	var row := int(id>=15)
+	var x := -45+112*i if not row else -101+165*i
+	var y := 764+(i%3)*13 if not row else 818-(i%2)*20
+	var phase := 1.91*i+row*0.73
+	var delay := absf(x+67*(1.59 if row else 1.05)-_wave_x())*0.0013
+	var beat := clampf((t-cheer_at-delay)/0.58,0,1)
+	var bounce := (46 if id==fan else 23)*sin(beat*PI)*(1.0-beat*0.38)
+	return Vector2(x,y+5*sin(t*(1.8+i%3*0.32)+phase)-bounce)
+
+func _wave_x() -> float:
+	return 6+165*(fan-15) if fan>=15 else 25+112*fan
+
+func hit(p: Vector2) -> String:
+	if Rect2(1300,665,200,194).has_point(p) or Rect2(1210,775,342,125).has_point(p): return "house:director"
+	if p.y>718 and (p.x<296 or p.x>1552):
+		for id in range(25,-1,-1):
+			var k := 1.59 if id>=15 else 1.05
+			var delta := (p-_seat(id,clock))/k-Vector2(67,37)
+			if delta.length()<41 or (absf(delta.x)<54 and delta.y>28): return "house:fan:"+str(id)
+	if p.y>385: return ""
+	for i in pieces.size():
+		if program and i not in [2,5]: continue
+		var r := Vector2(84,26) if i<2 else Vector2.ONE*(49 if i==2 else 28)
+		if ((p-pieces[i])/r).length()<1: return "house:piece:"+str(i)
+	return ""
+
+func tap(stage, key: String) -> void:
+	var id := key.get_slice(":",2).to_int() if key.count(":")==2 else -1
+	match key.get_slice(":",1):
+		"piece":
+			swings[id] = stage.time
+			stage.sound.cue("chime",pow(2.0,NOTES_BY_PIECE[id]/12.0))
+			if stage.time-last_note>1.45: phrase.clear()
+			last_note = stage.time
+			phrase[id] = true
+			if phrase.size()>=4 and (stage.menu or not stage.show_run.live()):
+				phrase.clear()
+				fan = 16
+				cheer_at = stage.time
+				stage.sound.cue("clap")
+				stage.say("再弹一遍！这次我跟得上。",3.4)
+				stage.audience_speaking = true
+		"director":
+			nod_at = stage.time
+			stage.sound.cue("director",1.0+0.05*(remarks%3))
+			var line: String = DIRECTOR[remarks%DIRECTOR.size()]
+			if stage.audience_speaking and stage.time-cheer_at<3.8: line = "第三排那位，要不您上来演？"
+			elif program: line = "戒指别弄丢了。上次找了半宿。" if stage.show_run.proposal() else "那封信，先念给自己听。"
+			elif stage.body.fallen: line = "好，先别起来。这一幕就叫落幕。"
+			stage.say(line,3.8)
+			remarks += 1
+		"fan":
+			fan = id
+			stage.sound.cue("laugh" if stage.body.fallen or cheers%2==0 else "clap",1.04,-3.0)
+			cheer_at = stage.time
+			var line: String = CROWD[cheers%CROWD.size()]
+			if not stage.audience_speaking and stage.time-nod_at<3.8: line = "导演，您挡着我看戏啦！"
+			elif stage.body.fallen: line = "哎哟！这一下是剧本里写的吗？"
+			stage.say(line,3.8)
+			stage.audience_speaking = true
+			cheers += 1
+
+func decorations(c, t: float, fly_out := 0.0) -> void:
+	for i in pieces.size():
+		if program and i not in [2,5]: continue
+		var top := Vector2(897 if program and i==2 else anchors[i].x,0)
+		var point := pieces[i]
+		var age: float = t-swings.get(i,-20.0)
+		var hot := hovered=="house:piece:"+str(i)
+		var radius := 17.0 if i<2 else (46.0 if i==2 else 15.0+3*(i%3))
+		var angle := Vector2.DOWN.angle_to(point-top)
+		if fly_out>0:
+			var lift := smoothstep(0.12*i,0.96+0.12*i,fly_out)
+			point.y -= lift*(anchors[i].y+120)
+			if point.y < -100: continue
+		var hook := point+Vector2.UP.rotated(angle)*radius
+		if hook.y>0:
+			c.draw_line(top,hook,INK,5,true)
+			c.draw_line(top,hook,c.CREAM if hot else c.SUN,2,true)
+		c.draw_circle(hook,5,INK,true,-1,true)
+		c.draw_circle(hook,4,c.SUN,false,2,true)
+		var scale := 1.0+0.12*sin(age*14)*exp(-age*4)
+		if i<2:
+			c.draw_set_transform(point,angle*0.68,Vector2.ONE*0.51*scale)
+			c.draw_texture(CLOUD,Vector2(-217,-161),Color(1.35,1.32,1.26))
+		elif i==2:
+			c.draw_set_transform(point,-0.22+angle+0.1*sin(t*0.91),Vector2.ONE*0.45*scale)
+			c.draw_texture(MOON,Vector2(-144,-144))
+		else:
+			c._star(c,point,radius*scale+1,c.CREAM if i%2 else c.SUN,angle)
+			c.draw_circle(point,3,c.SUN if i%2 else c.CREAM,true,-1,true)
+		c.draw_set_transform(Vector2.ZERO)
+		if hot or age<0.48:
+			var u := minf(age/0.48,1.0)
+			for j in 5:
+				var v := Vector2.RIGHT.rotated(j*TAU/5+0.36)
+				var d := Vector2(69,23) if i<2 else Vector2.ONE*radius
+				var a := point+v*(d+Vector2.ONE*(5+u*11))
+				c.draw_line(a,a+v*(4+15*sin(PI*u)),c.CREAM,2.8,true)
+
+func scenery(c, t: float, center: Vector2) -> void:
+	decorations(c,t)
+	c.draw_set_transform(center,t*0.087,c.sun.scale)
+	c.draw_texture(WHEEL,Vector2(-344,-344),c.sun.modulate)
+	c.draw_set_transform(Vector2.ZERO)
+	c.draw_texture(BOARDS,Vector2(0,616))
+
+func seats(c, t: float, reaction: float, watching: bool, reception = null) -> void:
+	var mode: String = reception.director if reception else "watch"
+	var crowd: String = reception.crowd if reception else "watch"
+	var beat: float = reception.age if reception else 0.0
+	c.draw_texture(RAIL,Vector2(0,719))
+	for row in 2:
+		for i in (11 if row else 15):
+			var offset := 1.91*i+row*0.73
+			var id := i+row*15
+			var turn := sin(1.25*t+offset)
+			var point := _seat(id,t)-Vector2(0,15*reaction*absf(sin(t*9+offset)))
+			var delay := beat-0.08*((id*5)%7)
+			var act := crowd if delay>=0.0 else "watch"
+			if act=="laugh":
+				turn += 1.55*sin(delay*15+offset)
+				point.y -= 14*absf(sin(delay*9+offset))
+			elif act=="clap": point.y -= 18*absf(sin(delay*8+offset))
+			elif act=="yawn": point.y += 7*(1.0-cos(delay*2.7))
+			var local := t-cheer_at if id==fan else 10.0
+			if hovered=="house:fan:"+str(id): point.y -= 6
+			c.draw_set_transform(point,0.065*turn+0.12*sin(local*15)*exp(-local*4),Vector2.ONE*(1.59 if row else 1.05))
+			if local<0.72 or hovered=="house:fan:"+str(id):
+				for j in 3:
+					var v := Vector2.UP.rotated((j-1)*0.52)
+					var a := Vector2(70,36)+v*39
+					c.draw_line(a,a+v*(6+13*sin(PI*minf(1,local/0.72))),c.GOLD,3,true)
+			c.draw_texture(VIEWER,Vector2.ZERO,Color.WHITE if row else Color("c6cdd6"))
+			if fposmod(t+offset,4.2)<0.16 or act in ["laugh","yawn"]:
+				c.draw_rect(Rect2(62,24,31,16),INK if row else Color("11151c"))
+				if act in ["laugh","yawn"]:
+					for x in [67,82]: c.draw_line(Vector2(x,35),Vector2(x+7,33),c.PAPER,2,true)
+			if act=="tear": c.draw_circle(Vector2(83,42+6*sin(5*delay)),2.8,Color("82d9df"))
+			if act=="clap" and (i+row)%2==0:
+				var opening := 6.0+7.0*absf(sin(12*delay+offset))
+				for side in [-1,1]:
+					var hand := Vector2(82+side*opening,59)
+					c.draw_line(hand+Vector2(4*side,13),hand,c.GOLD,7,true)
+	c.draw_set_transform(Vector2.ZERO)
+	c.draw_colored_polygon([Vector2(300,788),Vector2(451,761),Vector2(1280,770),Vector2(1254,904),Vector2(289,904)],INK)
+	var age := t-nod_at
+	var speaking: bool = not c.theatre.actor_speaking and not c.theatre.audience_speaking and c.theatre.reveal.count<c.theatre.subtitle.length()
+	var pop := sin(minf(1,age/0.52)*PI)
+	watching = watching or age<1.8 or hovered=="house:director" or speaking or mode in ["prompt","despair","applaud","frown"]
+	var read := smoothstep(0.28,0.82,sin(1.24*t)) if not watching else 0.0
+	var origin := Vector2(1417,780+3*sin(2.5*t))
+	var nod := reaction*0.11*sin(t*15)+pop*0.19+0.16*exp(-age*2.3)*sin(age*16)
+	if mode in ["nod","applaud"]: origin.y += 8*sin(12*beat)
+	if mode=="despair": nod += 0.16*sin(15*beat)
+	if mode=="prompt": nod -= 0.13
+	c.draw_set_transform(origin,-0.14)
+	c.draw_texture(COAT,OFFSET)
+	c.draw_set_transform(origin+Vector2(0,read*6-pop*17),-0.12-read*0.17+0.044*sin(t*2)+nod)
+	c.draw_texture(HEAD,OFFSET)
+	var blink := 1.0-smoothstep(0,0.11,absf(fposmod(t,3.1)-1.4))
+	for i in 2:
+		var eye := Vector2(-25,-24) if i else Vector2(-80,-29)
+		var shift := Vector2(-9+2*read,-7+15*read)
+		if blink>0.6: c.draw_line(eye-Vector2(13,0),eye+Vector2(13,0),INK,5,true)
+		else: c.draw_circle(eye+shift,11 if i else 9,INK,true,-1,true)
+	if mode in ["despair","frown"]:
+		for x in [-80,-25]: c.draw_line(Vector2(x-12,-53),Vector2(x+12,-47),INK,5,true)
+	if speaking or mode=="prompt":
+		c.draw_rect(Rect2(-49,27,23,6+9*absf(sin(t*19))),INK)
+	if watching or reaction>0.1:
+		for i in 3:
+			var v := Vector2.LEFT.rotated(-0.1+0.41*i)
+			var p := Vector2(-116,-34)+v*9
+			c.draw_line(p,p+v*(23+8*sin(9*t)),c.GOLD,5,true)
+	if mode=="prompt": pop -= 1.25+0.3*sin(17*beat)
+	c.draw_set_transform(origin+Vector2(0,-17*read+3*sin(3*t)+pop*16),-0.14+read*0.07+pop*0.15)
+	c.draw_texture(NOTES,OFFSET)
+	c.draw_set_transform(Vector2.ZERO)

@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://theatre/theatre.gd" id="1"]
+[ext_resource type="PackedScene" path="res://theatre/performer.tscn" id="2"]
+[ext_resource type="Texture2D" path="res://theatre/art/back.png" id="3"]
+[ext_resource type="Texture2D" path="res://theatre/art/beam.png" id="4"]
+[ext_resource type="Texture2D" path="res://theatre/art/pool.png" id="5"]
+[ext_resource type="Texture2D" path="res://theatre/art/risers.png" id="6"]
+[ext_resource type="PackedScene" path="res://theatre/house.tscn" id="7"]
+[ext_resource type="Script" path="res://theatre/stage_paper.gd" id="paper"]
+[ext_resource type="Script" path="res://theatre/pointer.gd" id="8"]
+[ext_resource type="Script" path="res://theatre/tasks.gd" id="9"]
+[ext_resource type="Script" path="res://theatre/overlay.gd" id="10"]
+[ext_resource type="Texture2D" path="res://theatre/art/title.png" id="11"]
+[ext_resource type="Script" path="res://theatre/sound.gd" id="12"]
+[ext_resource type="Texture2D" path="res://theatre/art/menu_sky.png" id="13"]
+
+[ext_resource type="PackedScene" path="res://props/prop_room.tscn" id="14"]
+[ext_resource type="Texture2D" path="res://theatre/art/wings.png" id="15"]
+[ext_resource type="Script" path="res://theatre/detail.gd" id="16"]
+
+[ext_resource type="Script" path="res://theatre/partner.gd" id="17"]
+
+[ext_resource type="Script" path="res://theatre/door.gd" id="door"]
+
+[ext_resource type="Script" path="res://theatre/marquee.gd" id="marquee"]
+
+[ext_resource type="Script" path="res://theatre/flies.gd" id="flies"]
+
+[node name="Theatre" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Sky" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("3")
+centered = false
+
+[node name="MenuSky" type="Sprite2D" parent="."]
+texture = ExtResource("13")
+centered = false
+
+[node name="Wings" type="Sprite2D" parent="."]
+visible = false
+texture = ExtResource("15")
+centered = false
+
+[node name="Flies" type="Node2D" parent="."]
+script = ExtResource("flies")
+visible = false
+
+[node name="Sun" type="Sprite2D" parent="."]
+position = Vector2(1096, 349)
+texture = ExtResource("4")
+
+[node name="Boards" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0,616)
+centered = false
+
+[node name="Pool" type="Sprite2D" parent="."]
+position = Vector2(1096, 675)
+texture = ExtResource("5")
+
+[node name="Risers" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(100, 590)
+texture = ExtResource("6")
+centered = false
+
+[node name="Door" type="Node2D" parent="."]
+script = ExtResource("door")
+
+[node name="Props" parent="." instance=ExtResource("14")]
+
+[node name="Partner" type="Node2D" parent="."]
+visible = false
+script = ExtResource("17")
+
+[node name="PartnerBody" parent="Partner" instance=ExtResource("2")]
+
+[node name="Marquee" type="Node2D" parent="."]
+script = ExtResource("marquee")
+
+[node name="Performer" parent="." instance=ExtResource("2")]
+
+[node name="Title" type="Sprite2D" parent="."]
+z_index = 3
+position = Vector2(569, 329)
+texture = ExtResource("11")
+scale = Vector2(0.9, 0.9)
+
+[node name="Pointer" type="Node" parent="."]
+script = ExtResource("8")
+
+[node name="Tasks" type="Node" parent="."]
+script = ExtResource("9")
+
+[node name="Sound" type="AudioStreamPlayer" parent="."]
+script = ExtResource("12")
+
+[node name="StagePaper" type="Node2D" parent="."]
+z_index = 3
+script = ExtResource("paper")
+
+[node name="House" parent="." instance=ExtResource("7")]
+z_index = 3
+
+[node name="Overlay" type="Node2D" parent="."]
+z_index = 3
+script = ExtResource("10")
+
+[node name="Detail" type="Node2D" parent="."]
+visible = false
+z_index = 5
+script = ExtResource("16")
