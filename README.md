@@ -1,23 +1,56 @@
-# DirectorGiveMeAnotherChance-
-《导演，再给我一次机会！》是一个伪人做的游戏
+# 导演，再给我一次机会！
 
-用一根手指操纵演员，先站稳，再把这场戏演完。
+> 导演：「我只是让你坐下，没让你在椅子上倒立！」
 
-![八百双眼睛 · 主菜单](docs/art/main-menu.png)
+这是一个伪人用 Godot 做的木偶表演游戏。你只有一只鼠标，却要管好演员的两条腿、两只手，还有一张随时可能说错话的嘴。
 
-当前阶段：**身体排练室与道具室 · 可玩原型**。用 Godot 4.7.1 打开 [project.godot](director-give-me-another-chance/project.godot)，按 F5，从「开始排练」入场。主场景是 [theatre.tscn](director-give-me-another-chance/theatre/theatre.tscn)。
+![木偶演员倒立在椅子上，导演喊道：只是让你坐下啊！](readme-cover.jpg)
 
-![道具室](docs/art/prop-room.png)
+## 第一场戏：把这封信念出来
 
-沿舞台向右走进道具室，也可以站稳后点路牌快移。碰杯把松手握住，家具轻放支撑、按住等金圈满再松手抓取。点「智能抓取」切换为「按钮抓取」。在[道具室说明](docs/props.md)查看双手搬箱、坐椅子和换贴图的方法。
+先把左脚拖到前面，再拖右脚。走到门前，抬手敲门。门开了。要是你还站着，恭喜，排练没白费。
 
-- 鼠标左键或单指按住手、脚、膝、肘、头或躯干拖动。轻点部位或戏票上的任务可查看提示；出现重叠标签时，滑向所需部位再接着拖。
-- 双脚交替移动，往左上楼要先把鞋抬过台阶。压低单膝跪地，横拖躯干再拉回直立完成鞠躬。摔倒后上提躯干。
-- 「换装」保留姿势；「归位」恢复站姿并保留已划掉的项目；「退场」返回主菜单，下次入场重新记录。两套皮肤独立预览仍可运行 [wardrobe.tscn](director-give-me-another-chance/actors/wardrobe.tscn)。
+在《最后一封信》里，你扮演一名送信人。屋里的人一直在等丈夫回家。你从挎包里取出信，亲手拆开信封，拖着眼睛一行行读下去。
 
-在 `director-give-me-another-chance` 目录用 Godot 控制台程序运行 `godot --headless --fixed-fps 60 --script res://checks/rehearsal_check.gd` 和 `godot --headless --script res://checks/wardrobe_check.gd` 可回归排练与换装。Windows 下请将 `godot` 换成本机可执行文件路径。排练检查以 `Rehearsal check: 0 failures` 结束。
+读完以后，你可以把词语一个个拖到嘴边，亲口告诉她信里写了什么。也可以只说一句「信给你」，让她自己读。
 
-- [游戏设计基线](docs/design.md)：核心约束、阶段划分与《最后一封信》。
-- [阶段零动作规格](docs/rehearsal.md)：十个控制点、姿态保持、失衡恢复与验收动作。
-- [美术设定](docs/art-direction.md)：舞台构图、角色拆件、交互反馈与可编辑样张。
+到了《求婚》，你得想办法单膝跪地，递出戒指。要是发现自己一脸悲痛，记得先去调一调眉毛和嘴角。
 
+## 第一次上台
+
+从主菜单点 **「开始排练」**。按住鼠标左键拖动演员的手、脚、膝盖、手肘、头或躯干。点一下戏票上的任务就能看提示。
+
+- **先站稳。** 让一只脚踩实，再移动另一只脚。摔倒了，试着向上提起躯干，或者点「归位」重新站好。
+- **去道具室。** 沿舞台往右走，试着握住杯把、双手搬箱子，最后挑战一下封面里的那把椅子。
+- **准备开演。** 回到主菜单，点「正式演出」选戏。记得看搭档的反应，轮到你接话时，还得自己动嘴。
+
+## 拉个朋友一起演
+
+两台设备运行相同版本，连到同一局域网。房主点 **「局域网 → 开放舞台」**，另一人输入房主的局域网 IPv4 地址，点 **「加入舞台」**。连上后可以一起排练、合抬道具，或由房主点「正式演出」选一出戏。
+
+| 双人剧目 | 怎么演 |
+| --- | --- |
+| 《无声舞会》 | 一人演月亮，一人演星星。跟着剪影摆好姿势，两个人同时定住才算合拍。 |
+| 《午夜狂舞》 | 一边换舞步，一边眨眼、微笑，还得接住舞伴那句「明晚还来吗？」 |
+| 《障碍赛》 | 这回不用等对方了。喊出口令、推开铜门、趴下爬过横梁，谁先冲线谁拿金票。 |
+
+<details>
+<summary>从源码运行与检查（Godot 4.7.1）</summary>
+
+下载或克隆完整仓库，在 Godot 项目管理器里导入 [project.godot](director-give-me-another-chance/project.godot)，打开项目后按 **F5**。主场景是 [theatre.tscn](director-give-me-another-chance/theatre/theatre.tscn)，也可以单独运行 [wardrobe.tscn](director-give-me-another-chance/actors/wardrobe.tscn) 预览戏服。
+
+在仓库根目录执行以下命令，分别检查排练和换装。若 `godot` 不在系统路径中，请替换成本机 Godot 控制台程序的路径。
+
+```sh
+cd director-give-me-another-chance
+godot --headless --fixed-fps 60 --script res://checks/rehearsal_check.gd
+godot --headless --script res://checks/wardrobe_check.gd
+```
+
+</details>
+
+## 谢幕以后
+
+如果你遇到了 Bug，欢迎在 Issues 里告诉我：当时演的是哪一场、拖了哪个部位、接着发生了什么。要是你写了新剧本、画了二创，或者发现了椅子的第八种坐法，我也很想看看。
+
+喜欢这出戏的话，给个 Star 吧。下次导演想换演员，我就把它拿给他看。
