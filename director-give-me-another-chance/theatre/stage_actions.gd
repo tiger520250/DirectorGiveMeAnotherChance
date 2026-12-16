@@ -5,17 +5,20 @@ const LABELS := {"face":"表情", "talk":"说话", "exchange":"递信", "take":"
 
 static func layout(stage, targets: Dictionary) -> void:
 	var input = stage.pointer
-	var part: int = input.focused
-	if not input.context_open or part<0 or input.selected>=0: return
+	var take:bool=stage.props.candidate!=null and stage.props.hand>=0
+	var part:int=stage.props.hand if take else input.focused
+	if part<0 or input.selected>=0 or (not take and not input.context_open): return
 	var keys := []
-	if part==Body.HEAD: keys = ["face","talk"]
+	if take:
+		keys=["take"]
+		if stage.props.candidate.net_taken and part in [0,1] and stage.room.coop and not stage.room.coop.held: keys.append("assist")
+	elif part==Body.HEAD: keys = ["face","talk"]
 	elif part in stage.props.bindings:
 		var item = stage.props.bindings[part]
 		keys = ["inspect_"+str(item.name),"exchange","turn_"+str(item.name),"drop_"+str(item.name)]
-	elif stage.props.hand==part: keys = ["take"]
 	var origin: Vector2 = stage.body.controls[part]+stage.body.position
 	for key in keys:
-		if not targets.has(key): continue
+		if not take and not targets.has(key): continue
 		var best := INF
 		var chosen := Rect2()
 		for j in 16:
@@ -41,9 +44,17 @@ static func layout(stage, targets: Dictionary) -> void:
 			if cost<best:
 				best = cost
 				chosen = rect
-		if best<INF: targets["near:"+key] = chosen
+		if take:
+			if best==INF:
+				chosen=Rect2((origin-Vector2(54,121)).clamp(Vector2(180,125),Vector2(1310,620)),Vector2(108,62))
+			if key=="assist" and chosen.intersects(targets.take):
+				chosen.position.y+=-75 if chosen.position.y>215 else 75
+			targets[key]=chosen
+		elif best<INF: targets["near:"+key] = chosen
 
 static func label(key: String,stage) -> String:
+	if key=="assist": return "合抬"
+	if key=="take" and stage.props.candidate and stage.props.candidate.net_taken: return "接过"
 	if key=="exchange": return stage.partner.activities.button_text()
 	if key.begins_with("inspect_"): return "读信"
 	if key.begins_with("turn_"): return "翻转"

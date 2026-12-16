@@ -24,6 +24,11 @@ func _ready() -> void:
 	stage.sound.cue("curtain")
 
 func _set_stage() -> void:
+	if stage.room.exit_cue:
+		stage.room.exit_cue.prepare(stage)
+		# 布景必须先于两位演员绘制；远端演员通常排在本机演员之前。
+		if stage.room.remote:
+			stage.move_child(self,stage.room.remote.rig.get_index())
 	for node in stage.get_children():
 		if node is CanvasItem and node not in [self,stage.body,stage.get_node("House")]: node.hide()
 	stage.props.reset(true)
@@ -36,7 +41,10 @@ func _set_stage() -> void:
 	stage.body.reset_pose(800)
 	stage.body.set_physics_process(false)
 	stage.body.rig.expression.corners.fill(Vector2(0,-0.48))
-	stage.say("",0)
+	if stage.room.exit_cue:
+		stage.say("房主结束了本次同台。两位，向观众谢幕！",6.0)
+		stage.hud.show()
+	else: stage.say("",0)
 	stage.show_run = stage.Run.new(stage)
 	stage.menu = false
 	bow = Bow.new(stage,true)
@@ -51,6 +59,9 @@ func advance(dt: float) -> void:
 	if not bow and elapsed>=FIRST_CLOSE: _set_stage()
 	var t := elapsed-FIRST_CLOSE
 	if bow:
+		if stage.room.exit_cue:
+			stage.reveal.advance(dt)
+			stage.hud.queue_redraw()
 		bow.advance(stage,maxf(0,t-0.36)-maxf(0,t-dt-0.36))
 		var eyes := smoothstep(1.05,1.68,t)*(1.0-smoothstep(2.34,2.85,t))
 		stage.body.rig.expression.upper.fill(0.1+0.8*eyes)
@@ -70,17 +81,17 @@ func advance(dt: float) -> void:
 	stage.get_node("House").pull(amount,closing)
 	stage.hud.self_modulate.a = 1.0-smoothstep(0,0.38,amount)
 	# 闭幕后留几帧给音频线程回收音乐与掌声。
-	if prev<5.98 and elapsed>=5.98:
+	if prev<5.98 and elapsed>=5.98 and not stage.room.exit_cue:
 		stage.sound.stop()
 		for channel in stage.sound.get_children(): channel.stop()
-	if elapsed>=END: get_tree().quit()
+	if elapsed>=END and not stage.room.exit_cue: get_tree().quit()
 
 func _star(c, at, size, color, angle):
 	stage.marquee._star(c,at,size,color,angle)
 
 func _draw() -> void:
 	var glow := smoothstep(0.0,0.79,elapsed-FIRST_CLOSE)*light
-	draw_rect(Rect2(0,0,1600,740),Color("080e19"))
+	draw_rect(Rect2(0,0,1600,740),Color("080e19"),true,-1,true)
 	draw_texture(stage.get_node("MenuSky").texture,Vector2.ZERO,Color(1,1,1,light*0.78))
 	for i in HANG.size():
 		var rest: Vector2 = HANG[i]
@@ -99,4 +110,4 @@ func _draw() -> void:
 	for i in 45:
 		var y := fposmod(i*121-elapsed*(20+i%11),610.0)
 		var x := 800+(0.5-fmod(i*0.617,1.0))*(120+y*0.56)*glow
-		draw_circle(Vector2(x,y+49),1.5+i%3,Color(CREAM,glow*(0.55+0.43*sin(i+elapsed*3))))
+		draw_circle(Vector2(x,y+49),1.5+i%3,Color(CREAM,glow*(0.55+0.43*sin(i+elapsed*3))),true,-1,true)

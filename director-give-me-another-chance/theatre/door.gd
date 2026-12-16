@@ -5,6 +5,7 @@ const GOLD := Color("ffbf39")
 const RED := Color("db3927")
 
 const KNOCKER := Vector2(949,462)
+const CENTER_OFFSET := 973.5-KNOCKER.x
 const RADIUS := 55.0
 var swing := 0.0
 var knock := 0.0
@@ -31,30 +32,32 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	var host = get_parent()
 	if not visible: return
+	paint(self,swing,knock,host.time)
+
+static func paint(c:Node2D, amount:float, bounce:float, clock:float) -> void:
 	var art = preload("res://props/door_art.gd")
 	# 固定门框从侧面看只有一道厚边，门板绕右侧门轴向室内翻出。
 	var frame := Rect2(929,162,89,519)
-	art.panel(self,frame.grow(10),16,Color("693526"),INK,8)
-	art.panel(self,frame.grow(4),16,Color.TRANSPARENT,GOLD,4)
-	art.panel(self,frame,16,Color("193b43"),INK,6)
-	draw_line(Vector2(940,173),Vector2(940,674),Color("a06636"),10)
-	var open := swing>0
-	var turn := smoothstep(0,1,swing)
+	art.panel(c,frame.grow(10),16,Color("693526"),INK,8)
+	art.panel(c,frame.grow(4),16,Color.TRANSPARENT,GOLD,4)
+	art.panel(c,frame,16,Color("193b43"),INK,6)
+	c.draw_line(Vector2(940,173),Vector2(940,674),Color("a06636"),10,true)
+	var turn := smoothstep(0,1,amount)
 	var hinge := 1009.0
 	var reach := lerpf(-77,270,turn)
 	var width := maxf(0.026,absf(reach)/294.0)
 	var side := -1.0 if reach>0 else 1.0
-	draw_set_transform(Vector2(hinge,0),0,Vector2(side*width,1))
+	c.draw_set_transform(Vector2(hinge,0),0,Vector2(side*width,1))
 	if absf(reach)>8:
-		art.leaf(self,Rect2(-294,170,294,508),12+turn*29,13/width)
-	draw_set_transform(Vector2.ZERO)
-	draw_rect(Rect2(hinge-7,181,14,489),INK)
+		art.leaf(c,Rect2(-294,170,294,508),12+turn*29,13/width)
+	c.draw_set_transform(Vector2.ZERO)
+	c.draw_rect(Rect2(hinge-7,181,14,489),INK,true,-1,true)
 	for y in [225,422,615]:
-		draw_rect(Rect2(hinge-11,y-24,22,48),INK)
-		draw_rect(Rect2(hinge-7,y-20,14,40),GOLD)
+		c.draw_rect(Rect2(hinge-11,y-24,22,48),INK,true,-1,true)
+		c.draw_rect(Rect2(hinge-7,y-20,14,40),GOLD,true,-1,true)
 	if absf(reach)<12: return
 	var ring_width := minf(1,absf(reach)/77.0)
 	var mount := Vector2(hinge+reach*60.0/77.0,KNOCKER.y+18)
-	draw_set_transform(mount,0,Vector2(ring_width*0.82,1))
-	art.knocker(self,Vector2.ZERO,25,knock*absf(sin(knock*TAU)),0.5+0.5*sin(host.time*3))
-	draw_set_transform(Vector2.ZERO)
+	c.draw_set_transform(mount,0,Vector2(ring_width*0.82,1))
+	art.knocker(c,Vector2.ZERO,25,bounce*absf(sin(bounce*TAU)),0.5+0.5*sin(clock*3))
+	c.draw_set_transform(Vector2.ZERO)

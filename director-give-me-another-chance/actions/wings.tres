@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wings"
+title = "单脚展翅"
+threshold = 78
+seconds = 0.5
+points = PackedVector2Array(-217, 313, 219, 316, -16, 667, 90, 543, -13, 559, 124, 447, -114, 327, 116, 328, 1, 265, 0, 394, 0, 458, -38, 344, 40, 344, -23, 458, 23, 458)
+required = Array[int]([2])
+allowed = Array[int]([2])
+hint = "抬起一脚，双臂平展"

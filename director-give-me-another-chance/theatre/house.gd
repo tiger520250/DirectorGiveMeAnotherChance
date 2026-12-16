@@ -1,4 +1,5 @@
 extends Node2D
+const InkStamp = preload("res://actors/ink.gd")
 ## 换景只拉内幕。外框与前排是后绘制的常驻子节点。
 const INK := Color("191822")
 const GOLD := Color("ffbd39")
@@ -7,9 +8,12 @@ const FOLDS := 8
 var motion := preload("res://theatre/house_motion.gd").new()
 var cover := 1.0
 var _sweep := 0.0
+var _last_row_frame := -1
 @onready var stage = get_parent()
 
 func refresh() -> void:
+	motion.response.advance(stage,motion)
+	motion.response.sound_tick(stage)
 	var t: float = stage.wipe
 	var closing := t < 0.5
 	var amount := 0.0
@@ -22,7 +26,11 @@ func refresh() -> void:
 	pull(amount,closing)
 
 func pull(amount: float, closing: bool) -> void:
-	$FrontRow.queue_redraw()
+	# Only limit decorative redraws, never input, simulation or reaction timing.
+	var frame := floori(stage.time * 30.0)
+	if not OS.has_feature("android") or frame != _last_row_frame:
+		$FrontRow.queue_redraw()
+		_last_row_frame = frame
 	if amount==0 and cover==0: return
 	cover = amount
 	_sweep = (1.0 if closing else -1.0)*4.0*cover*(1.0-cover)
@@ -51,7 +59,7 @@ func _fold(u: float) -> PackedVector2Array:
 func _band(a: PackedVector2Array, b: PackedVector2Array, color: Color) -> void:
 	var strip := a.duplicate()
 	for j in range(b.size()-1,-1,-1): strip.append(b[j])
-	draw_colored_polygon(strip,color)
+	InkStamp.fill(self, strip,color)
 
 func _panel() -> void:
 	var edge := _fold(1.0)
@@ -82,4 +90,4 @@ func _panel() -> void:
 	draw_polyline(edge,GOLD,4,true)
 	for j in range(4,23,3):
 		var p := edge[j]
-		draw_colored_polygon([p+Vector2(0,-13),p+Vector2(7,0),p+Vector2(0,13),p-Vector2(7,0)],GOLD)
+		InkStamp.fill(self, [p+Vector2(0,-13),p+Vector2(7,0),p+Vector2(0,13),p-Vector2(7,0)],GOLD)

@@ -52,6 +52,7 @@ func drag(index: int, delta: Vector2, duration := 12) -> void:
 func _run() -> void:
 	stage = Stage.instantiate()
 	root.add_child(stage)
+	stage.sound.enabled=false
 	body = stage.body
 	pointer = stage.pointer
 	await frame(12)
@@ -59,9 +60,8 @@ func _run() -> void:
 	click(Vector2(409,652))
 	verify(stage.skin_index == 1,"menu skin")
 	click(Vector2(640,651))
-	verify(stage.guide, "guide")
-	await capture("help")
-	click(Vector2(790,689))
+	verify(stage.room.panel_open,"room panel")
+	stage.room.panel_open = false
 	click(Vector2(520,555))
 	await frame(12)
 	verify(stage.menu and not stage.can_pose(),"ticket tear precedes change")
@@ -93,8 +93,7 @@ func _run() -> void:
 	verify(stage.tasks.done[3], "bow")
 	await frame(24)
 	await capture("encore")
-	click(Vector2(1455,76))
-	verify(not stage.tasks.done.has(false),"reset preserves sheet")
+	verify(not stage.buttons().has("reset"),"no reset after rehearsal")
 	var start: Vector2 = body.controls[8]
 	pointer.press(0,start)
 	pointer.move(0,start+Vector2(44,0))
@@ -134,9 +133,7 @@ func _run() -> void:
 	await capture("fall")
 	await drag(9,Vector2(0,-148))
 	verify(not stage.buttons().has("stand"), "unexpected stand control")
-	click(stage.buttons().reset.get_center())
-	await frame(10)
-	verify(not body.fallen and body.planted(0) and body.planted(1), "reset after fall")
+	verify(not stage.buttons().has("reset"), "unexpected reset control")
 	body.reset_pose()
 	for n in 10:
 		var side := n % 2 if n >= 5 else 1 - n % 2

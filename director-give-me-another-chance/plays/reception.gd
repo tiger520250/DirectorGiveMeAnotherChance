@@ -125,7 +125,10 @@ func event(key: String) -> void:
 		"prompt", "idle":
 			director = "prompt"
 			crowd = "yawn" if key=="idle" else "watch"
-		"curtain", "acrobat":
+		"acrobat":
+			director = "nod"
+			crowd = "watch"
+		"curtain":
 			director = "applaud"
 			crowd = "clap"
 		"success", "rescue":
@@ -161,7 +164,11 @@ func tick(run, dt: float) -> void:
 		var b = host.body
 		var balanced: bool = b.pinned.has(true) and b.controls[b.HIP].y+55<b.controls[b.HEAD].y and b.controls[b.FOOT].y<b.controls[b.HIP].y and b.controls[b.FOOT+1].y<b.controls[b.HIP].y
 		inverted = inverted+dt if balanced else 0.0
-		if inverted>=0.55 and inverted-dt<0.55: event("acrobat")
+		if inverted>=0.55 and inverted-dt<0.55:
+			event("acrobat")
+			var front=host.get_node("House").motion.response
+			if not host.training and not host.room.guest and not (front.TRICKS.has(front.key) and host.time-front.at<2.4):
+				front.play(host,"small",false)
 		quiet += dt
 		if quiet>17 and not run.live():
 			event("idle")

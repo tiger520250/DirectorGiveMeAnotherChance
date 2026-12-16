@@ -68,6 +68,13 @@ func check_direct_drag() -> void:
 	check(view.pick(local_at(Vector2(72,88)))==-1,"nose not draggable")
 	check(view.pick(local_at(view.paint.lip(pose,-0.74)))==P.LIP_L,"near corner")
 	check(view.pick(local_at(view.paint.lip(pose,0.32)))==P.LIP_MID,"near lip center")
+	for change in [59,-60]:
+		var start:Vector2=view.position+local_at(view.paint.lip(pose,0,true))-stage.body.position
+		pointer.press(4,start)
+		pointer.move(4,start+Vector2(0,change))
+		check(view.selected==P.JAW and pose.lip_mid==Vector2.ZERO,"direct lower lip drag")
+		pointer.release(4,start+Vector2(0,change))
+		check(pose.jaw>0.85 if change>0 else pose.jaw==0,"jaw travels both ways")
 	var p: Vector2 = view.position+anchor(P.EYE_L)-stage.body.position
 	pointer.press(3,p)
 	pointer.move(3,p+Vector2(2,1))
@@ -101,6 +108,14 @@ func touch_brow() -> void:
 func check_moods() -> void:
 	var face := Pose.new()
 	check(face.expression_name()=="平静","resting")
+	face.jaw=0.38
+	face.brows.fill(Vector2(0,-0.7))
+	check(face.expression_name()=="惊呼" and face.matches_expression("惊讶"),"surprise variant")
+	face.jaw=0.95
+	face.upper.fill(0.0)
+	face.lower.fill(1.0)
+	check(face.expression_name()=="目瞪口呆" and not face.matches_expression("微笑"),"wide eyes and jaw")
+	face.reset()
 	face.drag(P.LIP_MID,Vector2(0,35))
 	check(face.expression_name()=="微笑","smile")
 	face.drag(P.JAW,Vector2(0,73))
@@ -224,7 +239,8 @@ func _run() -> void:
 	await drag(1,Vector2(122,-88))
 	await shot("shock")
 	await click(detail.BACK.get_center())
-	await button("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
+	await wait(6)
 	await button("face")
 	check(pose.jaw==0 and pose.lip_mid==Vector2.ZERO and pose.expression_name()=="平静","face reset")
 	for i in 2:
@@ -235,7 +251,8 @@ func _run() -> void:
 	esc.pressed = true
 	detail._input(esc)
 	check(not detail.visible and pose.jaw==1,"esc")
-	await button("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
+	await wait(6)
 	check(pose.jaw==0,"stage reset")
 	await button("room")
 	await wait(55)
@@ -245,5 +262,18 @@ func _run() -> void:
 	stage.body._collapse(-1)
 	await wait()
 	check(not detail.visible and stage.stage_rate==1 and pose.corners[1].y>0,"fall restores clock")
+	# 覆盖快闭眼的交集碎片、瞳孔与眼睑相切及两侧独立运动。
+	stage._rehearse()
+	var sweep = stage.body.rig.expression
+	for n in 180:
+		var t := n/179.0
+		sweep.upper[0] = 0.94*t
+		sweep.lower[0] = minf(1.0,sweep.upper[0]+0.061)
+		sweep.upper[1] = 0.46*t
+		sweep.lower[1] = 1.0-0.48*t
+		sweep.gaze[0] = Vector2.RIGHT.rotated(t*TAU*3)
+		sweep.gaze[1] = -sweep.gaze[0]
+		sweep.changed.emit()
+		await process_frame
 	print("Face check: ",errors," failures")
 	quit(errors)

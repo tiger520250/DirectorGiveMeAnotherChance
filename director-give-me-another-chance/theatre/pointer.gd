@@ -29,16 +29,48 @@ var _pending: Array[int] = []
 var _pivot := Vector2.ZERO
 
 
+var _desktop_cursor := false
+
+func _exit_tree() -> void:
+	if _desktop_cursor:
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND, Input.CURSOR_DRAG]:
+			Input.set_custom_mouse_cursor(null, shape)
+
 func _ready() -> void:
+	_desktop_cursor = not OS.has_feature("android") and DisplayServer.get_name() != "headless"
+	if _desktop_cursor:
+		Input.set_custom_mouse_cursor(preload("res://theatre/art/cue.png"), Input.CURSOR_ARROW, Vector2(16,16))
+		Input.set_custom_mouse_cursor(preload("res://theatre/art/cue.png"), Input.CURSOR_POINTING_HAND, Vector2(16,16))
+		Input.set_custom_mouse_cursor(preload("res://theatre/art/grip.png"), Input.CURSOR_DRAG, Vector2(16,16))
 	body = get_node("../Performer")
 	body.stumbled.connect(reset_selection)
 	body.pose_reset.connect(reset_selection)
 
 
+var shelf_id:=NONE
+var shelf_start:=0.0
+var shelf_key:=""
+var swiping:=false
+
+func _slide(x:float) -> void:
+	var catalog=get_parent().show_run.catalog
+	var dx:=x-shelf_start
+	if absf(dx)>9: swiping=true
+	if swiping: catalog.drag=clampf(dx,-catalog.STEP,catalog.STEP)
+
 func _input(event: InputEvent) -> void:
+	if _desktop_cursor and event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.device != InputEvent.DEVICE_ID_EMULATION:
+		Input.set_default_cursor_shape(Input.CURSOR_DRAG if event.pressed else Input.CURSOR_ARROW)
+	if get_parent().room and get_parent().room.locked(): return
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	var t := body.get_global_transform_with_canvas().affine_inverse()
+	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]:
+		if shelf_id==NONE and get_node("../StagePaper").on_shelf(t*event.position+body.position):
+			get_parent().show_run.catalog.shift(-1 if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_LEFT] else 1)
+			get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			press(MOUSE, t * event.position)
@@ -62,6 +94,13 @@ func reset_selection() -> void:
 
 
 func press(id: int, p: Vector2) -> void:
+	if shelf_id!=NONE: return
+	if owner_id==NONE and get_node("../StagePaper").on_shelf(p+body.position):
+		shelf_id=id
+		shelf_start=p.x
+		swiping=false
+		shelf_key=get_parent().command_at(p+body.position)
+		return
 	if get_parent().detail.visible:
 		get_parent().detail.press(id, p + body.position)
 		return
@@ -124,7 +163,7 @@ func marker(i: int) -> Vector2:
 
 
 func has_adjuster() -> bool:
-	return focused >= 0 and focused < Body.ELBOW
+	return focused >= 0 and focused < Body.HEAD
 
 
 # 为旋钮留出空间，不盖住相邻控制点。
@@ -174,6 +213,9 @@ func _physics_process(dt: float) -> void:
 
 
 func move(id: int, p: Vector2) -> void:
+	if shelf_id==id:
+		_slide(p.x)
+		return
 	if get_parent().detail.visible:
 		get_parent().detail.move(id, p + body.position)
 		return
@@ -204,6 +246,16 @@ func move(id: int, p: Vector2) -> void:
 
 
 func release(id: int, p: Vector2, cancelled := false) -> void:
+	if shelf_id==id:
+		_slide(p.x)
+		shelf_id=NONE
+		var catalog=get_parent().show_run.catalog
+		if cancelled or swiping:
+			var steps:=roundi((shelf_start-p.x)/catalog.STEP)
+			if steps==0 and absf(p.x-shelf_start)>36: steps=signi(int(shelf_start-p.x))
+			catalog.shift(0 if cancelled else steps)
+		elif shelf_key!="" and get_node("../StagePaper").on_shelf(p+body.position): get_parent().activate(shelf_key)
+		return
 	if get_parent().detail.visible:
 		get_parent().detail.release(id, p + body.position, cancelled)
 		return
@@ -241,11 +293,16 @@ func _clear() -> void:
 
 
 func cancel() -> void:
+	if shelf_id!=NONE:
+		shelf_id=NONE
+		get_parent().show_run.catalog.shift(0)
 	if is_node_ready() and get_parent().detail: get_parent().detail.cancel()
 	if is_instance_valid(body): body.finish(true)
 	_clear()
 
 
 func _notification(what: int) -> void:
+	if _desktop_cursor and what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		cancel()

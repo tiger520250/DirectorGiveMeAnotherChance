@@ -1,4 +1,5 @@
 extends Node2D
+const DetailInk = preload("res://actors/ink.gd")
 const Speech = preload("res://actors/speech.gd")
 const Lips = preload("res://theatre/lips.gd")
 const INK := Color("161a21")
@@ -47,7 +48,12 @@ func bind(rig: Node, theatre: Node) -> void:
 	stage = theatre
 	pose = rig.expression
 	original_jaw = pose.jaw
-	if stage.show_run.outside() and not stage.show_run.book.doorstep.is_empty():
+	if stage.menu:
+		line.build(["导演 再 给我 一次机会","准备 好 了 吗","随时 开始","我 来 了","待会儿 见","加油"],true)
+	elif stage.room.dancing():
+		var dance=stage.room.dance
+		line.build(dance.race.Course.LINES if dance.race else [dance.line(dance.me),"等等 别 走","舞会 结束 了"],true)
+	elif stage.show_run.outside() and not stage.show_run.book.doorstep.is_empty():
 		var options: Array = stage.show_run.book.doorstep.keys()
 		options.erase("…")
 		line.build(options,true)
@@ -191,14 +197,14 @@ func _bubble(i: int) -> void:
 	var to_lips := pos.direction_to(ANCHOR)
 	for j in 2:
 		var dot := pos+to_lips*(r+15+j*22+4*sin(motion.clock*5-i-j))
-		draw_circle(dot,13-j*5,INK,true,-1,true)
-		draw_circle(dot,9-j*5,accent,true,-1,true)
-	draw_circle(pos+Vector2(4,7),r+4,INK,true,-1,true)
-	draw_circle(pos,r+4,INK,true,-1,true)
-	draw_circle(pos,r,fill,true,-1,true)
-	draw_arc(pos,r-8,0.4,4.75,48,Color("d79d4d") if clear_word else accent,2,true)
-	draw_arc(pos,r-16,3.78,4.35,16,Color.WHITE if clear_word else Color("9abcb2"),6,true)
-	draw_circle(pos+Vector2(0.58,-0.58)*r,5,PAPER,true,-1,true)
+		DetailInk.circle(self, dot,13-j*5,INK,true,-1,true)
+		DetailInk.circle(self, dot,9-j*5,accent,true,-1,true)
+	DetailInk.circle(self, pos+Vector2(4,7),r+4,INK,true,-1,true)
+	DetailInk.circle(self, pos,r+4,INK,true,-1,true)
+	DetailInk.circle(self, pos,r,fill,true,-1,true)
+	DetailInk.arc(self, pos,r-8,0.4,4.75,48,Color("d79d4d") if clear_word else accent,2,true)
+	DetailInk.arc(self, pos,r-16,3.78,4.35,16,Color.WHITE if clear_word else Color("9abcb2"),6,true)
+	DetailInk.circle(self, pos+Vector2(0.58,-0.58)*r,5,PAPER,true,-1,true)
 	motion.glint(self,pos+Vector2(0.58,-0.58)*r,i*0.47)
 	if clear_word:
 		_text(word,pos,mini(53 if word.length()==1 else 44,int(116.0/word.length())),INK)
@@ -208,7 +214,7 @@ func _bubble(i: int) -> void:
 		var edge := minf(32.0,(r*1.42)/count-5)
 		for k in count:
 			var at := pos+Vector2((k-(count-1)*0.5)*(edge+5),0)
-			draw_rect(Rect2((at-Vector2.ONE*edge/2).round(),Vector2.ONE*edge),Color("0d1014"))
+			draw_rect(Rect2((at-Vector2.ONE*edge/2).round(),Vector2.ONE*edge),Color("0d1014"),true,-1,true)
 
 
 func _cue_card() -> void:
@@ -219,19 +225,19 @@ func _cue_card() -> void:
 	# 右侧与读信、表情切换签共用一列，给选词区域留足空间。
 	var at := Vector2(672,-253)
 	var card := Rect2(at-Vector2(111,60),Vector2(222,120))
-	draw_rect(Rect2(card.position+Vector2(4,6),card.size),INK)
-	draw_rect(card.grow(3),INK)
-	draw_rect(card,PAPER)
-	draw_rect(Rect2(card.position+Vector2(5,5),Vector2(212,54)),GOLD)
+	draw_rect(Rect2(card.position+Vector2(4,6),card.size),INK,true,-1,true)
+	draw_rect(card.grow(3),INK,true,-1,true)
+	draw_rect(card,PAPER,true,-1,true)
+	draw_rect(Rect2(card.position+Vector2(5,5),Vector2(212,54)),GOLD,true,-1,true)
 	_text(goal,at-Vector2(0,28),mini(24,int(202.0/goal.length())),INK)
 	_text(hint,at+Vector2(0,28),mini(22,int(208.0/hint.length())),BLUE)
 
 
 func _ribbon() -> void:
-	draw_rect(Rect2(-513,-390,920,90),INK)
-	draw_rect(Rect2(-515,-395,915,88),PAPER)
-	draw_rect(Rect2(-515,-395,915,88),INK,false,6)
-	for x in [-490,380]: draw_circle(Vector2(x,-351),6,INK)
+	draw_rect(Rect2(-513,-390,920,90),INK,true,-1,true)
+	draw_rect(Rect2(-515,-395,915,88),PAPER,true,-1,true)
+	draw_rect(Rect2(-515,-395,915,88),INK,false,6,true)
+	for x in [-490,380]: DetailInk.circle(self, Vector2(x,-351),6,INK,true,-1,true)
 	if line.words.is_empty():
 		_text(last+"……" if pulse>0 else "……",Vector2(-72,-351),46,INK)
 	else:
@@ -246,27 +252,27 @@ func _ribbon() -> void:
 			var center_x: float = x+widths[i]*0.5
 			var color := INK if i<line.spoken else Color("827352")
 			if i==line.spoken-1 and pulse>0:
-				draw_rect(Rect2(x+2,-382,widths[i]-4,62),GOLD)
+				draw_rect(Rect2(x+2,-382,widths[i]-4,62),GOLD,true,-1,true)
 			_text(line.words[i],Vector2(center_x,-351),44,color)
-			if i==line.spoken: draw_line(Vector2(x+6,-320),Vector2(x+widths[i]-6,-320),Color("ee4829"),5)
+			if i==line.spoken: draw_line(Vector2(x+6,-320),Vector2(x+widths[i]-6,-320),Color("ee4829"),5,true)
 			x += widths[i]
 	if line.words.is_empty(): return
 	var c := BACKSPACE.get_center()
 	var col := INK if line.spoken<line.words.size() else Color("b4a581")
-	draw_polyline([c+Vector2(-8,-16),c+Vector2(-26,0),c+Vector2(-8,16),c+Vector2(22,16),c+Vector2(22,-16),c+Vector2(-8,-16)],col,4,true)
+	DetailInk.stroke(self, [c+Vector2(-8,-16),c+Vector2(-26,0),c+Vector2(-8,16),c+Vector2(22,16),c+Vector2(22,-16),c+Vector2(-8,-16)],col,4,true)
 	for s in [-1,1]:
 		draw_line(c+Vector2(-4,s*8),c+Vector2(12,-s*8),col,4,true)
 	c = CLEAR.get_center()-Vector2(15,0)
-	draw_arc(c,18,-1.57,3.9,32,INK,5,true)
-	draw_colored_polygon([c+Vector2(6,-29),c+Vector2(-9,-18),c+Vector2(6,-7)],INK)
+	DetailInk.arc(self, c,18,-1.57,3.9,32,INK,5,true)
+	DetailInk.fill(self, [c+Vector2(6,-29),c+Vector2(-9,-18),c+Vector2(6,-7)],INK)
 
 
 func _draw() -> void:
 	var rect := Rect2(-558,-285,1116,628)
-	draw_rect(Rect2(rect.position+Vector2(8,10),rect.size),INK)
-	draw_rect(rect,BLUE)
-	draw_rect(rect,INK,false,7)
-	draw_rect(rect.grow(-11),GOLD,false,3)
+	draw_rect(Rect2(rect.position+Vector2(8,10),rect.size),INK,true,-1,true)
+	draw_rect(rect,BLUE,true,-1,true)
+	draw_rect(rect,INK,false,7,true)
+	draw_rect(rect.grow(-11),GOLD,false,3,true)
 	motion.rays(self,ANCHOR,Vector2(281,270),44,Color("28565a"))
 	for i in bubbles.size(): _bubble(i)
 	draw_set_transform(ANCHOR)
@@ -281,10 +287,10 @@ func _draw() -> void:
 		for s in [-1,1]:
 			if required_lip()!=0 and s!=required_lip(): continue
 			var at := ANCHOR+Vector2(0,s*(132+7*sin(stage.time*4)))
-			draw_polyline([at+Vector2(-20,s*-15),at,at+Vector2(20,s*-15)],GOLD,7,true)
+			DetailInk.stroke(self, [at+Vector2(-20,s*-15),at,at+Vector2(20,s*-15)],GOLD,7,true)
 	motion.sparks(self)
 	_ribbon()
 	_cue_card()
 	if notice_time > 0:
-		draw_rect(Rect2(-300,363,600,56),INK)
+		draw_rect(Rect2(-300,363,600,56),INK,true,-1,true)
 		_text(notice,Vector2(0,391),27,PAPER)

@@ -8,9 +8,9 @@ const Pointer = preload("res://theatre/pointer.gd")
 const Run = preload("res://plays/performance.gd")
 var show_run: Run
 var curtain_call: RefCounted
-const MENU := {"start": Rect2(304,507,228,94), "bill": Rect2(544,507,228,94), "skin": Rect2(316,621,208,74), "guide": Rect2(542,621,208,74), "audio": Rect2(1282,46,124,68), "exit": Rect2(1420,46,122,68)}
-const STAGE := {"menu": Rect2(48,45,156,68), "guide": Rect2(1062,45,144,68), "skin": Rect2(1220,45,144,68), "reset": Rect2(1378,45,162,68)}
-const HELP := {"close": Rect2(620,652,360,82)}
+const MENU := {"start": Rect2(304,507,228,94), "bill": Rect2(544,507,228,94), "skin": Rect2(316,621,208,74), "lan": Rect2(542,621,208,74), "audio": Rect2(1282,46,124,68), "exit": Rect2(1420,46,122,68)}
+const STAGE := {"menu": Rect2(48,45,156,68), "lan": Rect2(1062,45,144,68), "skin": Rect2(1220,45,144,68)}
+const Room = preload("res://lan/room.gd")
 const PRAISE := ["手举得好。别忘了，你还有两条腿。", "走起来了！这就是表演。", "好一个单膝跪地！谁答应你了？", "漂亮！连月亮都想鼓掌。"]
 @onready var partner = $Partner
 @onready var props: Props = $Props
@@ -29,7 +29,7 @@ var menu := true
 var opener := preload("res://theatre/menu_actor.gd").new()
 @onready var flies = $Flies
 @onready var marquee = $Marquee
-var guide := false
+var room: Room
 var intermission := false
 const Nearby = preload("res://theatre/stage_actions.gd")
 var skin_index := 0
@@ -45,6 +45,8 @@ var ticket_x := 1148.0
 var wipe := 0.0
 var _pending := ""
 var _break := false
+const Training = preload("res://actions/session.gd")
+var training := false
 var scroll := 0.0
 var _travel := 0.0
 var _distance := 0.0
@@ -54,14 +56,27 @@ var _cargo := {}
 
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
+	if OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-render"):
+		# Use the same transform for the stage and hit tests. Skip the framebuffer copy.
+		$PaperEdges.hide()
+		var window := get_window()
+		var ratio := clampf(minf(window.size.x / 1280.0, window.size.y / 720.0), 0.5, 1.0)
+		window.content_scale_size = Vector2i(Vector2(1280, 720) * ratio)
+		window.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+	room = Room.new()
+	room.name = "LanRoom"
+	add_child(room)
 	tasks.bind(body)
+	if not OS.get_cmdline_args().has("--script"): tasks.actions.load_records("user://action_training.cfg")
+	tasks.process_physics_priority = 20
 	body.stumbled.connect(func():
 		if show_run.live():
 			show_run.falls += 1
 		if not menu and curtain_call==null: show_run.reception.event("fall"))
 	tasks.completed.connect(_mark)
+	tasks.actions.completed.connect(_board_applause)
 	body.hit_floor.connect(func(): sound.cue("thud"))
 	body.landed.connect(func(_i,_a,_b): sound.cue("step"))
 	_show_menu()
@@ -72,6 +87,7 @@ func _fit() -> void:
 	var viewport_scale := available / Vector2(1600,900)
 	scale = Vector2.ONE * minf(viewport_scale.x, viewport_scale.y)
 	position = (available - Vector2(1600,900)*scale) * 0.5
+	$House/OuterDrape.fit(position / scale)
 
 
 func _show_menu() -> void:
@@ -83,6 +99,11 @@ func _show_menu() -> void:
 	detail.close()
 	body.reading_memory.clear()
 	menu = true
+	training = false
+	$Training.hide()
+	body.extension_left = 0
+	tasks.enabled = false
+	tasks.clear_streak()
 	partner.reset(false)
 	props.reset(true)
 	$Wings.hide()
@@ -117,6 +138,9 @@ func _rehearse() -> void:
 	detail.close()
 	body.reading_memory.clear()
 	menu = false
+	training = false
+	body.extension_left = Training.LEFT
+	$Training.show()
 	marquee.finish()
 	body.terrain = props.floor_at
 	body.foot_barrier = props.foot_limit
@@ -150,7 +174,8 @@ func _rehearse() -> void:
 
 
 func _scroll_to(x: float) -> void:
-	scroll = clampf(x, 0, Props.SPAN)
+	scroll = clampf(x, body.extension_left, body.extension_right)
+	$Training.position.x = -scroll
 	body.position.x = -scroll
 	props.position.x = -scroll
 	partner.position.x = -scroll
@@ -161,15 +186,20 @@ func _scroll_to(x: float) -> void:
 func _area() -> void:
 	var x := body.rig.position.x
 	var right := x > Props.SEAM + (-40 if props.room else 40)
-	if props.room == right: return
+	var left := body.extension_left<0 and x < 100 + (40 if training else -40)
+	if props.room == right and training == left: return
+	training = left
 	props.room = right
 	if show_run.live(): return
-	tasks.enabled = not right
+	tasks.enabled = not right and not left
 	tasks.clear_streak()
 	hud.strikes.fill(0.0)
 
 
-func _shortcut(desk := false) -> void:
+func _shortcut(desk := false, board := -1) -> void:
+	if room.coop and room.coop.held:
+		say("合抬时要一起走。",2)
+		return
 	if body.fallen or body.pinned.has(true) or not body.planted(0) or not body.planted(1) or body.kneeling >= 0:
 		say("先在平地上站好，再用路牌快移。", 2.5)
 		return
@@ -177,7 +207,8 @@ func _shortcut(desk := false) -> void:
 		if not item.grips.is_empty() and not item.lifted():
 			say("单手只能拖箱，双手抬起再快移。", 2.5)
 			return
-	var target := 752.0 if props.room else 752.0 + Props.SPAN
+	var target := 752.0 if props.room or training else 752.0 + Props.SPAN
+	if board>=0: target = Training.center(board)
 	if desk: target = Props.DESK_MARK
 	for i in 2:
 		var foot := body.feet[i]
@@ -194,11 +225,16 @@ func _shortcut(desk := false) -> void:
 	body.set_physics_process(false)
 
 
+func _camera_goal(x: float) -> float:
+	if body.extension_left<0 and x<640:
+		return maxf(body.extension_left,(x-752.0)*(1.0-smoothstep(200,640,x)))
+	return clampf((x-900)*Props.SPAN/1052.0,0,Props.SPAN)
+
 func _glide(dt: float) -> void:
 	_travel = minf(1, _travel + dt / 0.62)
 	var t := smoothstep(0, 1, _travel)
 	var shift := _distance * t
-	_scroll_to(lerpf(_origin, Props.SPAN if body.rig.position.x + _distance > Props.SEAM else 0.0, t))
+	_scroll_to(lerpf(_origin, _camera_goal(body.rig.position.x + _distance), t))
 	body.position.x += shift
 	for item in _cargo: item.position.x = _cargo[item] + shift
 	props.queue_redraw()
@@ -212,31 +248,49 @@ func _glide(dt: float) -> void:
 
 
 func menu_active() -> bool:
-	return menu and not guide and show_run.state in ["", "bill"] and _pending.is_empty()
+	return menu and show_run.state in ["", "bill"] and _pending.is_empty()
 
 func can_pose() -> bool:
+	if room and room.locked(): return false
+	if room and room.dancing(): return room.dance.can_pose() and _pending==""
 	return menu_active() or can_perform() or (curtain_call!=null and curtain_call.released and _pending.is_empty())
 
 func can_perform() -> bool:
-	return not menu and not intermission and show_run.state!="review" and not guide and _pending.is_empty() and _travel == 0
+	return not menu and not intermission and not room.departing() and show_run.state!="review" and _pending.is_empty() and _travel == 0
 
+
+func add_performer_buttons(out:Dictionary) -> void:
+	if body.rig.skin.face: out.face=Rect2(34,376,156,145)
+	out.talk=Rect2(34,535,156,129)
 
 func buttons() -> Dictionary:
+	if room and room.exit_cue and room.exit_cue.can_leave(self): return {"depart":Room.ExitCue.BUTTON}
 	if detail.visible: return {}
 	if intermission:
 		return {"resume_show":Rect2(609,346,382,82),"mode":Rect2(586,463,205,70),"audio":Rect2(809,463,205,70),"restart":Rect2(586,560,205,70),"menu":Rect2(809,560,205,70)}
-	if guide: return HELP
-	if show_run.state in ["bill","review"]: return show_run.buttons()
+	if room and (room.panel_open or room.departing()): return {}
+	if room and room.dancing() and room.dance.phase!="opening": return room.dance.buttons()
+	if show_run.state in ["bill","review"]:
+		var program:Dictionary=show_run.buttons()
+		if show_run.state=="bill": add_performer_buttons(program)
+		return program
 	if show_run.live() and show_run.state!="scene":
 		var actions := show_run.buttons()
 		if show_run.outside(): Nearby.layout(self,actions)
 		return actions
 	if menu:
-		if not sound.clips.is_empty(): return MENU
-		var silent_menu := MENU.duplicate()
-		silent_menu.erase("audio")
-		return silent_menu
+		var tickets := MENU.duplicate()
+		add_performer_buttons(tickets)
+		if sound.clips.is_empty(): tickets.erase("audio")
+		if room and room.guest:
+			tickets.erase("start")
+			tickets.erase("bill")
+			tickets["depart"] = Rect2(319,514,432,82)
+		return tickets
 	var targets := STAGE.duplicate()
+	if room and room.guest:
+		targets.erase("menu")
+		targets["depart"] = Rect2(40,45,172,68)
 	if body.rig.skin.face: targets["face"] = Rect2(34,376,156,145)
 	targets["talk"] = Rect2(34,535,156,129)
 	if props.room and absf(body.rig.position.x - Props.DESK_MARK) > 55:
@@ -256,14 +310,25 @@ func buttons() -> Dictionary:
 			var y := 45 if slot == 0 else 123
 			var left := x if slot == 0 else maxi(8, x - 206 * (slot - 1))
 			targets["drop_" + str(item.name)] = Rect2(left,y,190,62)
-			if item.can_turn and slot < 2: targets["turn_" + str(item.name)] = Rect2(left+206,y,176,62)
+			if item.can_turn and not item.shared and slot < 2: targets["turn_" + str(item.name)] = Rect2(left+206,y,176,62)
 			slot += 1
-		if props.candidate:
-			targets["take"] = Rect2(220 if props.room and slot < 4 else 862,123,184,62)
+	if not show_run.live() and not props.room:
+		if training:
+			var index := Training.nearest(body.rig.position.x)
+			if tasks.actions.station>=0: targets["mirror_board"] = $Training.mirror_rect()
+			if index+1<Training.BOARDS.size(): targets["harder"] = Rect2(220,45,166,68)
+			if index>0: targets["easier"] = Rect2(403,45,166,68)
+			if targets.has("mode"):
+				targets["mode"] = Rect2(48,125,156,62)
+				for key in targets:
+					if key.begins_with("drop_") or key.begins_with("turn_"): targets[key].position.y += 78
+		else:
+			targets["training"] = Rect2(48,125,156,62) if targets.has("mode") else Rect2(220,45,184,68)
 	if show_run.live():
-		for key in ["guide","skin","reset","room","desk","mode","menu"]: targets.erase(key)
+		for key in ["lan","skin","room","desk","mode","menu"]: targets.erase(key)
 		targets.merge(show_run.buttons(),true)
 	if partner.activities.button_text() in ["接回信","取消接回"]: targets["exchange"] = Rect2(233,210,180,66)
+	if room.coop and room.coop.may_read(): targets["read_together"]=Rect2(34,219,162,66)
 	Nearby.layout(self,targets)
 	return targets
 
@@ -281,7 +346,7 @@ func command_at(p: Vector2) -> String:
 		if targets.has("near:"+key): continue
 		if key in ["enter","bag"] and p.distance_to(targets[key].get_center()) > targets[key].size.x*0.5: continue
 		if targets[key].has_point(p): return key
-	if guide or intermission: return ""
+	if intermission or room.dancing(): return ""
 	if not subtitle.is_empty() and reveal.count<subtitle.length() and Rect2(305,772,898,124).has_point(p):
 		return "read_line"
 	if curtain_call: return ""
@@ -294,7 +359,7 @@ func command_at(p: Vector2) -> String:
 		var prop_key: String = flies.hit(p)
 		if not prop_key.is_empty() and not pointer.over_actor(p-body.position): return prop_key
 	if show_run.state!="": return ""
-	if not menu and ticket_x < 1270:
+	if not menu and not training and ticket_x < 1270:
 		var local: Vector2 = hud.ticket_transform().affine_inverse() * p
 		if Rect2(0,99,305,192).has_point(local):
 			return "task" + str(int((local.y-99)/48))
@@ -319,6 +384,10 @@ func _intermit(value: bool) -> void:
 
 
 func activate(key: String) -> void:
+	if key in ["shelf_left","shelf_right"]:
+		show_run.catalog.shift(-1 if key=="shelf_left" else 1)
+		return
+	if room and room.command(key): return
 	if not _pending.is_empty(): return
 	if key.begins_with("near:"): key = key.trim_prefix("near:")
 	pointer.context_open = false
@@ -334,13 +403,19 @@ func activate(key: String) -> void:
 	if menu and key.begins_with("house:"):
 		marquee.house.tap(self,key)
 		return
-	if menu_active() and show_run.state=="": marquee.press(key)
+	if key.begins_with("story_") and show_run.state=="bill":
+		var index:=key.trim_prefix("story_").to_int()
+		if index in range(show_run.catalog.STORIES.size()):
+			show_run.book=show_run.catalog.STORIES[index]
+			show_run.page=0
+		return
+	if menu_active() and show_run.state=="" and key not in ["face","talk"]: marquee.press(key)
 	if intermission and key in ["menu","restart"]: _intermit(false)
 	if key == "audio":
 		sound.enabled = not sound.enabled
 		if intermission: sound.stream_paused = true
 	if key in ["start","bill"]: sound.cue("tear")
-	elif key in ["skin","guide","switch_play","turn_page"]: sound.cue("paper")
+	elif key in ["skin","lan","turn_page"]: sound.cue("paper")
 	elif key not in ["pause_show","audio"]: sound.cue("tap")
 	match key:
 		"pause_show": _intermit(true)
@@ -348,37 +423,31 @@ func activate(key: String) -> void:
 		"face": detail.open_face()
 		"talk": detail.open_mouth()
 		"room": _shortcut()
+		"training": _shortcut(false,0)
+		"mirror_board":
+			if training and can_perform(): tasks.actions.toggle_mirror()
+		"harder": _shortcut(false,Training.nearest(body.rig.position.x)+1)
+		"easier": _shortcut(false,Training.nearest(body.rig.position.x)-1)
 		"desk": _shortcut(true)
 		"enter", "bag", "prompt", "finish": show_run.act(key)
 		"turn_page":
 			show_run.page = 1-show_run.page
-		"switch_play":
-			show_run.page = 0
-			show_run.book = Run.FIRST if show_run.proposal() else Run.SECOND
 		"start", "menu", "bill", "leave_bill", "restart", "perform":
 			if key=="perform" and show_run.state not in ["bill","review"]: return
 			_pending = key
 			wipe = 0
 			_break = false
-		"guide", "close":
-			guide = key == "guide"
-			body.set_physics_process(can_pose())
-			if not menu: assistance = 3
 		"mode":
 			props.automatic = not props.automatic
 			props.clear_offer()
 			say("杯子松手握，家具等金圈满再松手。" if props.automatic else "拖手碰道具，松手后点「握住」。", 3)
 		"exchange":
 			if partner.activities.letter.guest_hand>=0: partner.activities.exchange()
+		"assist":
+			if room.coop and props.candidate: room.coop.request(props.candidate,props.hand)
+		"read_together":
+			if room.coop and room.coop.may_read(): detail.open(props.get_node("Letter"))
 		"take": props.take()
-		"reset":
-			body.reading_memory.clear()
-			partner.reset(true)
-			props.reset()
-			_scroll_to(Props.SPAN if props.room else 0.0)
-			body.reset_pose(752 + scroll)
-			tasks.clear_streak()
-			say("",0)
 		"skin":
 			skin_index = 1 - skin_index
 			body.rig.skin = SKINS[skin_index]
@@ -397,6 +466,10 @@ func activate(key: String) -> void:
 				assistance = 3.0
 
 
+func _board_applause(event:Dictionary) -> void:
+	if training and event.station>=0 and not room.guest:
+		$House.motion.response.play(self,"small",false)
+
 func _mark(index: int) -> void:
 	var all_done := not tasks.done.has(false)
 	sound.cue("bow" if all_done else "tick")
@@ -405,7 +478,15 @@ func _mark(index: int) -> void:
 
 func say(line: String, seconds: float, actor := false, deliver := true) -> void:
 	if actor:
-		if not deliver: sound.cue("actor")
+		if menu:
+			sound.cue("actor")
+			if deliver and room and room.admitted: room._send(["warmup",room.epoch,line.left(16)])
+		elif room and room.dancing():
+			sound.cue("actor")
+			if deliver: room.dance.voice(line)
+		elif deliver and room and room.admitted and room.guest:
+			room._send(["voice",room.epoch,line])
+		elif not deliver: sound.cue("actor")
 		elif show_run.live(): show_run.voice(line)
 		elif line=="信给你": partner.activities.exchange()
 		else:
@@ -430,8 +511,13 @@ func take_bow() -> void:
 	say(show_run.reception.quote,3.4)
 
 
-func _exit_show() -> void:
+func _exit_show(shared := false) -> void:
 	if farewell: return
+	if not shared:
+		if room.admitted:
+			room.depart(true)
+			return
+		room.leave(false)
 	pointer.cancel()
 	pointer.set_process_input(false)
 	detail.close()
@@ -443,8 +529,19 @@ func _exit_show() -> void:
 	add_child(farewell)
 	move_child(farewell,body.get_index())
 
+func _observe_actions(dt: float) -> void:
+	if room.dancing() and room.dance.race: room.dance.race.constrain()
+	elif show_run.state in ["door","invited"]:
+		body.wall.set_gate($Door.KNOCKER.x+$Door.CENTER_OFFSET)
+		var push:=0.0
+		for part in [body.HIP,body.CHEST,body.HEAD]: push=maxf(push,body.wall.penetration(body.controls[part],part))
+		if push>0.01: body.translate_pose(-push)
+	else: body.wall.set_gate(INF)
+	if not farewell and not room.dancing() and can_perform() and not show_run.live() and not props.room and not detail.visible:
+		tasks.observe(dt*stage_rate,training,pointer.owner_id!=Pointer.NONE)
+
 func _physics_process(dt: float) -> void:
-	if farewell: return
+	if farewell or room.departing(): return
 	if curtain_call:
 		curtain_call.advance(self,dt)
 		return
@@ -452,12 +549,12 @@ func _physics_process(dt: float) -> void:
 		if menu_active(): opener.tick(self,dt)
 		else: body.set_physics_process(false)
 		return
-	if not can_perform(): return
+	if not can_perform() or room.dancing(): return
 	_area()
 	if show_run.live(): show_run.tick(dt * stage_rate)
 	else:
 		show_run.reception.tick(show_run,dt*stage_rate)
-		if not props.room: tasks.observe(dt * stage_rate)
+
 
 
 func _process(dt: float) -> void:
@@ -472,7 +569,8 @@ func _process(dt: float) -> void:
 			wipe = minf(1, wipe + dt / 0.74)
 		if wipe >= 0.5 and not _break:
 			_break = true
-			if _pending=="perform":
+			if room.dancing(): room.dance.change_scene(_pending)
+			elif _pending=="perform":
 				_rehearse()
 				show_run.begin()
 			elif _pending=="bill":
@@ -489,10 +587,11 @@ func _process(dt: float) -> void:
 				$Title.show()
 			elif _pending == "start":
 				_rehearse()
+				if room.guest: body.reset_pose(968.0)
 				sound.cue("bow")
 			else: _show_menu()
 		if wipe >= 1: _pending = ""
-	if not guide and not intermission:
+	if not intermission:
 		time += dt
 		assistance = maxf(0, assistance - dt)
 		reveal.advance(dt)
@@ -501,10 +600,15 @@ func _process(dt: float) -> void:
 		if menu:
 			marquee.advance(dt)
 			if menu_active():
-				body.set_physics_process(opener.rise==null)
+				body.set_physics_process(opener.rise==null and not room.departing())
+		elif room.dancing():
+			flies.advance()
+			$Sun.rotation=time*0.087
+			$Sun.position.x=800
+			$Pool.position.x=800
 		else:
 			if can_perform() and pointer.owner_id == Pointer.NONE and show_run.state not in ["door","invited"]:
-				var goal := clampf((body.rig.position.x - 900.0) * Props.SPAN / 1052.0, 0, Props.SPAN)
+				var goal := _camera_goal(body.rig.position.x)
 				_scroll_to(lerpf(scroll, goal, 1-exp(-10*dt)))
 			flies.advance()
 			$Sun.rotation = time*0.087
@@ -528,21 +632,31 @@ func _process(dt: float) -> void:
 			ticket_x = move_toward(ticket_x, 1650 if reach >= 1140 else ticket_rest, 3200*dt)
 			for i in 4:
 				if (props.done[i] if props.room else tasks.done[i]): hud.strikes[i] = minf(1,hud.strikes[i] + dt * 3.2)
-	$StagePaper.queue_redraw()
+	if menu or $StagePaper.visible:
+		$StagePaper.visible = menu
+		$StagePaper.queue_redraw()
 	$House.refresh()
 	hud.self_modulate.a = 1.0 - smoothstep(0.02,0.35,$House.cover)
 	hud.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if room and room.panel_open: return
 	if farewell: return
+	if detail.visible and event.is_action_pressed("ui_cancel"):
+		detail.close()
+		get_viewport().set_input_as_handled()
+		return
+	if room.dancing() and event.is_action_pressed("ui_cancel"):
+		activate("dance_home")
+		return
 	if event.is_action_pressed("ui_cancel") and show_run.state=="review":
 		activate("leave_bill")
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("ui_cancel") and menu and (guide or show_run.state=="bill"):
+	if event.is_action_pressed("ui_cancel") and menu and show_run.state=="bill":
 		pointer.cancel()
-		activate("close" if guide else "leave_bill")
+		activate("leave_bill")
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and show_run.live() and not detail.visible and _pending.is_empty():
@@ -551,6 +665,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notification(what: int) -> void:
+	if room and room.exit_cue and what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		room.exit_cue.request(room,what==NOTIFICATION_WM_CLOSE_REQUEST)
+		return
 	if farewell: return
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_node_ready():
 		_exit_show()
@@ -559,6 +676,7 @@ func _notification(what: int) -> void:
 		if detail.visible:
 			detail.close()
 			return
-		if show_run.state in ["bill","review"]: activate("leave_bill")
+		if room.dancing(): activate("dance_home")
+		elif show_run.state in ["bill","review"]: activate("leave_bill")
 		elif show_run.live(): _intermit(not intermission)
-		else: activate("close" if guide else ("exit" if menu else "menu"))
+		else: activate("exit" if menu else "menu")

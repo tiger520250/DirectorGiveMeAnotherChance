@@ -4,12 +4,17 @@
 [ext_resource type="Texture2D" path="res://theatre/art/proscenium/frame.png" id="frame"]
 [ext_resource type="Script" path="res://theatre/front_row.gd" id="seats"]
 
+[ext_resource type="Script" path="res://theatre/outer_drape.gd" id="outer"]
+
 [node name="House" type="Node2D"]
 script = ExtResource("house")
 
 [node name="Frame" type="Sprite2D" parent="."]
 texture = ExtResource("frame")
 centered = false
+
+[node name="OuterDrape" type="Node2D" parent="."]
+script = ExtResource("outer")
 
 [node name="FrontRow" type="Node2D" parent="."]
 script = ExtResource("seats")

@@ -1,4 +1,5 @@
 extends RefCounted
+const InkStamp = preload("res://actors/ink.gd")
 ## 从同一张剧场版画拆出的活动景片。前排位于幕布前方。
 const MOON = preload("res://theatre/art/proscenium/moon.png")
 const WHEEL = preload("res://theatre/art/proscenium/wheel.png")
@@ -26,6 +27,7 @@ var fan := -1
 const NOTES_BY_PIECE := [0,12,7,2,9,14,4]
 var phrase := {}
 var last_note := -10.0
+var response=preload("res://theatre/house_response.gd").new()
 var remarks := 0
 var cheers := 0
 var program := false
@@ -39,11 +41,11 @@ func advance(c, cursor: Vector2) -> void:
 	for i in HANG.size():
 		var rest: Vector2 = anchors[i]
 		if program and i==2: rest = Vector2(897,127)
-		var age: float = c.stage.time-swings.get(i,-20.0)
+		var age: float = maxf(0.0,c.stage.time-swings.get(i,-20.0))
 		var angle := 0.053*sin(c.stage.time*(1.15+i*0.074)+i*2.3)
 		angle += 0.32*sin(age*7.9)*exp(-age*1.55)
 		pieces[i] = Vector2(rest.x,0)+Vector2(0,rest.y).rotated(angle)
-	hovered = hit(cursor) if c.stage.pointer.selected<0 and not c.stage.guide else ""
+	hovered = hit(cursor) if c.stage.pointer.selected<0 else ""
 
 func _seat(id: int, t: float) -> Vector2:
 	var i := id%15
@@ -61,7 +63,7 @@ func _wave_x() -> float:
 
 func hit(p: Vector2) -> String:
 	if Rect2(1300,665,200,194).has_point(p) or Rect2(1210,775,342,125).has_point(p): return "house:director"
-	if p.y>718 and (p.x<296 or p.x>1552):
+	if p.y>751:
 		for id in range(25,-1,-1):
 			var k := 1.59 if id>=15 else 1.05
 			var delta := (p-_seat(id,clock))/k-Vector2(67,37)
@@ -126,8 +128,8 @@ func decorations(c, t: float, fly_out := 0.0) -> void:
 		if hook.y>0:
 			c.draw_line(top,hook,INK,5,true)
 			c.draw_line(top,hook,c.CREAM if hot else c.SUN,2,true)
-		c.draw_circle(hook,5,INK,true,-1,true)
-		c.draw_circle(hook,4,c.SUN,false,2,true)
+		InkStamp.disc(c, hook,5,INK)
+		InkStamp.ring(c, hook,4,c.SUN, 2)
 		var scale := 1.0+0.12*sin(age*14)*exp(-age*4)
 		if i<2:
 			c.draw_set_transform(point,angle*0.68,Vector2.ONE*0.51*scale)
@@ -137,7 +139,7 @@ func decorations(c, t: float, fly_out := 0.0) -> void:
 			c.draw_texture(MOON,Vector2(-144,-144))
 		else:
 			c._star(c,point,radius*scale+1,c.CREAM if i%2 else c.SUN,angle)
-			c.draw_circle(point,3,c.SUN if i%2 else c.CREAM,true,-1,true)
+			InkStamp.disc(c, point,3,c.SUN if i%2 else c.CREAM)
 		c.draw_set_transform(Vector2.ZERO)
 		if hot or age<0.48:
 			var u := minf(age/0.48,1.0)
@@ -158,16 +160,42 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 	var mode: String = reception.director if reception else "watch"
 	var crowd: String = reception.crowd if reception else "watch"
 	var beat: float = reception.age if reception else 0.0
+	var mood:=response.mood(t)
+	if not mood.is_empty() and (mode=="watch" or crowd=="watch" or response.TRICKS.has(response.key) or response.key in ["small","fall","cheer","pass","beat","miss","tense"]):
+		mode=mood[0]
+		crowd=mood[1]
+		beat=t-response.at
 	c.draw_texture(RAIL,Vector2(0,719))
 	for row in 2:
 		for i in (11 if row else 15):
 			var offset := 1.91*i+row*0.73
 			var id := i+row*15
-			var turn := sin(1.25*t+offset)
+			var gaze:=clampf((response.focus-(_seat(id,t).x+(106 if row else 70)))/450.0,-1,1)
+			var turn := 0.75*sin(1.25*t+offset)+1.35*gaze
 			var point := _seat(id,t)-Vector2(0,15*reaction*absf(sin(t*9+offset)))
 			var delay := beat-0.08*((id*5)%7)
 			var act := crowd if delay>=0.0 else "watch"
-			if act=="laugh":
+			if act in ["hush","wave","lean","laugh","gasp"] and (id*7+response.serial)%10>=({"wave":3,"lean":6,"hush":4,"laugh":6,"gasp":8}[act]): act="watch"
+			if act=="wave":
+				point.y-=15*absf(sin(delay*6))
+				turn+=1.6*sin(delay*8)
+			elif act=="lean":
+				var tilt:=sin(PI*clampf(delay/1.8,0,1))
+				turn+=2.8*gaze*tilt
+				point+=Vector2(12*gaze,-20)*tilt
+			if act=="mirror":
+				if (id*3+response.serial)%7>1: act="watch"
+				else: point.y-=17*sin(PI*clampf(delay/1.8,0,1))
+			if crowd=="sparse" or (response.key in ["sky_split","star_pose"] and crowd=="mirror" and response.clap_delay(id)>=0):
+				var start:=response.clap_delay(id)
+				delay=beat-start
+				act="polite" if start>=0 and delay>=0 and beat<1.34 else "watch"
+				if act=="polite": point.y-=12*absf(sin(delay*7))
+			if act=="gasp":
+				point.y-=26*sin(PI*minf(delay*2.3,1.0))
+				turn+=1.4*cos(i)*exp(-delay*2)
+			elif act=="hush": turn+=1.6*sin(delay*2.5+row)
+			elif act=="laugh":
 				turn += 1.55*sin(delay*15+offset)
 				point.y -= 14*absf(sin(delay*9+offset))
 			elif act=="clap": point.y -= 18*absf(sin(delay*8+offset))
@@ -182,17 +210,40 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 					c.draw_line(a,a+v*(6+13*sin(PI*minf(1,local/0.72))),c.GOLD,3,true)
 			c.draw_texture(VIEWER,Vector2.ZERO,Color.WHITE if row else Color("c6cdd6"))
 			if fposmod(t+offset,4.2)<0.16 or act in ["laugh","yawn"]:
-				c.draw_rect(Rect2(62,24,31,16),INK if row else Color("11151c"))
+				c.draw_rect(Rect2(62,24,31,16),INK if row else Color("11151c"),true,-1,true)
 				if act in ["laugh","yawn"]:
 					for x in [67,82]: c.draw_line(Vector2(x,35),Vector2(x+7,33),c.PAPER,2,true)
-			if act=="tear": c.draw_circle(Vector2(83,42+6*sin(5*delay)),2.8,Color("82d9df"))
-			if act=="clap" and (i+row)%2==0:
-				var opening := 6.0+7.0*absf(sin(12*delay+offset))
+			if act=="wave":
+				var sway:=sin(delay*12+offset)
+				var palm:=Vector2(30+sway*12,14+6*absf(sway))
+				c.draw_line(Vector2(44,72),palm,INK,12,true)
+				InkStamp.disc(c, palm,6,c.GOLD)
+				for digit in 3:
+					c.draw_line(palm,palm+Vector2.UP.rotated(sway*0.45+(digit-1)*0.52)*12,c.GOLD,3,true)
+			elif act=="lean":
+				for x in [68,84]: InkStamp.disc(c, Vector2(x,32),4.5,c.PAPER)
+			elif act=="gasp":
+				InkStamp.ring(c, Vector2(77,46),5,c.PAPER, 2)
+				if i%3==0:
+					c.draw_line(Vector2(74,12),Vector2(72,-2),c.GOLD,4,true)
+					InkStamp.disc(c, Vector2(75,17),2,c.GOLD)
+			elif act=="hush" and i%3==1:
+				c.draw_line(Vector2(80,56),Vector2(79,43),c.PAPER,3,true)
+			elif act=="laugh": InkStamp.arc(c, Vector2(76,39),9,0.2,2.9,12,c.PAPER,2,true)
+			if act=="tear": InkStamp.disc(c, Vector2(83,42+6*sin(5*delay)),2.8,Color("82d9df"))
+			if act=="mirror":
+				var lift:=smoothstep(0,0.38,delay)*(1-smoothstep(1.25,1.84,delay))
+				for side in [-1,1]:
+					var palm:=Vector2(76+side*(39+12*lift),69-68*lift)
+					c.draw_line(Vector2(76+side*22,70),palm,INK,10,true)
+					InkStamp.disc(c, palm,6,c.GOLD)
+					for finger in [-1,0,1]: c.draw_line(palm,palm+Vector2.UP.rotated(0.42*(side+finger))*11,c.GOLD,3,true)
+			if act=="polite" or (act=="clap" and (i+row)%2==0):
+				var opening := 3.0+10.0*smoothstep(0.025,0.155,absf(fposmod(delay+0.19,0.455)-0.2275)) if act=="polite" else 6.0+7.0*absf(sin(12*delay+offset))
 				for side in [-1,1]:
 					var hand := Vector2(82+side*opening,59)
 					c.draw_line(hand+Vector2(4*side,13),hand,c.GOLD,7,true)
 	c.draw_set_transform(Vector2.ZERO)
-	c.draw_colored_polygon([Vector2(300,788),Vector2(451,761),Vector2(1280,770),Vector2(1254,904),Vector2(289,904)],INK)
 	var age := t-nod_at
 	var speaking: bool = not c.theatre.actor_speaking and not c.theatre.audience_speaking and c.theatre.reveal.count<c.theatre.subtitle.length()
 	var pop := sin(minf(1,age/0.52)*PI)
@@ -201,8 +252,18 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 	var origin := Vector2(1417,780+3*sin(2.5*t))
 	var nod := reaction*0.11*sin(t*15)+pop*0.19+0.16*exp(-age*2.3)*sin(age*16)
 	if mode in ["nod","applaud"]: origin.y += 8*sin(12*beat)
+	if mode=="tilt":
+		var lean:=smoothstep(0,0.31,beat)*(1-smoothstep(1.68,2.35,beat))
+		origin+=Vector2(-25,-13)*lean
+		nod-=lean*(0.51+0.055*sin(beat*9))
+		read=0.0
+		watching=true
 	if mode=="despair": nod += 0.16*sin(15*beat)
 	if mode=="prompt": nod -= 0.13
+	if mode=="shock":
+		origin.y-=25*sin(PI*minf(1,beat*2.1))
+		nod-=0.19
+	if mode=="listen": nod+=0.14*sin(beat*2.6)
 	c.draw_set_transform(origin,-0.14)
 	c.draw_texture(COAT,OFFSET)
 	c.draw_set_transform(origin+Vector2(0,read*6-pop*17),-0.12-read*0.17+0.044*sin(t*2)+nod)
@@ -210,13 +271,21 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 	var blink := 1.0-smoothstep(0,0.11,absf(fposmod(t,3.1)-1.4))
 	for i in 2:
 		var eye := Vector2(-25,-24) if i else Vector2(-80,-29)
-		var shift := Vector2(-9+2*read,-7+15*read)
-		if blink>0.6: c.draw_line(eye-Vector2(13,0),eye+Vector2(13,0),INK,5,true)
-		else: c.draw_circle(eye+shift,11 if i else 9,INK,true,-1,true)
+		var shift := Vector2(clampf((response.focus-1330)/80.0,-10,9),-7+15*read)
+		if mode=="applaud": InkStamp.arc(c, eye,10,PI+0.25,TAU-0.25,14,INK,4,true)
+		elif mode in ["shock","tilt"]:
+			InkStamp.disc(c, eye+shift*0.5,6,INK)
+			c.draw_line(eye-Vector2(11,27),eye+Vector2(11,-30),INK,4,true)
+		elif blink>0.6: c.draw_line(eye-Vector2(13,0),eye+Vector2(13,0),INK,5,true)
+		else: InkStamp.disc(c, eye+shift,11 if i else 9,INK)
 	if mode in ["despair","frown"]:
 		for x in [-80,-25]: c.draw_line(Vector2(x-12,-53),Vector2(x+12,-47),INK,5,true)
-	if speaking or mode=="prompt":
-		c.draw_rect(Rect2(-49,27,23,6+9*absf(sin(t*19))),INK)
+	if mode=="shock":
+		InkStamp.disc(c, Vector2(-37,32),10,INK)
+		InkStamp.disc(c, Vector2(37,-20+18*fposmod(beat,1)),6,Color("84daeb"))
+	elif mode in ["applaud","tilt"]: InkStamp.arc(c, Vector2(-37,21),15,0.2,2.9,12,INK,5,true)
+	elif speaking or mode=="prompt":
+		c.draw_rect(Rect2(-49,27,23,6+9*absf(sin(t*19))),INK,true,-1,true)
 	if watching or reaction>0.1:
 		for i in 3:
 			var v := Vector2.LEFT.rotated(-0.1+0.41*i)
@@ -226,3 +295,4 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 	c.draw_set_transform(origin+Vector2(0,-17*read+3*sin(3*t)+pop*16),-0.14+read*0.07+pop*0.15)
 	c.draw_texture(NOTES,OFFSET)
 	c.draw_set_transform(Vector2.ZERO)
+	response.draw(c,t)

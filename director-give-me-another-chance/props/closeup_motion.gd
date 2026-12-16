@@ -1,4 +1,5 @@
 extends RefCounted
+const DetailInk = preload("res://actors/ink.gd")
 ## 只记录抓住时的相对位置。手套永远指向实际输入，惯性只影响画出来的手腕。
 const Art = preload("res://props/closeup_art.gd")
 const INK := Color("161a21")
@@ -57,15 +58,15 @@ func target(c: Node2D, grip: Vector2, direction: Vector2, attached: bool, progre
 	var col := GOLD if attached or close>0.48 else PAPER
 	for j in 4:
 		var a := j*PI/2+0.2+0.12*sin(clock*3)
-		c.draw_arc(grip,r,a,a+0.73,14,INK,8,true)
-		c.draw_arc(grip,r,a,a+0.73,14,col,4,true)
+		DetailInk.arc(c, grip,r,a,a+0.73,14,INK,8,true)
+		DetailInk.arc(c, grip,r,a,a+0.73,14,col,4,true)
 	if not attached: return
-	c.draw_arc(grip,56,-PI/2,TAU*progress-PI/2,48,INK,10,true)
-	c.draw_arc(grip,56,-PI/2,TAU*progress-PI/2,48,GOLD,5,true)
+	DetailInk.arc(c, grip,56,-PI/2,TAU*progress-PI/2,48,INK,10,true)
+	DetailInk.arc(c, grip,56,-PI/2,TAU*progress-PI/2,48,GOLD,5,true)
 	var tip := grip+direction*(83+sin(clock*12)*5)
 	var wing := direction.orthogonal()*11
 	for width in [10,5]:
-		c.draw_polyline([tip-direction*12+wing,tip,tip-direction*12-wing],INK if width==10 else PAPER,width,true)
+		DetailInk.stroke(c, [tip-direction*12+wing,tip,tip-direction*12-wing],INK if width==10 else PAPER,width,true)
 
 func draw_hand(c: Node2D, hand: Vector2, attached: bool) -> void:
 	if speed.length()>470:
@@ -85,7 +86,7 @@ func rays(c: Node2D, center: Vector2, radius: Vector2, count: int, color: Color,
 		if inner>0:
 			c.draw_line(center+ray*inner,tip,color,3,true)
 		else:
-			c.draw_colored_polygon([center,tip,center+ray.rotated(2.4/count)*radius*length],color)
+			DetailInk.fill(c, [center,tip,center+ray.rotated(2.4/count)*radius*length],color)
 
 func glint(c: Node2D, at: Vector2, delay := 0.0, size := 13.0) -> void:
 	var u := fposmod(clock+delay,2.8)/0.64

@@ -59,4 +59,4 @@ func advance(stage, dt: float) -> void:
 			if i==1: arm = arm.lerp(Vector2(-64,51),bow)
 			var goal: Vector2 = hips+(actor.arms[i].position+arm).rotated(tilt)
 			palms.append(player.hands[i].lerp(goal,u))
-		actor.drive_recovery(dt,hips,tilt,soles,palms,5.0,not solo and actor==stage.body and t>=2.8)
+		actor.drive_recovery(dt,hips,tilt,soles,palms,5.0,actor==stage.body and t>=2.8 and (not solo or not stage.farewell))

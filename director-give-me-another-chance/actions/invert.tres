@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"invert"
+title = "双手倒立"
+threshold = 85
+seconds = 0.6
+points = PackedVector2Array(-96, 658, 96, 658, -45, 237, 45, 237, -25, 321, 25, 321, -24, 583, 24, 583, 17, 614, 0, 487, 0, 423, 39, 537, -39, 537, -23, 423, 23, 423)
+required = Array[int]([0, 1])
+allowed = Array[int]([0, 1])
+hint = "先下蹲，双掌撑地再提胯"
+inverted = true
+max_split = 55.0

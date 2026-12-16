@@ -8,6 +8,7 @@ const Ring = preload("res://props/ring.gd")
 var sheet = preload("res://theatre/cue_sheet.gd").new()
 var reception = preload("res://plays/reception.gd").new()
 var book: Book = FIRST
+var catalog=preload("res://plays/program_index.gd").new()
 var ring
 var presented := false
 var page := 0
@@ -64,16 +65,17 @@ func missing_action(for_line := "") -> String:
 	var face = body.rig.expression
 	# 发音会拉开下颌；结算用进嘴部特写前的表情。
 	var view = stage.detail.view
-	var mood: String = face.expression_name(view.original_jaw) if view and view.get("original_jaw")!=null else face.expression_name()
+	var jaw: float = view.original_jaw if view and view.get("original_jaw")!=null else -1.0
+	var mood: String = face.expression_name(jaw)
 	if body.fallen: return "撑地抬胯，先稳住"
-	if need=="shock": return "" if mood=="惊讶" else "放平嘴角，抬高双眉"
-	if need=="wink": return "" if mood=="俏皮眨眼" else "笑着闭上一只眼"
+	if need=="shock": return "" if face.matches_expression("惊讶",jaw) else "把表情变为惊讶"
+	if need=="wink": return "" if mood=="俏皮眨眼" else "把表情变为俏皮眨眼"
 	if not ring.lifted() or ring.grips[0] not in [0,1]: return "用手掌拿起戒指"
 	if need=="offer":
 		if absf(body.rig.position.x-mate.body.rig.position.x)>=410: return "先走近她"
-		if body.kneeling<0: return "向下拖膝盖，单膝跪地"
+		if body.kneeling<0: return "单膝跪地"
 		if not offering(): return "把戒指举到胸前"
-		if mood not in book.moods: return "抬起两边嘴角，微笑"
+		if mood not in book.moods and not face.matches_expression("微笑",jaw): return "把表情变为微笑"
 	else:
 		var free: int = 1-ring.grips[0]
 		if body.carrying[free]: return "腾出另一只手"
@@ -126,6 +128,8 @@ func live() -> bool:
 func begin() -> void:
 	state = "door"
 	stage.tasks.enabled = false
+	stage.body.extension_left = 0
+	stage.get_node("Training").hide()
 	stage.props.set_cast_props(book.scenery)
 	if proposal():
 		ring = Ring.new()
@@ -154,13 +158,15 @@ func contact_hand(key: String) -> int:
 	return hand
 
 
-const PLAY_TABS := [Rect2(485,147,219,67),Rect2(711,147,143,67)]
+const PROGRAM_BACK := Rect2(267,591,199,74)
+const PROGRAM_CONFIRM := Rect2(504,585,322,84)
 
 func buttons() -> Dictionary:
 	if state=="review":
 		return {"leave_bill":Rect2(48,45,184,64),"restart":Rect2(1325,43,217,67),"perform":Rect2(1325,121,217,69)}
 	if state=="bill":
-		var tabs := {"switch_play":PLAY_TABS[0 if proposal() else 1],"leave_bill":Rect2(267,591,199,74),"perform":Rect2(504,585,322,84)}
+		var tabs := {"leave_bill":PROGRAM_BACK,"perform":PROGRAM_CONFIRM}
+		catalog.buttons(tabs,book,null)
 		if book.notes.size()>6: tabs["turn_page"] = Rect2(688,234,146,62)
 		return tabs
 	var keys := {"pause_show":Rect2(48,45,156,68), "prompt":Rect2(1286,670,251,219)}

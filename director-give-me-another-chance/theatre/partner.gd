@@ -331,10 +331,13 @@ func _pose(dt: float) -> void:
 		face.upper[i] = 0.1 + 0.8*sin(PI*_blink/0.17) if _blink<0.17 else 0.1
 	if not reply.is_empty() and elapsed<1.6: jaw = 0.25+0.24*sin(elapsed*19)
 	face.jaw = lerpf(face.jaw,jaw,weight)
-	face.changed.emit()
+	face.notify_animated()
 
 
 func _physics_process(delta: float) -> void:
+	if stage.room and stage.room.guest and stage.room.admitted:
+		body.set_physics_process(false)
+		return
 	if not visible: return
 	var live: bool = stage.can_perform()
 	body.set_physics_process(live and _rise==null)
@@ -356,7 +359,7 @@ func _physics_process(delta: float) -> void:
 		face.gaze.fill(Vector2.DOWN)
 		face.jaw = 0.32*(1-smoothstep(0.1,1.3,_rise.time))
 		face.corners.fill(Vector2(0,0.35))
-		face.changed.emit()
+		face.notify_animated()
 		if _rise.advance(body,dt):
 			_rise = null
 			body.set_physics_process(true)
@@ -379,5 +382,5 @@ func _draw() -> void:
 	var font: Font = stage.hud.heavy
 	var w := font.get_string_size(reply,0,-1,26).x
 	var at := body.controls[Body.HEAD]+Vector2(0,-126)
-	draw_rect(Rect2(at-Vector2(w/2+15,25),Vector2(w+30,50)),Color("191921"))
+	draw_rect(Rect2(at-Vector2(w/2+15,25),Vector2(w+30,50)),Color("191921"),true,-1,true)
 	draw_string(font,at+Vector2(-w/2,9),reveal.partial(),0,-1,26,Color("fff0c9"))

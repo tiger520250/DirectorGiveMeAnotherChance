@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"split"
+title = "倒立开叉"
+threshold = 85
+seconds = 0.7
+points = PackedVector2Array(-96, 658, 96, 658, -190, 312, 190, 312, -101, 357, 101, 357, -24, 583, 24, 583, 17, 614, 0, 487, 0, 423, 39, 537, -39, 537, -23, 423, 23, 423)
+required = Array[int]([0, 1])
+allowed = Array[int]([0, 1])
+hint = "双掌撑地，倒立后分腿"
+inverted = true
+min_split = 80.0

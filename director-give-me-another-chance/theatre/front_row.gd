@@ -7,7 +7,7 @@ const PAPER := Color("fff0bf")
 func _draw() -> void:
 	if not theatre or not theatre.is_node_ready(): return
 	var m = theatre.marquee
-	var watching: bool = theatre.menu and not theatre.guide
+	var watching: bool = theatre.menu
 	var reaction := maxf(m.flash/0.38,m.costume/0.58) if watching else 0.0
 	get_parent().motion.seats(self,theatre.time,reaction,watching and m.tracking,
 		null if theatre.menu else theatre.show_run.reception)

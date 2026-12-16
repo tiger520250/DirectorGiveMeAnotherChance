@@ -244,7 +244,137 @@
       "original_seconds": 8.96,
       "duration_seconds": 5,
       "net_charged_credits": 65
+    },
+    {
+      "name": "gasp",
+      "files": [
+        "gasp.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "A small live vaudeville audience takes one sharp surprised collective inhale, a comic gasp, synchronized breath then silence. Warm intimate theater, short and punchy. No words, no laughter, no applause or music.",
+      "task_id": "task_mcp_e33cf0fc75409af97f029c37ae9031d1e0b00a48",
+      "artifact_id": "artifact_01M9ZKWWXDGPNT30PKPAM44DT4",
+      "original_seconds": 3.04,
+      "duration_seconds": 1.746,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "hush",
+      "files": [
+        "hush.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "A few audience members whisper a single soft airy shhhh together in a small velvet theatre. A brief breathy shushing gesture then quiet. No intelligible speech, music or background bed.",
+      "task_id": "task_mcp_ca6a14b17d03e33a0f5986b92bd617a11f25d677",
+      "artifact_id": "artifact_01M9ZKZ3JWXSECX8NP0KJGX5G9",
+      "original_seconds": 2.56,
+      "duration_seconds": 2.1401,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "pencil",
+      "files": [
+        "pencil.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "Foley close up: a wooden pencil taps twice impatiently on a stage director’s hard wooden clipboard. Crisp dry double tak, two closely spaced knocks with a paper rustle. Isolated, no voices or music.",
+      "task_id": "task_mcp_195614b7cd76348f61829b1655a23ebbd4bedc85",
+      "artifact_id": "artifact_01M9ZKWWSR0627N8KPQK9CETNP",
+      "original_seconds": 1.68,
+      "duration_seconds": 1.0925,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "shelf",
+      "files": [
+        "shelf.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "Short tactile UI sound, one thick paper theatre ticket whisked sideways in a stiff cardboard rack, ending in a soft little click. Dry, delicate, fast. No music or voice.",
+      "task_id": "task_mcp_8c4fa68ed7c8ef83aafd23235d54f1786cc41e88",
+      "artifact_id": "artifact_01M9ZKZBE4EM0EY61YD757VBCZ",
+      "original_seconds": 1.28,
+      "duration_seconds": 0.6086,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "heel_pair",
+      "files": [
+        "heel_pair.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "Two dancers in leather shoes land a single perfectly synchronized tap dance finishing flourish on a hollow wooden stage. Quick toe heel ta-TACK! Bright, dry, close acoustic sound. No other footsteps, applause, speech or music.",
+      "task_id": "task_mcp_70cb88aaf2173982ebf7131f2ea8289858005ba5",
+      "artifact_id": "artifact_01M9ZKXAP2HNHWTSJSZ8K0MKAZ",
+      "original_seconds": 1.84,
+      "duration_seconds": 1.337,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "slip",
+      "files": [
+        "slip.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "One short cartoon rubber shoe skid on varnished stage boards. Comical downward squeak ending in a tiny wooden clunk. Silent film prop foley. No speech or music.",
+      "task_id": "task_mcp_899fdb31c277efdae1562fde49ece547fb49123e",
+      "artifact_id": "artifact_01M9ZKX41Q06T3AN8VZYKFAEMT",
+      "original_seconds": 1.6,
+      "duration_seconds": 0.893,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "start_whistle",
+      "files": [
+        "start_whistle.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "One clear short sports referee pea whistle chirp to start a whimsical race. Quick clean attack with a soft natural decay, medium pitch, isolated and not shrill. No crowd, music or speech.",
+      "task_id": "task_mcp_c60af90f650d0ae358cf5d4d1523ec468be348fd",
+      "artifact_id": "artifact_01M9ZKZKW62HQVQ2W6H7M2RSQ0",
+      "original_seconds": 1.68,
+      "duration_seconds": 1.4717,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "hoist",
+      "files": [
+        "hoist.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "An old stage prop is hoisted quickly by a rope pulley. A brief wooden ratchet whirr and rope slide ending in a cushioned wood knock. Intimate small puppet theatre foley. No voice or music.",
+      "task_id": "task_mcp_e28b55ae437d961695e3dc263f4acade5a74834f",
+      "artifact_id": "artifact_01M9ZKX69MN2ETTDVAFR14SVRF",
+      "original_seconds": 3.28,
+      "duration_seconds": 2.2798,
+      "net_charged_credits": 61
+    },
+    {
+      "name": "scattered_claps_previous",
+      "files": [],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "Sparse polite applause from just two individual spectators in a small quiet velvet theatre. Three or four distinct soft dry handclaps, slightly staggered with little gaps, one person joins in late, trails off into silence. Intimate natural acoustic foley. No cheering, no speech, no music, no large crowd, no swell.",
+      "task_id": "task_mcp_62e432e0e9a7c1b68cf1a42f954de393eb937281",
+      "artifact_id": "artifact_01M9ZMTV3073FAD080W1VR3103",
+      "original_seconds": 3.44,
+      "duration_seconds": 3.2277,
+      "net_charged_credits": 61,
+      "replaced_by": "task_mcp_25fb06afe9f1639e6ffc661e4387d58687d39d5c"
+    },
+    {
+      "name": "scattered_claps",
+      "files": [
+        "scattered_claps.wav"
+      ],
+      "model": "elevenlabs-sfx-v3",
+      "prompt": "Foley sample library, isolated hand claps. A single seated person softly claps once, pauses for one second, claps once more, waits, then one last soft palm clap. Three distinct individual hand contacts, unequal force, ample silence between hits. Natural cupped palms, dry close microphone in a quiet room, no audience wash, no cheering, no snaps, music or talking.",
+      "task_id": "task_mcp_25fb06afe9f1639e6ffc661e4387d58687d39d5c",
+      "artifact_id": "artifact_01M9ZPHY5BSF84MJQJ2VCVGTA4",
+      "original_seconds": 7.76,
+      "duration_seconds": 1.65,
+      "edit": "One isolated palm contact staggered as two spectators, varied gain and playback rate",
+      "net_charged_credits": 61
     }
   ],
-  "net_charged_credits": 1462
+  "net_charged_credits": 2072
 }

@@ -1,5 +1,6 @@
 @tool
 extends Resource
+const InkStamp = preload("res://actors/ink.gd")
 ## 在 144 × 146 的头部画布上绘制，舞台、遮挡透视和化妆镜使用同一组坐标。
 const Pose = preload("res://actors/face_pose.gd")
 const P = Pose.Part
@@ -31,13 +32,28 @@ class Brush:
 		active = part
 
 	func fill(points: PackedVector2Array, color: Color, uv := PackedVector2Array(), texture: Texture2D = null) -> void:
-		canvas.draw_colored_polygon(scale_path*points,color,uv,texture)
+		InkStamp.fill(canvas, scale_path*points,color,uv,texture)
+
+	func pupil_piece(piece: PackedVector2Array, color: Color, art: Texture2D = null, box := Rect2()) -> void:
+		# 眼睑擦过瞳孔边缘时，布尔交集可能只剩共线点或重复的首尾点。
+		# 在实际绘制尺度上清理；UV 从最终保留的顶点生成，避免贴图偏移。
+		var path := PackedVector2Array()
+		for v in piece:
+			var p := v*zoom
+			if path.is_empty() or p.distance_squared_to(path[-1]) > 0.0001: path.append(p)
+		if path.size()>1 and path[0].distance_squared_to(path[-1])<=0.0001:
+			path.resize(path.size()-1)
+		if path.size()<3 or Geometry2D.triangulate_polygon(path).is_empty(): return
+		var uv := PackedVector2Array()
+		if art:
+			for p in path: uv.append((p/zoom-box.position)/box.size)
+		InkStamp.fill(canvas, path,color,uv,art)
 
 	func stroke(points: PackedVector2Array, color: Color, width: float, aa := true) -> void:
-		canvas.draw_polyline(scale_path*points,color,width*zoom,aa)
+		InkStamp.stroke(canvas, scale_path*points,color,width*zoom,aa)
 
 	func dot(at: Vector2, radius: float, color: Color) -> void:
-		canvas.draw_circle(at*zoom,radius*zoom,color,true,-1,true)
+		InkStamp.disc(canvas, at*zoom,radius*zoom,color)
 
 	func shade(part: int, color: Color) -> Color:
 		return color.lerp(Color("db7924"),0.68) if active == part else color
@@ -88,7 +104,7 @@ func lip(pose: Pose, t: float, bottom := false) -> Vector2:
 	var mid := anchor(pose,P.LIP_MID)
 	var end := anchor(pose,P.LIP_L if t<0 else P.LIP_R)
 	var point := Vector2(lerpf(mid.x,end.x,absf(t)),lerpf(mid.y,end.y,t*t))
-	if bottom: point.y += (1+pose.jaw*14)*(1-t*t)
+	if bottom: point.y += (2.6+pose.jaw*14)*(1-t*t)
 	return point
 
 
@@ -158,13 +174,11 @@ func _draw_eye(c: Brush, pose: Pose, i: int) -> void:
 			var box := Rect2(pupil-Vector2(4.5,4.5),Vector2(9,9))
 			var quad := PackedVector2Array([box.position,box.position+Vector2(9,0),box.end,box.position+Vector2(0,9)])
 			for piece in Geometry2D.intersect_polygons(outline,quad):
-				var uv := PackedVector2Array()
-				for v: Vector2 in piece: uv.append((v-box.position)/box.size)
-				c.fill(piece,Color.WHITE,uv,pupil_art)
+				c.pupil_piece(piece,Color.WHITE,pupil_art,box)
 		else:
 			var disk := PackedVector2Array()
 			for j in 32: disk.append(pupil+Vector2.RIGHT.rotated(j*TAU/32)*4.6)
-			for piece in Geometry2D.intersect_polygons(outline,disk): c.fill(piece,c.shade(P.EYE_L+i,ink))
+			for piece in Geometry2D.intersect_polygons(outline,disk): c.pupil_piece(piece,c.shade(P.EYE_L+i,ink))
 			var glint := pupil+Vector2(1,-1)
 			if opening>0.4 and Geometry2D.is_point_in_polygon(glint,outline): c.dot(glint,1.1,tint)
 	c.stroke(edge,c.shade(P.UPPER_L+i,ink if not masked or opening>0.15 else cream),2.5)

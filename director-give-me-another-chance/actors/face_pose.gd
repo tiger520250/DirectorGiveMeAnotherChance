@@ -16,7 +16,22 @@ var lip_mid := Vector2.ZERO
 var jaw := 0.0
 
 
+var _painted_auto := PackedInt32Array()
+
+func notify_animated() -> void:
+	if OS.has_feature("android"):
+		var key := PackedInt32Array()
+		for value in [brows[0], brows[1], gaze[0], gaze[1], corners[0], corners[1], lip_mid]:
+			key.append(roundi(value.x * 16))
+			key.append(roundi(value.y * 16))
+		for value in [upper[0], upper[1], lower[0], lower[1], jaw]:
+			key.append(roundi(value * 24))
+		if key == _painted_auto: return
+		_painted_auto = key
+	changed.emit()
+
 func reset() -> void:
+	_painted_auto.clear()
 	brows.fill(Vector2.ZERO)
 	upper.fill(UPPER_REST)
 	lower.fill(LOWER_REST)
@@ -28,6 +43,7 @@ func reset() -> void:
 
 
 func drag(part: int, delta: Vector2) -> void:
+	_painted_auto.clear()
 	# 增量而不是累计位移，碰到边界后反拖立即响应。
 	var i := part % 2
 	var side := 2*i-1
@@ -54,6 +70,19 @@ func opening(i: int) -> float:
 	return lower[i]-upper[i]
 
 
+# 舞台指令接受同一情绪的细微变化；精确仿脸仍由 FaceRule 按笔画评分。
+const VARIANTS := {
+	"微笑":["眯眼笑","闭眼微笑","偷笑"],
+	"惊讶":["惊呼","目瞪口呆"],
+	"难过":["委屈"],
+	"大笑":["开怀大笑"]}
+
+func matches_expression(goal:String, rest_jaw := -1.0) -> bool:
+	if goal.is_empty(): return true
+	var mood := expression_name(rest_jaw)
+	return mood==goal or mood in VARIANTS.get(goal,[])
+
+
 func expression_name(rest_jaw := -1.0) -> String:
 	var opening_jaw := jaw if rest_jaw<0.0 else rest_jaw
 	# 只读当前几何关系，不记录操作顺序，也不把五官吸附到预设表情。
@@ -72,10 +101,21 @@ func expression_name(rest_jaw := -1.0) -> String:
 		return "闭眼微笑" if smile else ("委屈" if frown else "闭目养神")
 	if slant > 0.44 or (raised < -0.5 and frown):
 		return "坏笑" if smile else ("怒吼" if opening_jaw>0.5 else "生气")
+	var sidelong := absf(gaze[0].x+gaze[1].x)>1.05
+	var widened := minf(opening(0),opening(1))>0.9
 	if opening_jaw > 0.52:
+		if narrow and not smile and not frown: return "打哈欠"
+		if widened and raised>0.3 and opening_jaw>0.78 and not smile and not frown: return "目瞪口呆"
 		if smile: return "大笑"
 		if frown and slant < -0.35: return "惊恐"
 		return "惊讶" if raised>0.27 or opening_jaw>0.8 else "发愣"
+	if smile and sidelong and narrow: return "偷笑"
+	if frown and (sidelong or narrow) and slant>=-0.22: return "嫌弃"
+	if not smile and not frown:
+		if opening_jaw>0.22 and raised>0.32: return "惊呼"
+		if narrow and sidelong: return "狐疑"
+		if opening_jaw>0.22 and slant< -0.38: return "惊慌"
+		if opening_jaw>0.22: return "欲言又止"
 	if frown: return "难过" if slant < -0.22 or curve < -4 else "不悦"
 	if smile:
 		if crooked or absf(brows[0].y-brows[1].y)>0.9: return "得意"
@@ -88,5 +128,5 @@ func expression_name(rest_jaw := -1.0) -> String:
 	if gaze[0].x>0.48 and gaze[1].x< -0.48: return "对眼"
 	if gaze[0].distance_to(gaze[1])>1.14: return "做鬼脸"
 	if gaze[0].y+gaze[1].y < -1.05: return "翻白眼"
-	if absf(gaze[0].x+gaze[1].x)>1.05: return "斜视"
+	if sidelong: return "斜视"
 	return "平静"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"solo"
+title = "单手倒立"
+threshold = 85
+seconds = 0.7
+points = PackedVector2Array(-26, 658, 137, 467, -66, 215, 23, 213, -36, 297, 14, 297, -27, 554, 35, 489, 17, 589, 0, 463, 0, 399, 39, 513, -39, 513, -23, 399, 23, 399)
+required = Array[int]([0])
+allowed = Array[int]([0])
+hint = "一掌撑在胯部正下方"
+inverted = true

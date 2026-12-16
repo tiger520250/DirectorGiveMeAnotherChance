@@ -39,7 +39,7 @@ func _run() -> void:
 	check(run.reception.scores==scores,"review is final")
 	await click("restart")
 	check(stage.show_run.state=="bill","choose a script")
-	await click("switch_play")
+	await click("story_1")
 	await click("perform")
 	run = stage.show_run
 	check(run.proposal(),"select the other play")

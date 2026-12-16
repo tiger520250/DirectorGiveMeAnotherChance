@@ -1,0 +1,98 @@
+extends "res://checks/dance_check.gd"
+
+func _run():
+	var rule=preload("res://actions/smile.tres")
+	var p=rule.target()
+	check(rule.evaluate(p).score==100,"exact expression")
+	p.corners[1]=Vector2(0.08,-0.29)
+	p.lip_mid=Vector2(0.12,0.65)
+	check(rule.evaluate(p).score>=rule.threshold,"small smile deviations allowed")
+	p.reset()
+	check(rule.evaluate(p).score<rule.threshold,"neutral is not a smile")
+	p=rule.target()
+	p.gaze[0]=Vector2.RIGHT
+	check(p.expression_name()=="微笑" and rule.evaluate(p).score<rule.threshold,"eye direction matters")
+	p=rule.target()
+	p.upper[1]=p.lower[1]
+	check(rule.evaluate(p).score<rule.threshold,"right eye closed")
+	p=rule.target()
+	p.brows[0]=Vector2.DOWN
+	check(rule.evaluate(p).score<rule.threshold,"brow matters")
+	stage=Stage.instantiate()
+	root.add_child(stage)
+	stage.sound.enabled=false
+	body=stage.body
+	await wait(75)
+	await shot("warm_menu")
+	click(stage,"face")
+	check(stage.detail.visible,"menu face opens")
+	body.rig.expression.drag(9,Vector2(0,22))
+	await wait(24)
+	stage.detail.close()
+	await wait(35)
+	check(body.rig.expression.lip_mid.y>0.6,"menu face kept")
+	await speak(stage,"我 来 了")
+	await wait(30)
+	click(stage,"bill")
+	await wait(95)
+	await shot("warm_story")
+	click(stage,"face")
+	check(stage.detail.visible,"story face opens")
+	stage.detail.close()
+	await wait(30)
+	var start:=Vector2(726,171)-body.position
+	stage.pointer.press(3,start)
+	stage.pointer.move(3,start-Vector2(270,0))
+	stage.pointer.release(3,start-Vector2(270,0))
+	await wait(18)
+	check(stage.buttons().has("script_2") and stage.show_run.state=="bill","swipe reveals last book without selecting")
+	click(stage,"shelf_left")
+	await wait(18)
+	check(stage.buttons().has("shelf_right") and stage.buttons().has("shelf_left"),"middle of the strip has both controls")
+	await shot("shelf_arrows")
+	click(stage,"script_0")
+	await wait(64)
+	await shot("warm_cast")
+	await speak(stage,"加油")
+	await wait(30)
+	click(stage,"script_2")
+	click(stage,"dance_ready")
+	await wait(85)
+	var d=stage.room.dance
+	if not d or not d.race:
+		check(false,"race entered")
+		quit(1)
+		return
+	var r=d.race
+	click(stage,"face")
+	check(r.countdown>0 and stage.detail.visible,"countdown face opens")
+	await wait(24)
+	stage.detail.close()
+	await wait(25)
+	await speak(stage,"让路 我 来 了")
+	check(r.countdown>0 and r.steps[r.me]==0,"countdown voice cannot pass")
+	await wait(150)
+	body.rig.expression.reset()
+	for i in 3:
+		r.steps[r.me]=i
+		r._barrier()
+		body.reset_pose([890,1510,2290][i])
+		await wait(48)
+		await shot("warm_gate"+str(i))
+		if i==0:
+			click(stage,"face")
+			await wait(32)
+			await shot("warm_target")
+			var mirror=stage.detail.view
+			var mid=mirror.ORIGIN+mirror.paint.lip(mirror.pose,0)*mirror.ZOOM
+			mirror.press(mid)
+			mirror.move(mid+Vector2(0,19))
+			mirror.cancel()
+			await wait(20)
+			await shot("warm_matched")
+			check(rule.evaluate(mirror.pose).score>=rule.threshold,"dragging the real lip onto its guide works")
+			stage.detail.close()
+			await wait(55)
+			check(r.steps[r.me]==1,"relaxed expression opens gate after hold")
+	print("Warmup check: ",errors," failures")
+	quit(int(errors>0))

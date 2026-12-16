@@ -45,7 +45,7 @@ func _run() -> void:
 	check(run.handed and run.ending=="truth_letter","letter reveals the lie after handoff")
 	await wait(248)
 	await click("perform")
-	await click("switch_play")
+	await click("story_1")
 	await enter_house()
 	run = stage.show_run
 	await reply("我 愿意")

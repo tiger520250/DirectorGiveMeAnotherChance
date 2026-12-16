@@ -27,6 +27,13 @@
 
 [ext_resource type="Script" path="res://theatre/flies.gd" id="flies"]
 
+[ext_resource type="Script" path="res://actions/boards.gd" id="training"]
+
+[ext_resource type="Shader" path="res://theatre/paper_edges.gdshader" id="edges"]
+
+[sub_resource type="ShaderMaterial" id="EdgeResolve"]
+shader = ExtResource("edges")
+
 [node name="Theatre" type="Node2D"]
 script = ExtResource("1")
 
@@ -66,6 +73,10 @@ visible = false
 position = Vector2(100, 590)
 texture = ExtResource("6")
 centered = false
+
+[node name="Training" type="Node2D" parent="."]
+visible = false
+script = ExtResource("training")
 
 [node name="Door" type="Node2D" parent="."]
 script = ExtResource("door")
@@ -113,3 +124,13 @@ script = ExtResource("10")
 visible = false
 z_index = 5
 script = ExtResource("16")
+
+[node name="PaperEdges" type="ColorRect" parent="."]
+material = SubResource("EdgeResolve")
+z_index = 4095
+offset_left = -800.0
+offset_top = -600.0
+offset_right = 2400.0
+offset_bottom = 1500.0
+mouse_filter = 2
+focus_mode = 0

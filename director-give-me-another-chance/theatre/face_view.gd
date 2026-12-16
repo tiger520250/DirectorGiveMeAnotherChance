@@ -1,4 +1,5 @@
 extends Node2D
+const DetailInk = preload("res://actors/ink.gd")
 ## 特写内直接抓可见笔画，不再显示或命中独立手柄。
 const Pose = preload("res://actors/face_pose.gd")
 const Paint = preload("res://actors/face_paint.gd")
@@ -83,10 +84,16 @@ func pick(local: Vector2, touch := false) -> int:
 			distance = d
 			nearest = t
 			best = P.LIP_MID
+		# 下唇从闭嘴时就可抓；两端留给嘴角。松手前不会切换部位。
+		if absf(t)<=0.5:
+			var gap := p.distance_to(paint.lip(pose,t,true))
+			if gap<distance:
+				distance = gap
+				best = P.JAW
+	if best==P.JAW: return best
 	if best==P.LIP_MID:
 		if nearest < -0.5: return P.LIP_L
 		if nearest > 0.5: return P.LIP_R
-		if pose.jaw>0.35 and p.distance_to(paint.lip(pose,nearest,true))<distance: return P.JAW
 		return P.LIP_MID
 	var chin := p-paint.anchor(pose,P.JAW)
 	if absf(chin.x)<17 and chin.y<9 and p.y>paint.anchor(pose,P.LIP_MID).y+4:
@@ -146,6 +153,19 @@ func label(words: String, at: Vector2, size: int, color: Color) -> void:
 
 func _process(dt: float) -> void:
 	motion.advance(dt)
+	var race=stage.room.dance.race if not stage.menu and stage.room.dancing() else null
+	var rule:Resource=race.next_gate.rule if race and not race.watching and race.near() and race.next_gate.kind=="face" else null
+	if rule!=_guide_rule:
+		_guide_rule=rule
+		_guide_pose=rule.target() if rule else null
+		_strength.resize(Pose.Part.size())
+		_strength.fill(0.0)
+	if rule:
+		var result:Dictionary=rule.evaluate(pose)
+		for part in _strength.size():
+			var diff:float=result.errors.get(part,0.0)
+			var alpha:=0.0 if result.score>=rule.threshold else smoothstep(0.02,0.38,diff)
+			_strength[part]=move_toward(_strength[part],alpha,dt*6.0)
 	verdict_pop = maxf(0,verdict_pop-dt*3.2)
 	var current := pose.expression_name()
 	if current!=last_verdict:
@@ -154,43 +174,80 @@ func _process(dt: float) -> void:
 
 func _mirror() -> void:
 	var panel := Rect2(-468,-310,936,620)
-	draw_rect(Rect2(panel.position+Vector2(11,10),panel.size),INK)
-	draw_rect(panel, Color("12353d"))
-	draw_rect(panel,INK,false,8)
-	draw_rect(panel.grow(-10),GOLD,false,3)
-	draw_rect(panel.grow(-16),Color("977449"),false,1)
+	draw_rect(Rect2(panel.position+Vector2(11,10),panel.size),INK,true,-1,true)
+	draw_rect(panel, Color("12353d"), true, -1, true)
+	draw_rect(panel,INK,false,8,true)
+	draw_rect(panel.grow(-10),GOLD,false,3,true)
+	draw_rect(panel.grow(-16),Color("977449"),false,1,true)
 	for s in [-1,1]:
 		for i in 12:
 			var bulb := Vector2(436*s,-264+48*i)
 			var wave := pow(maxf(0.0,cos(i*0.54-motion.clock*3.4)),5.0)
-			draw_circle(bulb,18+wave*7,Color(GOLD,0.22*wave),true,-1,true)
-			draw_circle(bulb,13,INK,true,-1,true)
-			draw_circle(bulb,10,GOLD,true,-1,true)
-			draw_circle(bulb+Vector2(-1,-2),5+4*wave,PAPER,true,-1,true)
+			DetailInk.circle(self, bulb,18+wave*7,Color(GOLD,0.22*wave),true,-1,true)
+			DetailInk.circle(self, bulb,13,INK,true,-1,true)
+			DetailInk.circle(self, bulb,10,GOLD,true,-1,true)
+			DetailInk.circle(self, bulb+Vector2(-1,-2),5+4*wave,PAPER,true,-1,true)
 		for i in 9:
 			var x: int = s*(218+i*22)
 			draw_line(Vector2(x,-282),Vector2(x-12*s,-259),Color("427471"),5,true)
 	var hub := Vector2(0,6)
 	motion.rays(self,hub,Vector2(282,282),48,Color("306065"))
-	draw_circle(hub,249,Color("da952d"),true,-1,true)
-	draw_circle(hub,243,GOLD,true,-1,true)
-	draw_circle(hub,231,Color("a44726"),false,2,true)
+	DetailInk.circle(self, hub,249,Color("da952d"),true,-1,true)
+	DetailInk.circle(self, hub,243,GOLD,true,-1,true)
+	DetailInk.circle(self, hub,231,Color("a44726"),false,2,true)
 	for j in 108:
-		draw_circle(hub + Vector2.RIGHT.rotated(TAU*j/108)*237,2,Color("a44726"))
-	draw_colored_polygon([Vector2(-193,-366),Vector2(197,-366),Vector2(176,-291),Vector2(-210,-291)],INK)
-	draw_colored_polygon([Vector2(-197,-371),Vector2(190,-371),Vector2(171,-299),Vector2(-214,-299)],RED)
+		DetailInk.circle(self, hub + Vector2.RIGHT.rotated(TAU*j/108)*237,2,Color("a44726"),true,-1,true)
+	DetailInk.fill(self, [Vector2(-193,-366),Vector2(197,-366),Vector2(176,-291),Vector2(-210,-291)],INK)
+	DetailInk.fill(self, [Vector2(-197,-371),Vector2(190,-371),Vector2(171,-299),Vector2(-214,-299)],RED)
 	var target: String = {"shock":"惊讶","wink":"俏皮眨眼","offer":"微笑"}.get(stage.show_run.direction(),"")
+	var dance=stage.room.dance
+	if stage.room.dancing() and dance.phase=="play" and not dance.race and dance.me>=0:
+		target=dance.face(dance.me)
 	label("表 情 排 练" if target=="" else "目标 · "+target,Vector2(-10,-337),38,PAPER)
 
 
 func _verdict() -> void:
-	draw_rect(Rect2(-225,338,450,72),INK)
-	draw_rect(Rect2(-219,344,438,60),GOLD,false,2)
-	draw_colored_polygon([Vector2(-218,345),Vector2(-29,345),Vector2(-45,403),Vector2(-218,403)],RED)
+	draw_rect(Rect2(-225,338,450,72),INK,true,-1,true)
+	draw_rect(Rect2(-219,344,438,60),GOLD,false,2,true)
+	DetailInk.fill(self, [Vector2(-218,345),Vector2(-29,345),Vector2(-45,403),Vector2(-218,403)],RED)
 	label("表情检查",Vector2(-129,372),29,PAPER)
 	var kick := sin(verdict_pop*PI)
 	label(pose.expression_name(),Vector2(88,372-4*kick),35+int(4*kick),GOLD.lerp(PAPER,kick))
 
+
+# 在玩家五官的局部坐标中描目标笔画，沿用当前皮肤的锚点。仅绘制，不参与拾取。
+var _guide_rule: Resource
+var _guide_pose: Pose
+var _strength:=PackedFloat32Array()
+
+func _trace(path:PackedVector2Array, strength:float, width:=5.0) -> void:
+	if strength<0.015: return
+	DetailInk.stroke(self, path,Color("115059",0.30*strength),width+4,true)
+	DetailInk.stroke(self, path,Color("67f3da",0.52*strength),width,true)
+
+func _guide() -> void:
+	var goal:=_guide_pose
+	for i in 2:
+		var center:=paint.anchor(goal,P.BROW_L+i)*ZOOM
+		var arm:=Vector2.from_angle(paint.brow_angle(goal,i))*13*ZOOM
+		_trace([center-arm,center+arm],_strength[P.BROW_L+i],7)
+		for part: int in [P.UPPER_L+i,P.LOWER_L+i]:
+			if _strength[part]<0.015: continue
+			var lid:=PackedVector2Array()
+			for j in 33: lid.append(paint.eyelid(goal,part,(j-16)/16.0)*ZOOM)
+			_trace(lid,_strength[part])
+		if _strength[P.EYE_L+i]>0.015 and goal.opening(i)>=0.1:
+			var ring:=PackedVector2Array()
+			var pupil:=paint.anchor(goal,P.EYE_L+i)
+			for j in 33: ring.append((pupil+Vector2.from_angle(j*TAU/32)*4.5)*ZOOM)
+			_trace(ring,_strength[P.EYE_L+i],4)
+	var lip_alpha:=maxf(_strength[P.LIP_MID],maxf(_strength[P.LIP_L],_strength[P.LIP_R]))
+	for lower in [false,true]:
+		var alpha:=_strength[P.JAW] if lower else lip_alpha
+		if alpha<0.015: continue
+		var lip:=PackedVector2Array()
+		for j in 49: lip.append(paint.lip(goal,(j-24)/24.0,lower)*ZOOM)
+		_trace(lip,alpha,6.0)
 
 func _draw() -> void:
 	if not actor: return
@@ -198,6 +255,21 @@ func _draw() -> void:
 	draw_set_transform(ORIGIN)
 	draw_texture_rect(actor.skin.head,Rect2(Vector2.ZERO,Paint.SIZE*ZOOM),false)
 	paint.draw_face(self,pose,ZOOM,selected)
+	if _guide_pose: _guide()
 	draw_set_transform(Vector2.ZERO)
 	motion.sparks(self)
 	_verdict()
+	if _guide_rule:
+		var rule=_guide_rule
+		var result:Dictionary=rule.evaluate(pose)
+		var icon:=Vector2(-460,-115)
+		DetailInk.circle(self, icon,107,INK,true,-1,true)
+		DetailInk.circle(self, icon,101,GOLD,true,-1,true)
+		DetailInk.circle(self, icon,94,Color("193b43"),true,-1,true)
+		draw_set_transform(icon-Vector2(86.4,87.6))
+		draw_texture_rect(actor.skin.head,Rect2(Vector2.ZERO,Paint.SIZE*1.2),false)
+		paint.draw_face(self,_guide_pose,1.2)
+		draw_set_transform(Vector2.ZERO)
+		draw_rect(Rect2(-584,1,248,86),INK)
+		label("%d%% / %d%%"%[result.score,rule.threshold],Vector2(-460,22),28,GOLD)
+		label(result.reason if result.reason!="" else "回舞台定格",Vector2(-460,61),25,PAPER)

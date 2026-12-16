@@ -14,6 +14,8 @@ var phase := Phase.UPRIGHT
 var hips := Vector2.ZERO
 var roll := 0.0
 var fall := 0.0
+var extension_left := 0.0
+var extension_right := EXTENSION
 var fall_dir := 1.0
 var feet: Array[Vector2] = []
 var palms := [Vector2.ZERO, Vector2.ZERO]
@@ -77,7 +79,7 @@ func collapse(direction: float, pelvis: Vector2, tilt: float, velocity: Vector2,
 	_fall_seconds = 0
 	_velocity.x = clampf(_velocity.x * fall_dir, 0, 180) * fall_dir
 	_velocity.y = clampf(_velocity.y, 0, 230)
-	_impact_center = clampf(_start_hips.x + fall_dir * 76 + _velocity.x * 0.12, 352, 1240 + EXTENSION)
+	_impact_center = clampf(_start_hips.x + fall_dir * 76 + _velocity.x * 0.12, 352 + extension_left, 1240 + extension_right)
 	_landing_y = level(_impact_center) - 59
 	_plan_brace(shoulder, elbow)
 	var distance := maxf(0, _landing_y - _start_hips.y)
@@ -93,7 +95,7 @@ func _plan_brace(shoulder: Vector2, elbow: Vector2) -> void:
 	_landing_angle = PI/2
 	_elbow_first = false
 	_sink_speed = 0
-	var x := clampf(_impact_center + fall_dir * (202 + reach.x * fall_dir * 0.32), 182, 1418 + EXTENSION)
+	var x := clampf(_impact_center + fall_dir * (202 + reach.x * fall_dir * 0.32), 182 + extension_left, 1418 + extension_right)
 	_landing_hand = Vector2(x, level(x) - HAND_RADIUS)
 	var palm_down := reach.y > 24 and reach.length() > Rig.UPPER_ARM and reach.x * fall_dir > -95
 	if not palm_down and elbow.y < root.y + 12: return
@@ -110,7 +112,7 @@ func _plan_brace(shoulder: Vector2, elbow: Vector2) -> void:
 			var dx := sqrt(Rig.UPPER_ARM ** 2 - dy ** 2)
 			var joint := base + Vector2(dx * fall_dir, dy)
 			var palm := joint + Vector2(fall_dir, -0.64).normalized() * (Rig.FOREARM + Rig.PALM)
-			if level(joint.x) == surface and palm.x >= 176 and palm.x <= 1420 + EXTENSION and palm.y <= level(palm.x) - HAND_RADIUS:
+			if level(joint.x) == surface and palm.x >= 176 + extension_left and palm.x <= 1420 + extension_right and palm.y <= level(palm.x) - HAND_RADIUS:
 				_elbow_first = true
 				_landing_angle = angle
 				_landing_hand = palm
@@ -163,7 +165,7 @@ func _animate_leg(i: int, descent: float, dt: float) -> void:
 	var ankle := feet[i]
 	var trailing := side * fall_dir < 0
 	var distance := 158.0 if trailing else 83.0
-	var x := clampf(_impact_center + side * distance, 176, 1422 + EXTENSION)
+	var x := clampf(_impact_center + side * distance, 176 + extension_left, 1422 + extension_right)
 	ankle.x = lerpf(_loose_feet[i].x, x, smoothstep(0.03, 1.0, descent))
 	shoe_roll[i] = -side * sin(PI * descent) * (0.88 if trailing else 0.52) if descent < 1.0 else 0.0
 	_ankle_speed[i] += dt * GRAVITY
@@ -183,3 +185,12 @@ func _animate_arm(i: int) -> void:
 	var timing := smoothstep(0.0, 0.66, fall) if catching else smoothstep(0.12, 0.92, fall)
 	palms[i] = _loose_hands[i].lerp(end_hand, timing)
 	elbows[i] = -fall_dir if catching and not _elbow_first else fall_dir
+
+# 赛道挡板挡住整个人时，后续摔倒动画也应沿用修正后的落点。
+func shift_x(dx:float) -> void:
+	hips.x+=dx
+	_start_hips.x+=dx
+	_impact_center+=dx
+	_landing_hand.x+=dx
+	for points in [feet,palms,_loose_feet,_loose_hands]:
+		for i in points.size(): points[i].x+=dx

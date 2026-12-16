@@ -94,18 +94,9 @@ func paint(c, run) -> void:
 	var compact := smoothstep(0,1,fold)
 	var start := 140.0-340.0*(1.0-smoothstep(0,1,entrance))
 	var at := Vector2(1284,start-13*compact)
-	var h := 252.0-146*compact
+	var h := 267.0-142*compact
 	var swing := 0.009*sin(c.theatre.time*2)+0.032*sin(age*17)*exp(-age*5)
-	c.draw_set_transform(at,swing)
-	for x in [38,248]:
-		c.draw_line(Vector2(x,-175),Vector2(x,13),INK,6,true)
-		c.draw_line(Vector2(x,-175),Vector2(x,13),GOLD,2,true)
-	var rect := Rect2(0,0,286,h)
-	c.draw_rect(Rect2(6,8,286,h),INK)
-	c.draw_rect(rect.grow(4),INK)
-	c.draw_rect(rect,PAPER)
-	c.draw_rect(rect.grow(-6),BLUE,false,2)
-	c._shape(Rect2(11,11,264,44),RED)
+	paper(c,at,swing,h)
 	c._text("演 出 单" if fold<0.5 else rows[step],Vector2(92,32),27 if fold<0.5 else mini(26,int(156.0/maxi(1,rows[step].length()))),PAPER)
 	c._text("%02d / %02d"%[step+1,rows.size()],Vector2(214,32),20,PAPER)
 	if compact<0.96:
@@ -116,11 +107,11 @@ func paint(c, run) -> void:
 			var y := 82+49*i
 			c.draw_set_transform(at+Vector2(0,58+(y-58)*scale_y).rotated(swing),swing,Vector2(1,scale_y))
 			var active := idx==step
-			if active: c._shape(Rect2(13,-21,260,42),GOLD)
+			if active: c._shape(Rect2(13,-21,260,42),Color("f6d788"))
 			if active:
 				c.draw_colored_polygon([Vector2(32,-10),Vector2(47,0),Vector2(32,10)],RED)
-			else: c.draw_rect(Rect2(29,-9,18,18),BLUE,false,2.5)
-			var size := mini(27 if active else 24, int(200.0/maxi(1,rows[idx].length())))
+			else: c.draw_rect(Rect2(29,-9,18,18),BLUE,false,2.5,true)
+			var size := mini(24 if active else 21, int(200.0/maxi(1,rows[idx].length())))
 			var width: float = c.heavy.get_string_size(rows[idx],0,-1,size).x
 			c._text(rows[idx],Vector2(67+width/2,0),size,INK if active else BLUE)
 			if idx<step:
@@ -128,8 +119,10 @@ func paint(c, run) -> void:
 				c.draw_polyline([Vector2(25,0),Vector2(36,9),Vector2(54,-14)],RED,4,true)
 				c.draw_line(Vector2(61,4),Vector2(61+(width+14)*progress,4-8*progress),RED,3.5,true)
 	c.draw_set_transform(at,swing)
-	c.draw_dashed_line(Vector2(15,h-46),Vector2(271,h-46),BLUE,1.5,6)
-	c._text(instruction,Vector2(143,h-27),22,RED if run.state=="swoon" else BLUE)
+	if not instruction.is_empty():
+		c._shape(Rect2(10,h-59,266,49),RED,6)
+		var size:=mini(29,int(244.0/maxi(1,instruction.length())))
+		c._text(instruction,Vector2(143,h-35),size,PAPER)
 	c.draw_set_transform(Vector2.ZERO)
 
 func pressure(c: Node2D, run) -> void:
@@ -138,20 +131,32 @@ func pressure(c: Node2D, run) -> void:
 	var font: Font = run.stage.hud.heavy
 	if run.state!="finale":
 		var at := Vector2(1270,840)
-		c.draw_rect(Rect2(at,Vector2(277,45)),INK)
+		c.draw_rect(Rect2(at,Vector2(277,45)),INK,true,-1,true)
 		c.draw_string(font,at+Vector2(10,29),"耐心",0,-1,21,PAPER)
-		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(144,17)),BLUE)
-		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(1.44*r.patience,17)),RED if r.urged else GOLD)
+		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(144,17)),BLUE,true,-1,true)
+		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(1.44*r.patience,17)),RED if r.urged else GOLD,true,-1,true)
 		var left: float = run.left if run.state=="swoon" else r.limit-r.cue_age
 		c.draw_string(font,at+Vector2(214,29),"%ds"%maxi(0,ceili(left)),0,-1,21,PAPER)
 	if r.remark_left>0:
 		var point := Vector2(44,771+7*maxf(0,r.remark_left-3.1))
 		var w := font.get_string_size(r.remark,0,-1,22).x+28
-		c.draw_rect(Rect2(point-Vector2(3,3),Vector2(w+6,50)),INK)
-		c.draw_rect(Rect2(point,Vector2(w,44)),PAPER)
+		c.draw_rect(Rect2(point-Vector2(3,3),Vector2(w+6,50)),INK,true,-1,true)
+		c.draw_rect(Rect2(point,Vector2(w,44)),PAPER,true,-1,true)
 		c.draw_colored_polygon([point+Vector2(41,43),point+Vector2(55,57),point+Vector2(71,43)],PAPER)
 		c.draw_string(font,point+Vector2(14,30),r.remark,0,-1,22,INK)
 	if run.stage.detail.visible and r.reply_left>0 and r.late_reply!="":
 		var w := font.get_string_size(r.late_reply,0,-1,24).x+28
-		c.draw_rect(Rect2(800-w/2,814,w,48),INK)
+		c.draw_rect(Rect2(800-w/2,814,w,48),INK,true,-1,true)
 		c.draw_string(font,Vector2(814-w/2,846),r.late_reply,0,-1,24,PAPER)
+
+static func paper(c,at:Vector2,swing:float,h:float) -> void:
+	c.draw_set_transform(at,swing)
+	for x in [38,248]:
+		c.draw_line(Vector2(x,-175),Vector2(x,13),INK,6,true)
+		c.draw_line(Vector2(x,-175),Vector2(x,13),GOLD,2,true)
+	var rect := Rect2(0,0,286,h)
+	c.draw_rect(Rect2(6,8,286,h),INK,true,-1,true)
+	c.draw_rect(rect.grow(4),INK,true,-1,true)
+	c.draw_rect(rect,PAPER,true,-1,true)
+	c.draw_rect(rect.grow(-6),BLUE,false,2,true)
+	c._shape(Rect2(11,11,264,44),RED)

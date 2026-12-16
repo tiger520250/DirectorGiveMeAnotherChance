@@ -1,4 +1,5 @@
 extends Node2D
+const DetailInk = preload("res://actors/ink.gd")
 ## 道具和演员特写共享时钟、返回、失衡中断和单指路由。
 const Prop = preload("res://props/prop.gd")
 const Mirror = preload("res://theatre/face_view.gd")
@@ -27,7 +28,7 @@ class CloseupFrame extends Node2D:
 		set_open(0.0)
 
 	func _draw() -> void:
-		draw_rect(Rect2(0,0,1600,900),Color("0a152699"))
+		draw_rect(Rect2(0,0,1600,900),Color("0a152699"),true,-1,true)
 
 	func set_open(t: float) -> void:
 		pivot.scale = Vector2.ONE * lerpf(initial_scale,1.0,t)
@@ -68,26 +69,28 @@ var point := Vector2.ZERO
 
 
 func open(prop: Prop) -> void:
-	if visible or not stage.can_perform() or not prop.closeup_scene or not prop.lifted(): return
+	if visible or not stage.can_perform() or not prop.closeup_scene: return
+	if not prop.lifted() and not (stage.room.coop and prop.net_taken and stage.room.coop.may_read()): return
 	item = prop
 	item.released.connect(close)
 	_show_view(item.closeup_scene.instantiate(),item)
 
 
 func open_entry(subject: Node) -> void:
-	if visible or not stage.can_perform() or stage.body.fallen: return
+	if visible or not stage.can_perform() or (stage.body.fallen and not stage.room.dancing()): return
 	stage.body.stumbled.connect(close)
 	_show_view(preload("res://props/entry_view.gd").new(),subject)
 
 
 func open_face() -> void:
-	if visible or not stage.can_perform() or not stage.body.rig.skin.face: return
+	if visible or not (stage.menu_active() or stage.can_perform()) or not stage.body.rig.skin.face: return
+	if stage.menu: stage.opener.custom_face=true
 	stage.body.stumbled.connect(close)
 	_show_view(Mirror.new(),stage.body.rig)
 
 
 func open_mouth() -> void:
-	if visible or not stage.can_perform(): return
+	if visible or not (stage.menu_active() or stage.can_perform()): return
 	stage.body.stumbled.connect(close)
 	_show_view(Mouth.new(),stage.body.rig)
 
@@ -96,6 +99,7 @@ func _origin() -> Vector2:
 	if item: return stage.to_local(item.global_position)
 	if view is Mirror or view is Mouth: return stage.body.controls[stage.body.HEAD]+stage.body.position
 	if view.kind == "bag": return stage.hud.bag_center()
+	if stage.room.dancing() and stage.room.dance.race: return stage.room.dance.race.door_point()
 	var door = stage.get_node("Door")
 	return door.position + door.KNOCKER
 
@@ -115,7 +119,7 @@ func _show_view(content: Node2D, subject: Node) -> void:
 	frame.set_open(0.0)
 	frame.unfold(switching)
 	self_modulate.a = 0.0
-	stage.stage_rate = 0.4
+	stage.stage_rate = 1.0 if stage.room.dancing() else 0.4
 	show()
 	stage.hud.queue_redraw()
 
@@ -127,6 +131,7 @@ func links() -> Dictionary:
 	var letter = stage.props.get_node("Letter")
 	var next_y := 312
 	for key in NAV:
+		if stage.room.dancing() and not stage.room.dance.buttons().has(key): continue
 		if key=="letter" and (not letter.lifted() or item==letter): continue
 		if key=="face" and (view is Mirror or not stage.body.rig.skin.face): continue
 		if key=="talk" and view is Mouth: continue
@@ -159,6 +164,7 @@ func close() -> void:
 func _detach(switching := false) -> void:
 	if not view: return
 	cancel()
+	if item and item.name==&"Letter" and stage.room.coop: stage.room.coop.capture_page(view)
 	if item: item.released.disconnect(close)
 	else: stage.body.stumbled.disconnect(close)
 	hint_left = 0.0
@@ -268,7 +274,7 @@ func _process(dt: float) -> void:
 	if not visible: return
 	hint_left = maxf(0.0,hint_left-dt)
 	self_modulate.a = minf(1.0,self_modulate.a+dt*5.5)
-	if item and not item.lifted():
+	if item and not item.lifted() and not (stage.room.coop and item.net_taken):
 		close()
 		return
 	if hint_left<=0 and not asking and view and view.has_method("advance_prop"):
@@ -283,38 +289,47 @@ func _draw() -> void:
 	if not view: return
 	var hud = stage.hud
 	var r := BACK
-	draw_rect(Rect2(r.position + Vector2(4,6),r.size),hud.INK)
+	draw_rect(Rect2(r.position + Vector2(4,6),r.size),hud.INK,true,-1,true)
 	if returning and BACK.has_point(point): r.position.y += 4
-	draw_rect(r,hud.PAPER)
-	draw_rect(r,hud.INK,false,4)
+	draw_rect(r,hud.PAPER,true,-1,true)
+	draw_rect(r,hud.INK,false,4,true)
 	var center := r.get_center()
-	draw_polyline([center+Vector2(-48,-13),center+Vector2(-64,0),center+Vector2(-48,13)],hud.INK,6,true)
+	DetailInk.stroke(self, [center+Vector2(-48,-13),center+Vector2(-64,0),center+Vector2(-48,13)],hud.INK,6,true)
 	label("回舞台", center+Vector2(18,0),32,hud.INK)
 	stage.show_run.sheet.pressure(self,stage.show_run)
+	if stage.room.dancing() and not stage.menu:
+		var d=stage.room.dance
+		var goal:String=d.face(d.me) if view is Mirror else d.line(d.me).replace(" ","")
+		var center_x:=1320 if view.has_method("hint") else 1436
+		if d.race and goal=="": goal="自由表情" if view is Mirror else ("自由发言" if view is Mouth else "开锁")
+		draw_rect(Rect2(center_x-143,42,286,68),hud.INK,true,-1,true)
+		var clock_text:="%ds"%ceili(d.remaining)
+		if d.race and d.race.countdown>0: clock_text="起跑 %d"%ceili(d.race.countdown)
+		label(clock_text+"   "+goal,Vector2(center_x,76),25,hud.GOLD)
 	var audience = stage.show_run.reception
 	if stage.show_run.live() and audience.urged and audience.age<2.4 and hint_left<=0:
 		var bubble := Vector2(1292,780+4*sin(12*audience.age))
-		draw_rect(Rect2(bubble-Vector2(104,28),Vector2(208,56)),hud.INK)
-		draw_rect(Rect2(bubble-Vector2(100,24),Vector2(200,48)),hud.GOLD)
+		draw_rect(Rect2(bubble-Vector2(104,28),Vector2(208,56)),hud.INK,true,-1,true)
+		draw_rect(Rect2(bubble-Vector2(100,24),Vector2(200,48)),hud.GOLD,true,-1,true)
 		label("接着演！" if audience.crowd=="laugh" else "别停，快！",bubble,27,hud.INK)
 	if stage.body.danger > 0.5:
 		label("快失衡了！",Vector2(1340,80),29,hud.GOLD)
 	if view.has_method("hint"):
 		var help_center := HELP.get_center()
-		draw_circle(help_center,29,hud.INK)
-		draw_circle(help_center,27,hud.PAPER,false,2,true)
+		DetailInk.circle(self, help_center,29,hud.INK,true,-1,true)
+		DetailInk.circle(self, help_center,27,hud.PAPER,false,2,true)
 		label("?",help_center,32,hud.GOLD if asking or hint_left > 0 else hud.PAPER)
 	var targets := links()
 	for key in targets:
 		var tab: Rect2 = targets[key]
 		if link==key: tab.position.y += 5
-		draw_rect(tab.grow(4),hud.INK)
-		draw_rect(tab,hud.PAPER if link==key else hud.GOLD)
+		draw_rect(tab.grow(4),hud.INK,true,-1,true)
+		draw_rect(tab,hud.PAPER if link==key else hud.GOLD,true,-1,true)
 		label(NAV[key]+"  ›",tab.get_center(),29,hud.INK)
 	if hint_left > 0 and view.has_method("hint"):
 		var words: String = view.hint()
 		var width: float = hud.heavy.get_string_size(words,0,-1,27).x + 56
-		draw_rect(Rect2(800-width/2,806,width,56),hud.INK)
+		draw_rect(Rect2(800-width/2,806,width,56),hud.INK,true,-1,true)
 		label(words,Vector2(800,834),27,hud.PAPER)
 
 

@@ -1,4 +1,5 @@
 extends Node2D
+const DetailInk = preload("res://actors/ink.gd")
 const Letter = preload("res://props/letter.gd")
 const Art = preload("res://props/closeup_art.gd")
 var motion := preload("res://props/closeup_motion.gd").new()
@@ -88,6 +89,7 @@ var ink_layer := SubViewport.new()
 var glyphs := Node2D.new()
 var focus := ShaderMaterial.new()
 var tools := Node2D.new()
+var partner_tools := Node2D.new()
 
 
 func bind(item: Letter, stage: Node) -> void:
@@ -126,6 +128,9 @@ func bind(item: Letter, stage: Node) -> void:
 	focus.set_shader_parameter("gaze", gaze)
 	print_layer.material = focus
 	add_child(print_layer)
+	partner_tools.modulate=Color(0.45,1,0.95,0.66)
+	add_child(partner_tools)
+	partner_tools.draw.connect(_draw_partner)
 	add_child(tools)
 	tools.draw.connect(_draw_tools)
 	_refresh_ink()
@@ -293,12 +298,39 @@ func _melt(center: Vector2, age: float) -> void:
 		var t := smoothstep(0.02+bias,0.84+bias,u)
 		var h := roundf(30*t)
 		if h<30:
-			tools.draw_rect(Rect2(corner+Vector2(3*k,h),Vector2(3,30-h)),ink)
+			tools.draw_rect(Rect2(corner+Vector2(3*k,h),Vector2(3,30-h)),ink,true,-1,true)
 		if k%3==1 and t>0.18:
-			tools.draw_circle(corner+Vector2(3*k+1.5,30+t*7),2.2*sin(t*PI),ink,true,-1,true)
+			DetailInk.circle(tools, corner+Vector2(3*k+1.5,30+t*7),2.2*sin(t*PI),ink,true,-1,true)
 	var shine := sin(PI*u)
 	tools.draw_line(corner+Vector2(0,32),corner+Vector2(30*shine,32),Color(RUST,shine),2,true)
 
+
+var partner_tool := -1
+var partner_point := Vector2.ZERO
+var partner_step := -1
+
+func partner_read(hand:Vector2, eye:Vector2, mode:int, marks:Array) -> void:
+	partner_tool=mode
+	partner_point=eye if mode==EYE else hand
+	if marks.size()!=seen.size(): return
+	var dirty:=partner_step!=letter.step()
+	partner_step=letter.step()
+	for i in seen.size():
+		if not marks[i] is PackedByteArray or marks[i].size()!=seen[i].size() or not exposed(i): continue
+		for j in seen[i].size():
+			if not marks[i][j] or seen[i][j]: continue
+			seen[i][j]=1
+			lit.append(Vector3(i,j,motion.clock))
+			var pixel:=Vector2i((cell(i,j)/4.0).round())+Vector2i(64,48)
+			visits.fill_rect(Rect2i(pixel-Vector2i(4,5),Vector2i(9,11)),Color(motion.clock,0,0))
+			dirty=true
+	if dirty:
+		history.update(visits)
+		_refresh_ink()
+
+func _draw_partner() -> void:
+	if partner_tool==HAND: Art.glove(partner_tools,partner_point,1,0,Vector2.ONE)
+	elif partner_tool==EYE: Art.eye(partner_tools,partner_point,true,true,motion.clock)
 
 func _draw_tools() -> void:
 	for chip in flecks:
@@ -310,13 +342,13 @@ func _draw_tools() -> void:
 		if exposed(int(mark.x)):
 			_melt(cell(int(mark.x),int(mark.y)),(motion.clock-mark.z)/MELT_TIME)
 	if gesture != HAND and letter.step()<3 and motion.in_reach(glove,handle(),GRAB_RADIUS):
-		tools.draw_arc(glove,53,0,TAU,48,GOLD,5,true)
+		DetailInk.arc(tools, glove,53,0,TAU,48,GOLD,5,true)
 	if gesture != HAND: motion.draw_hand(tools,glove,false)
 	if letter.step() >= 2: Art.eye(tools,gaze,gaze.x < 302,gesture == EYE,motion.clock)
 	if gesture == HAND and letter.step()<3:
 		var step := letter.step()
 		motion.target(tools,handle(),[Vector2.RIGHT,Vector2.UP,Vector2.DOWN][step],grabbed_step==step,[letter.tear,letter.pull,letter.unfold][step],glove)
-	if pinning: tools.draw_arc(SEAL,50,0,TAU,44,GOLD,5,true)
+	if pinning: DetailInk.arc(tools, SEAL,50,0,TAU,44,GOLD,5,true)
 	motion.sparks(tools)
 	if gesture == HAND: motion.draw_hand(tools,glove,grabbed_step>=0 or pinning)
 
@@ -328,22 +360,22 @@ func text(words: String, center: Vector2, size: int, color: Color) -> void:
 
 
 func sheet(r: Rect2, pigment: Color) -> void:
-	draw_rect(Rect2(r.position+Vector2(9,11),r.size),INK)
-	draw_rect(r,pigment)
+	draw_rect(Rect2(r.position+Vector2(9,11),r.size),INK,true,-1,true)
+	draw_rect(r,pigment,true,-1,true)
 	var stock_area := Rect2(Vector2.ZERO,r.size.min(STOCK.get_size()))
 	draw_texture_rect_region(STOCK,r,stock_area,Color(1,1,1,1.0 if pigment==PAPER else 0.32))
-	draw_rect(r,INK,false,6)
-	draw_rect(r.grow(-12),Color(INK,0.46),false,2)
+	draw_rect(r,INK,false,6,true)
+	draw_rect(r.grow(-12),Color(INK,0.46),false,2,true)
 
 
 func arrow(at: Vector2, angle: float) -> void:
 	draw_set_transform(at,angle)
-	draw_circle(Vector2.ZERO,33,INK,true,-1,true)
-	draw_circle(Vector2.ZERO,28,GOLD,true,-1,true)
+	DetailInk.circle(self, Vector2.ZERO,33,INK,true,-1,true)
+	DetailInk.circle(self, Vector2.ZERO,28,GOLD,true,-1,true)
 	var pulse := 3.0*sin(theatre.time*11)
 	var tip := Vector2(14+pulse,0)
 	draw_line(Vector2(-16+pulse,0),tip,INK,6,true)
-	draw_polyline([tip+Vector2(-13,-13),tip,tip+Vector2(-13,13)],INK,6,true)
+	DetailInk.stroke(self, [tip+Vector2(-13,-13),tip,tip+Vector2(-13,13)],INK,6,true)
 	draw_set_transform(Vector2.ZERO)
 
 
@@ -351,20 +383,21 @@ func _draw() -> void:
 	if not letter: return
 	var step := letter.step()
 	tools.queue_redraw()
+	partner_tools.queue_redraw()
 	var back := Rect2(-442,-299,884,598)
-	draw_rect(Rect2(back.position+Vector2(12,14),back.size),INK)
-	draw_rect(back,TEAL)
-	draw_rect(back,INK,false,8)
-	draw_rect(back.grow(-10),GOLD,false,3)
+	draw_rect(Rect2(back.position+Vector2(12,14),back.size),INK,true,-1,true)
+	draw_rect(back,TEAL,true,-1,true)
+	draw_rect(back,INK,false,8,true)
+	draw_rect(back.grow(-10),GOLD,false,3,true)
 	for side in [-1,1]:
 		for j in 39:
 			var y := -271 + j*14
 			draw_line(Vector2(427*side,y),Vector2(405*side,y+10),Color("356363"),3,true)
 		var x: int = 233*side
-		draw_line(Vector2(x-57,-282),Vector2(x+57,-282),GOLD,2)
-		draw_colored_polygon([Vector2(x,-297),Vector2(x+9,-282),Vector2(x,-267),Vector2(x-9,-282)],GOLD)
-	draw_colored_polygon([Vector2(-181,-318),Vector2(186,-318),Vector2(170,-248),Vector2(-195,-248)],INK)
-	draw_colored_polygon([Vector2(-183,-322),Vector2(179,-322),Vector2(165,-255),Vector2(-197,-255)],RED)
+		draw_line(Vector2(x-57,-282),Vector2(x+57,-282),GOLD,2,true)
+		DetailInk.fill(self, [Vector2(x,-297),Vector2(x+9,-282),Vector2(x,-267),Vector2(x-9,-282)],GOLD)
+	DetailInk.fill(self, [Vector2(-181,-318),Vector2(186,-318),Vector2(170,-248),Vector2(-195,-248)],INK)
+	DetailInk.fill(self, [Vector2(-183,-322),Vector2(179,-322),Vector2(165,-255),Vector2(-197,-255)],RED)
 	text(HEADINGS[step],Vector2(-7,-290),34,PAPER)
 	if step < 2: envelope()
 	else: page()
@@ -381,41 +414,41 @@ func envelope() -> void:
 		var flutter := 0.026*sin(letter.pull*PI)*sin(12*motion.clock)
 		draw_set_transform(Vector2.ZERO,flutter)
 		sheet(Rect2(-254,h-31,508,170-h),PAPER)
-		for i in 4: draw_line(Vector2(-190,h+25+38*i),Vector2(153-i*15,h+25+38*i),Color("c99563"),3)
+		for i in 4: draw_line(Vector2(-190,h+25+38*i),Vector2(153-i*15,h+25+38*i),Color("c99563"),3,true)
 		text("亲  启",Vector2(-119,h+1),29,RUST)
 		draw_set_transform(Vector2.ZERO)
-		draw_rect(r,Color("f0c979"))
+		draw_rect(r,Color("f0c979"),true,-1,true)
 		draw_texture_rect(STOCK,r,false,Color(1,1,1,0.35))
-		draw_rect(r,INK,false,6)
+		draw_rect(r,INK,false,6,true)
 	else:
 		for j in 19:
 			for k in 8:
-				draw_circle(Vector2(-260+j*28,-98+k*27),2,Color(INK,0.21))
+				DetailInk.circle(self, Vector2(-260+j*28,-98+k*27),2,Color(INK,0.21),true,-1,true)
 	var bottom := PackedVector2Array([Vector2(-289,178),Vector2(0,top+52),Vector2(289,178)])
-	draw_colored_polygon(bottom,Color("ffdfa0"))
-	draw_polyline(bottom,INK,5,true)
+	DetailInk.fill(self, bottom,Color("ffdfa0"))
+	DetailInk.stroke(self, bottom,INK,5,true)
 	if opened:
 		arrow(handle(),-PI/2)
 	else:
 		var flap := PackedVector2Array([Vector2(-290,-160),Vector2(0,47),Vector2(290,-160)])
-		draw_colored_polygon(flap,PAPER)
-		draw_polyline(flap,INK,7,true)
-		draw_polyline([Vector2(-212,-123),Vector2(0,24),Vector2(212,-123)],RUST,3,true)
+		DetailInk.fill(self, flap,PAPER)
+		DetailInk.stroke(self, flap,INK,7,true)
+		DetailInk.stroke(self, [Vector2(-212,-123),Vector2(0,24),Vector2(212,-123)],RUST,3,true)
 		var h := handle()
 		draw_dashed_line(h,Vector2(278,h.y),INK,4,12)
-		draw_line(Vector2(-284,h.y),h,RUST,8)
+		draw_line(Vector2(-284,h.y),h,RUST,8,true)
 		var curl := 14+sin(PI*letter.tear)*24+sin(motion.clock*9+letter.tear*25)*6
-		draw_colored_polygon([h+Vector2(-45,-3),h+Vector2(-92,-curl),h+Vector2(-62,-curl-11),h+Vector2(3,-4)],RED)
+		DetailInk.fill(self, [h+Vector2(-45,-3),h+Vector2(-92,-curl),h+Vector2(-62,-curl-11),h+Vector2(3,-4)],RED)
 		for j in int(letter.tear*44):
 			var x := -281 + j*12
-			draw_colored_polygon([Vector2(x,-136),Vector2(x+6,-144-j%4),Vector2(x+12,-136)],RUST)
-		draw_rect(Rect2(h-Vector2(46,30),Vector2(85,60)),RED)
+			DetailInk.fill(self, [Vector2(x,-136),Vector2(x+6,-144-j%4),Vector2(x+12,-136)],RUST)
+		draw_rect(Rect2(h-Vector2(46,30),Vector2(85,60)),RED,true,-1,true)
 		arrow(h,0)
 	Letter.seal(self,Vector2(0,92 if opened else 46),53)
 	for i in 3:
 		var y := 103+i*13
-		draw_polyline([Vector2(132,y),Vector2(155,y-5),Vector2(182,y),Vector2(204,y-5),Vector2(222,y)],RUST,3,true)
-	draw_circle(Vector2(236,115),37,RUST,false,3,true)
+		DetailInk.stroke(self, [Vector2(132,y),Vector2(155,y-5),Vector2(182,y),Vector2(204,y-5),Vector2(222,y)],RUST,3,true)
+	DetailInk.circle(self, Vector2(236,115),37,RUST,false,3,true)
 	text("夜",Vector2(236,112),27,RUST)
 
 
@@ -423,24 +456,24 @@ func page() -> void:
 	var end := 14.0+188.0*letter.unfold
 	_living_page(end)
 	for j in 3:
-		draw_line(Vector2(144,-181+j*10),Vector2(248,-181+j*10),RUST,3)
+		draw_line(Vector2(144,-181+j*10),Vector2(248,-181+j*10),RUST,3,true)
 	if gaze.x < 302:
 		draw_set_transform(gaze,0,Vector2(1,0.49))
-		for j in 12: draw_circle(Vector2.ZERO,114-j*6+4*sin(motion.clock*4),Color(GOLD,0.075),true,-1,true)
+		for j in 12: DetailInk.circle(self, Vector2.ZERO,114-j*6+4*sin(motion.clock*4),Color(GOLD,0.075),true,-1,true)
 		draw_set_transform(Vector2.ZERO)
 	for i in rows.size():
 		if not exposed(i): continue
 		var y := row_y(i)
-		draw_line(Vector2(-251,y+27),Vector2(250,y+27),Color("c99f6c"),2)
+		draw_line(Vector2(-251,y+27),Vector2(250,y+27),Color("c99f6c"),2,true)
 		for j in rows[i].length():
-			if not seen[i][j]: draw_rect(Rect2(cell(i,j)-Vector2(15,15),Vector2(30,30)),MASK)
+			if not seen[i][j]: draw_rect(Rect2(cell(i,j)-Vector2(15,15),Vector2(30,30)),MASK,true,-1,true)
 		if not seen[i].has(0):
 			var stamp := clampf((motion.clock-stamped[i])*3.4,0,1)
 			var mark := Vector2(-245,y+9)
 			var pop := sin(PI*stamp)
 			draw_line(mark,mark+Vector2(-9,-9)*smoothstep(0,0.35,stamp),RUST,5+3*pop,true)
 			draw_line(mark,mark+Vector2(19,-20)*smoothstep(0.24,0.8,stamp),RUST,5+3*pop,true)
-			if stamp<1: draw_arc(mark-Vector2(0,9),12+23*stamp,0,TAU,32,Color(RUST,1-stamp),3,true)
+			if stamp<1: DetailInk.arc(self, mark-Vector2(0,9),12+23*stamp,0,TAU,32,Color(RUST,1-stamp),3,true)
 	if letter.unfold < 1:
 		_roll(end)
 		arrow(handle(),PI/2)
@@ -449,9 +482,9 @@ func page() -> void:
 		if breeze>WIND_START and folds<2 and not finished():
 			var u := clampf((breeze-WIND_START)/WIND_LENGTH,0,1)
 			_gust(u)
-			draw_arc(seal,43,-PI/2,TAU*(1-u)-PI/2,42,RED,6,true)
+			DetailInk.arc(self, seal,43,-PI/2,TAU*(1-u)-PI/2,42,RED,6,true)
 		Letter.seal(self,seal,33+settle*7*sin(settle*TAU))
-		if settle>0: draw_arc(seal,35+48*(1-settle),0,TAU,50,Color(RUST,settle),4,true)
+		if settle>0: DetailInk.arc(self, seal,35+48*(1-settle),0,TAU,50,Color(RUST,settle),4,true)
 
 
 # 卷边按横向切片；手在右边，靠近手的部分先展平，左边延迟起伏。
@@ -470,13 +503,13 @@ func _roll(end: float) -> void:
 		var b := edge[i+1]
 		var foot_a := Vector2(a.x,end-3)
 		var foot_b := Vector2(b.x,end-3)
-		draw_colored_polygon([a,b,foot_b,foot_a],Color("f6cf87"))
+		DetailInk.fill(self, [a,b,foot_b,foot_a],Color("f6cf87"))
 		for j in 5:
 			var offset := Vector2.UP*(j*2+1)
-			draw_line(a+offset,b+offset,Color(INK,0.21-j*0.04),2.2)
+			draw_line(a+offset,b+offset,Color(INK,0.21-j*0.04),2.2,true)
 			var u := (j+1)*0.09
-			draw_line(a.lerp(foot_a,u),b.lerp(foot_b,u),Color(PAPER,0.9-u*1.85),4.5)
-	draw_polyline(edge,Color("895431"),3,true)
+			draw_line(a.lerp(foot_a,u),b.lerp(foot_b,u),Color(PAPER,0.9-u*1.85),4.5,true)
+	DetailInk.stroke(self, edge,Color("895431"),3,true)
 
 func _gust(u: float) -> void:
 	var clock := motion.clock
@@ -497,18 +530,18 @@ func _gust(u: float) -> void:
 		edge.append(crease)
 		rim.append(crease+inward*height)
 	# 掀起的纸角露出桌面，反面沿弧形折线逐渐转亮。
-	draw_colored_polygon([a+Vector2(-3,17),a-Vector2(3,0),b-Vector2(0,4),b+Vector2(17,-4),Vector2(306,219)],TEAL)
+	DetailInk.fill(self, [a+Vector2(-3,17),a-Vector2(3,0),b-Vector2(0,4),b+Vector2(17,-4),Vector2(306,219)],TEAL)
 	draw_line(a,b,INK,5,true)
 	for j in range(6,0,-1):
 		var shift := Vector2(-j*1.7,j*1.1)
-		draw_polyline(Transform2D(0,shift)*rim,Color(INK,0.055),j*3.0,true)
+		DetailInk.stroke(self, Transform2D(0,shift)*rim,Color(INK,0.055),j*3.0,true)
 	for i in 24:
 		var strip := PackedVector2Array([edge[i],edge[i+1],rim[i+1],rim[i]])
 		if i==0: strip.remove_at(3)
 		if i==23: strip.remove_at(2)
-		draw_colored_polygon(strip,Color("e1a85f").lerp(Color("fff7d3"),sin(PI*i/24.0)))
-	draw_polyline(rim,Color("854a34"),2,true)
-	draw_polyline(edge,PAPER,3,true)
+		DetailInk.fill(self, strip,Color("e1a85f").lerp(Color("fff7d3"),sin(PI*i/24.0)))
+	DetailInk.stroke(self, rim,Color("854a34"),2,true)
+	DetailInk.stroke(self, edge,PAPER,3,true)
 	# 右下往左上，风线跟卷起的纸角共用一个方向。
 	for j in 7:
 		var path := PackedVector2Array()
@@ -518,9 +551,9 @@ func _gust(u: float) -> void:
 			var t := k/21.0
 			path.append(origin+inward*(165*t)+axis.normalized()*sin(t*6+clock*6+j)*12)
 		var alpha := sin(travel*PI)*smoothstep(0,0.08,u)
-		draw_polyline(path,Color(TEAL,alpha*0.38),7,true)
-		draw_polyline(path,Color(PAPER,alpha),4,true)
-		draw_circle(path[-1],4,Color(GOLD,alpha),true,-1,true)
+		DetailInk.stroke(self, path,Color(TEAL,alpha*0.38),7,true)
+		DetailInk.stroke(self, path,Color(PAPER,alpha),4,true)
+		DetailInk.circle(self, path[-1],4,Color(GOLD,alpha),true,-1,true)
 
 # 纸边沿同一风向起伏。墨层和蜡印保持稳定，便于阅读和按住。
 func _living_page(end: float) -> void:
@@ -540,8 +573,8 @@ func _living_page(end: float) -> void:
 			var ripple := sin(t*PI)*(sin(wave)+0.45*sin(2*wave+side))*(5+gust*6)
 			edge.append(pt+normal*ripple)
 			uv.append((pt-r.position)/STOCK.get_size())
-	draw_colored_polygon(Transform2D(0,Vector2(9,11))*edge,INK)
-	draw_colored_polygon(edge,Color.WHITE,uv,STOCK)
+	DetailInk.fill(self, Transform2D(0,Vector2(9,11))*edge,INK)
+	DetailInk.fill(self, edge,Color.WHITE,uv,STOCK)
 	edge.append(edge[0])
-	draw_polyline(edge,INK,5,true)
-	draw_polyline(Transform2D(0,Vector2(0.962,0.946),0,Vector2(0,r.get_center().y*0.054))*edge,Color(RUST,0.53),2,true)
+	DetailInk.stroke(self, edge,INK,5,true)
+	DetailInk.stroke(self, Transform2D(0,Vector2(0.962,0.946),0,Vector2(0,r.get_center().y*0.054))*edge,Color(RUST,0.53),2,true)

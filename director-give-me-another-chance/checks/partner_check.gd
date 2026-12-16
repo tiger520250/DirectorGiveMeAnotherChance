@@ -48,7 +48,7 @@ func _run() -> void:
 	await wait(46)
 	check(partner.action=="concern","notice fall")
 	await shot("fall")
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	var first := {"妻子":actor,"送信人":player}
 	check(partner.cast_in(Letter,first),"first casting")
 	stage.say("他还活着",3,true)
@@ -69,7 +69,7 @@ func _run() -> void:
 	check(partner.action=="listen" and partner.reply.is_empty() and partner.take.progress.is_empty(),"no plot in rehearsal")
 	check(partner.take.begin(Letter,{"妻子":player,"送信人":actor}),"recast")
 	check(partner.take.observe(player,"letter").get("say")=="有他的消息吗？" and partner.take.observe(actor,"letter").is_empty(),"branch belongs to role")
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	stage._scroll_to(1200)
 	check(partner.position.x==-1200 and partner.take.book==null,"world space and reset")
 	stage._show_menu()

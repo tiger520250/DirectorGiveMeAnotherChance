@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"victory"
+title = "胜利之 V"
+threshold = 73
+seconds = 0.5
+points = PackedVector2Array(-159, 212, 159, 212, -55, 655, 55, 655, -60, 556, 60, 556, -96, 289, 96, 289, 0, 265, 0, 394, 0, 460, -38, 344, 40, 344, -23, 460, 23, 460)
+required = Array[int]([2, 3])
+allowed = Array[int]([2, 3])
+hint = "双臂斜向上张开"

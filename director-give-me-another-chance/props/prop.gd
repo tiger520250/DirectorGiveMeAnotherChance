@@ -21,6 +21,8 @@ var grips: Array[int] = []
 # 搭档的手和玩家的部位编号属于不同的控制器。
 var guest_hand := -1
 var occupied := false
+var net_taken := false
+var shared := false
 var anchor := Transform2D.IDENTITY
 var manual_angle := 0.0
 var floor_angle := 0.0
@@ -45,6 +47,8 @@ func _ready() -> void:
 func reset() -> void:
 	guest_hand = -1
 	occupied = false
+	net_taken = false
+	shared = false
 	position = home
 	self_modulate.a = 1.0
 	velocity = Vector2.ZERO
@@ -62,7 +66,7 @@ func reset() -> void:
 
 
 func lifted() -> bool:
-	return grips.size() >= required_hands
+	return shared or grips.size() >= required_hands
 
 
 func touches(point: Vector2, radius: float) -> bool:

@@ -53,7 +53,7 @@ func _run() -> void:
 		check(not actor.fallen and actor.planted(0) and actor.planted(1) and absf(actor.rig.position.x-landing.x)<50,"standing near landing")
 		check(actor.danger<0.05 and not actor.pinned.has(true),"regained balance")
 		await shot("stand"+str(direction))
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	await wait(10)
 	player.begin(1,player.controls[1])
 	var palm: Vector2 = player.controls[1]
@@ -69,26 +69,26 @@ func _run() -> void:
 			await shot("touch")
 			break
 	check(touched,"high five reaches offered palm")
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	player.lean = 0.62
 	await wait(28)
 	check(partner.action=="curtsy" and actor.drop>3,"answer a bow")
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	stage.stage_rate = 0.4
 	actor._collapse(-1)
 	await wait(210)
 	check(actor.fallen,"respect stage clock")
-	stage.activate("guide")
+	stage._intermit(true)
 	var paused: Vector2 = actor.rig.position
 	await wait(20)
 	check(actor.rig.position==paused,"pause recovery")
-	stage.activate("close")
+	stage._intermit(false)
 	await wait(360)
 	check(not actor.fallen and actor.planted(1),"finish at slow speed")
 	stage.stage_rate = 1
 	actor._collapse(1)
 	await wait(100)
-	stage.activate("reset")
+	preload("res://checks/rehearsal_fixture.gd").restore(stage)
 	await wait(24)
 	check(not actor.fallen and actor.is_physics_processing() and absf(actor.rig.position.x-partner.HOME)<2,"reset cancels rise")
 	print("Partner motion check: ",failures," failures")

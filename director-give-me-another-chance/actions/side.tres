@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"side"
+title = "单手撑地"
+threshold = 80
+seconds = 0.6
+points = PackedVector2Array(13, 277, 214, 658, -101, 667, 33, 667, -119, 564, 98, 598, 58, 371, 184, 558, 171, 439, 58, 501, 0, 529, 85, 444, 120, 514, -23, 529, 23, 529)
+required = Array[int]([1])
+allowed = Array[int]([1, 2, 3])
+hint = "侧弯，一掌撑地一手高举"

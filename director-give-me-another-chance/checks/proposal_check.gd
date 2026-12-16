@@ -43,7 +43,7 @@ func _run() -> void:
 	letter = stage.props.get_node("Letter")
 	await wait(5)
 	await click("bill")
-	await click("switch_play")
+	await click("story_1")
 	await shot("proposal-bill")
 	await click("turn_page")
 	check(stage.show_run.page==1 and not stage.can_perform(),"second sheet")

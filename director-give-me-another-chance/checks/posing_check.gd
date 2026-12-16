@@ -72,6 +72,22 @@ func check_angles(i: int) -> void:
 	if i: await shot("pose-angles")
 	body.reset_pose()
 	var anchors := body.feet.duplicate()
+	var joint := Body.ELBOW+i
+	var before := body.controls[joint]
+	var other := body.controls[1-i]
+	select_part(joint)
+	await tweak(0,-side*88)
+	await wait(16)
+	check((body.controls[joint].x-before.x)*side < -24,"elbow handle did not move inward")
+	check(body.controls[1-i].distance_to(other)<1 and body.feet==anchors,"elbow moved other limbs")
+	var inward := body.controls[joint]
+	await tweak(0,side*68,true)
+	await wait(14)
+	check(body.controls[joint].distance_to(inward)<1,"cancel elbow")
+	await tweak(0,side*88)
+	await wait(16)
+	check((body.controls[joint].x-inward.x)*side>24,"elbow did not move outward")
+	body.reset_pose()
 	select_part(Body.KNEE+i)
 	await tweak(0,-side*54)
 	check(body.legs[i].middle.rotation*side < -0.35,"knee cannot bend inward")
@@ -147,6 +163,7 @@ func check_props() -> void:
 		await physics_frame
 	pointer.release(-1,Vector2(2106,485))
 	await wait(12)
+	if stage.buttons().has("take"): stage.activate("take")
 	check(cup.lifted(),"cup pickup")
 	var before: float = cup.rotation
 	var angle := body.attachment(1).get_rotation()

@@ -36,9 +36,9 @@ func _run() -> void:
 	await click("skin")
 	check(stage.skin_index!=original,"costume ticket")
 	await shot("costume")
-	await click("guide")
-	check(stage.guide and not b.is_physics_processing(),"pause under guide")
-	await click("close")
+	await click("lan")
+	check(stage.room.panel_open,"open LAN ticket")
+	stage.room.panel_open = false
 	await click("bill")
 	check(stage.show_run.state=="bill" and b.is_physics_processing() and not stage.can_perform(),"pose before confirming without starting play")
 	var wave: Vector2 = b.controls[0]
@@ -57,7 +57,7 @@ func _run() -> void:
 	pointer.release(-1,goal)
 	await wait(10)
 	posed = b.controls[1]
-	await click("switch_play")
+	await click("story_1")
 	check(stage.show_run.proposal() and b.controls[1].distance_to(posed)<10,"switch script keeps pose")
 	await wait(345)
 	check(b.controls[1].distance_to(posed)>40 and pointer.focused<0,"resume on playbook")

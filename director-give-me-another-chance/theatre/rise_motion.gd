@@ -18,7 +18,8 @@ func _init(actor: Body) -> void:
 	angle = actor.chest.rotation
 	side = signf(angle)
 	support = 1 if side>0 else 0
-	center = clampf(origin.x+side*20,Body.WALLS[-1]+61,Body.LIMIT_R-60)
+	var left := actor.limit_left+60 if origin.x<0 else Body.WALLS[-1]+61
+	center = clampf(origin.x+side*20,left,actor.limit_right-60)
 	floor_y = actor.surface_y(center)
 	for i in 2:
 		soles.append(actor.feet[i]+Vector2.DOWN*actor.shoe_depth(i))

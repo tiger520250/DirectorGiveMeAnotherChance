@@ -1,4 +1,5 @@
 extends Node2D
+const DetailInk = preload("res://actors/ink.gd")
 ## 门和挎包共用同一只手套，操作进度属于这一场演出。
 var motion := preload("res://props/closeup_motion.gd").new()
 const Ink := Color("161a21")
@@ -64,6 +65,7 @@ func bind(subject: Node, host: Node) -> void:
 	run = host.show_run
 	kind = "door" if subject==host.get_node("Door") else "bag"
 	track = run.door_track if kind=="door" else run.bag_track
+	if kind=="door" and host.room.dancing() and host.room.dance.race: track=host.room.dance.race.track
 
 func hint() -> String:
 	if track.step==5: return "戒指拿到了，回舞台吧。" if run.proposal() else "信取出来了。"
@@ -139,88 +141,88 @@ func move(p: Vector2) -> void:
 
 static func satchel(c: Node2D, flap: float, buckle: float, envelope = null, pull := 0.0, shift := 0.0) -> void:
 	var pouch := Rect2(-223,-87,446,296)
-	c.draw_rect(pouch.grow(7),Ink)
-	c.draw_rect(pouch,Rust)
-	c.draw_rect(Rect2(-210,-70,420,147),Ink)
+	c.draw_rect(pouch.grow(7),Ink,true,-1,true)
+	c.draw_rect(pouch,Rust,true,-1,true)
+	c.draw_rect(Rect2(-210,-70,420,147),Ink,true,-1,true)
 	if flap>0:
-		c.draw_rect(Rect2(-219,-85-flap*136,438,140*flap),Ink)
-		c.draw_rect(Rect2(-208,-74-flap*136,416,128*flap),Rust)
+		c.draw_rect(Rect2(-219,-85-flap*136,438,140*flap),Ink,true,-1,true)
+		c.draw_rect(Rect2(-208,-74-flap*136,416,128*flap),Rust,true,-1,true)
 		c.draw_dashed_line(Vector2(-195,-57-flap*136),Vector2(195,-57-flap*136),Gold,4,11)
 	if flap>=0.94: _clasp(c,Vector2(0,90-flap*160-40*buckle))
 	if envelope: envelope.draw_badge(c,Rect2(-144+shift,-85-pull*165,288,170))
-	c.draw_rect(Rect2(-223,-14,446,222),Ink)
-	c.draw_rect(Rect2(-216,-6,432,207),Red)
+	c.draw_rect(Rect2(-223,-14,446,222),Ink,true,-1,true)
+	c.draw_rect(Rect2(-216,-6,432,207),Red,true,-1,true)
 	c.draw_dashed_line(Vector2(-203,183),Vector2(203,183),Paper,4,11)
 	for s in [-1,1]:
-		c.draw_rect(Rect2(165*s-18,-4,36,205),Ink)
-		c.draw_rect(Rect2(165*s-12,-4,24,205),Rust)
-		c.draw_circle(Vector2(165*s,163),8,Gold)
+		c.draw_rect(Rect2(165*s-18,-4,36,205),Ink,true,-1,true)
+		c.draw_rect(Rect2(165*s-12,-4,24,205),Rust,true,-1,true)
+		DetailInk.circle(c, Vector2(165*s,163),8,Gold,true,-1,true)
 	var y := 62-flap*126
 	if flap<0.94:
 		var shade := 12.0+16*sin(flap*PI)
-		c.draw_colored_polygon([Vector2(-221,y-31),Vector2(0,y+18),Vector2(221,y-31),Vector2(221,y-31+shade),Vector2(0,y+18+shade),Vector2(-221,y-31+shade)],Color(Ink,0.46))
+		DetailInk.fill(c, [Vector2(-221,y-31),Vector2(0,y+18),Vector2(221,y-31),Vector2(221,y-31+shade),Vector2(0,y+18+shade),Vector2(-221,y-31+shade)],Color(Ink,0.46))
 		var lid := PackedVector2Array([Vector2(-228,-98),Vector2(228,-98),Vector2(221,y-31),Vector2(0,y+18),Vector2(-221,y-31),Vector2(-228,-98)])
-		c.draw_colored_polygon(lid,Red)
-		c.draw_polyline(lid,Ink,8,true)
+		DetailInk.fill(c, lid,Red)
+		DetailInk.stroke(c, lid,Ink,8,true)
 		c.draw_line(Vector2(-200,y-49),Vector2(0,y-4),Gold,5,true)
 		c.draw_line(Vector2(200,y-49),Vector2(0,y-4),Gold,5,true)
 	var lock := Vector2(0,y+28-40*buckle-34*flap)
 	if buckle>0:
-		c.draw_rect(Rect2(-23,89,46,30),Ink)
-		c.draw_rect(Rect2(-14,98,28,10),Gold)
+		c.draw_rect(Rect2(-23,89,46,30),Ink,true,-1,true)
+		c.draw_rect(Rect2(-14,98,28,10),Gold,true,-1,true)
 	if flap<0.94: _clasp(c,lock)
 
 static func _clasp(c: Node2D, lock: Vector2) -> void:
-	c.draw_rect(Rect2(lock-Vector2(35,46),Vector2(70,92)),Ink)
-	c.draw_rect(Rect2(lock-Vector2(27,38),Vector2(54,76)),Gold)
-	c.draw_circle(lock,16,Ink)
-	c.draw_circle(lock,9,Paper)
+	c.draw_rect(Rect2(lock-Vector2(35,46),Vector2(70,92)),Ink,true,-1,true)
+	c.draw_rect(Rect2(lock-Vector2(27,38),Vector2(54,76)),Gold,true,-1,true)
+	DetailInk.circle(c, lock,16,Ink,true,-1,true)
+	DetailInk.circle(c, lock,9,Paper,true,-1,true)
 
 func _door() -> void:
 	var press_amount: float = track.progress if track.step==0 else 1.0
 	var slide: float = track.progress if track.step==1 else (1.0 if complete() else 0.0)
 	preload("res://props/door_art.gd").panel(self,Rect2(-273,-220,546,468),46,Ink,Ink,6)
 	preload("res://props/door_art.gd").panel(self,Rect2(-260,-207,520,442),46,Blue,Ink,5)
-	if slide>0: draw_circle(Vector2(-159,-91),68,Gold)
-	for i in 9: draw_line(Vector2(-260,40+i*19),Vector2(-250+186*slide,40+i*19),Ink,5)
+	if slide>0: DetailInk.circle(self, Vector2(-159,-91),68,Gold,true,-1,true)
+	for i in 9: draw_line(Vector2(-260,40+i*19),Vector2(-250+186*slide,40+i*19),Ink,5,true)
 	var x := 186*slide
 	var door := Rect2(-237+x,-211,546-50*slide,448)
 	if slide>0:
-		draw_colored_polygon([Vector2(-262,-211),Vector2(-262+x,-211),Vector2(-262+x,237),Vector2(-262,237)],Color(Gold,slide*0.22))
+		DetailInk.fill(self, [Vector2(-262,-211),Vector2(-262+x,-211),Vector2(-262+x,237),Vector2(-262,237)],Color(Gold,slide*0.22))
 		for j in 13:
 			var f := fposmod(j*0.38+travel_time*0.24,1.0)
-			draw_circle(Vector2(-262+x*(0.5+0.41*sin(j*23.1+f)),-188+404*f),3.5*sin(f*PI),Paper)
-		draw_rect(Rect2(-262+x*0.82,-211,x*0.18,448),Color(Ink,0.4))
+			DetailInk.circle(self, Vector2(-262+x*(0.5+0.41*sin(j*23.1+f)),-188+404*f),3.5*sin(f*PI),Paper,true,-1,true)
+		draw_rect(Rect2(-262+x*0.82,-211,x*0.18,448),Color(Ink,0.4),true,-1,true)
 	# 门缝的暖光随着门板横移铺到地上。
 	if slide>0.01:
 		var beam := Color(Gold,0.42*slide)
-		draw_colored_polygon([Vector2(-261,234),Vector2(-262+x,234),Vector2(-289+x,273),Vector2(-418,273)],beam)
+		DetailInk.fill(self, [Vector2(-261,234),Vector2(-262+x,234),Vector2(-289+x,273),Vector2(-418,273)],beam)
 		for i in 3:
 			var a := Vector2(-261,-176+i*135+8*sin(travel_time*3+i))
-			draw_colored_polygon([a,a+Vector2(x,36),a+Vector2(x,87),a+Vector2(0,14)],Color(Paper,0.29*slide))
-		draw_rect(Rect2(x-269,-208,7,442),Color(Paper,slide))
+			DetailInk.fill(self, [a,a+Vector2(x,36),a+Vector2(x,87),a+Vector2(0,14)],Color(Paper,0.29*slide))
+		draw_rect(Rect2(x-269,-208,7,442),Color(Paper,slide),true,-1,true)
 	preload("res://props/door_art.gd").leaf(self,door,28,29,true)
 	# 同一枚铜环沿暗槽下压开锁。环底与手套的逻辑抓点重合。
 	var rail := Vector2(130+x,-111)
 	var plate := Rect2(54+x,-170,152,323)
-	draw_rect(plate,Color("112e39"))
-	draw_rect(plate,Ink,false,6)
-	draw_rect(plate.grow(-9),Color("418482"),false,3)
-	for side in [-1,1]: draw_circle(Vector2(130+x+side*46,124),5,Gold)
+	draw_rect(plate,Color("112e39"),true,-1,true)
+	draw_rect(plate,Ink,false,6,true)
+	draw_rect(plate.grow(-9),Color("418482"),false,3,true)
+	for side in [-1,1]: DetailInk.circle(self, Vector2(130+x+side*46,124),5,Gold,true,-1,true)
 	draw_line(rail,rail+Vector2(0,90),Ink,28,true)
 	draw_line(rail,rail+Vector2(0,90),Color("a26539"),8,true)
 	var grip := Vector2(130+x,-22+90*press_amount)
 	preload("res://props/door_art.gd").knocker(self,grip,54,recoil*0.45,0.5+0.5*sin(travel_time*3))
 	motion.glint(self,grip+Vector2(-34,-16),0.8,18)
 	var bolt := Vector2(x-252,-20)
-	draw_rect(Rect2(bolt-Vector2(9,24),Vector2(58,48)),Ink)
-	draw_rect(Rect2(bolt+Vector2(23*press_amount-8,-12),Vector2(45-23*press_amount,24)),Gold)
+	draw_rect(Rect2(bolt-Vector2(9,24),Vector2(58,48)),Ink,true,-1,true)
+	draw_rect(Rect2(bolt+Vector2(23*press_amount-8,-12),Vector2(45-23*press_amount,24)),Gold,true,-1,true)
 	draw_line(bolt+Vector2(23*press_amount,-6),bolt+Vector2(34,-6),Paper,4,true)
 
 func _draw() -> void:
-	draw_rect(Rect2(-511,-306,1022,603),Ink)
-	draw_rect(Rect2(-502,-297,1004,585),Blue)
-	draw_rect(Rect2(-492,-287,984,565),Gold,false,3)
+	draw_rect(Rect2(-511,-306,1022,603),Ink,true,-1,true)
+	draw_rect(Rect2(-502,-297,1004,585),Blue,true,-1,true)
+	draw_rect(Rect2(-492,-287,984,565),Gold,false,3,true)
 	motion.rays(self,Vector2.ZERO,Vector2(475,264),36,Color("31545a"),231)
 	if kind=="door": _door()
 	else:
@@ -247,14 +249,14 @@ func _draw() -> void:
 		if i in [1,4] and not attached:
 			var limit := 1.25 if i==1 else 2.45
 			var left := clampf(1.0-idle/limit,0.0,1.0)
-			draw_arc(grip,52,-PI/2,TAU*left-PI/2,44,Ink,12,true)
-			draw_arc(grip,52,-PI/2,TAU*left-PI/2,44,Gold if left>0.35 else Red,6,true)
+			DetailInk.arc(self, grip,52,-PI/2,TAU*left-PI/2,44,Ink,12,true)
+			DetailInk.arc(self, grip,52,-PI/2,TAU*left-PI/2,44,Gold if left>0.35 else Red,6,true)
 		if not held and motion.in_reach(glove,grip,_reach()):
-			draw_arc(glove,53,0,TAU,48,Gold,5,true)
+			DetailInk.arc(self, glove,53,0,TAU,48,Gold,5,true)
 		elif held: motion.target(self,grip,TRAVEL[i].normalized(),attached,track.progress,glove)
 		if i==0 and not attached and track.progress==0:
-			draw_polyline([grip+Vector2(46,0),grip+Vector2(46,90),grip+Vector2(104,90)],Gold,4,true)
+			DetailInk.stroke(self, [grip+Vector2(46,0),grip+Vector2(46,90),grip+Vector2(104,90)],Gold,4,true)
 			var follow := fmod(travel_time*110,148.0)
-			draw_circle(grip+Vector2(46+maxf(0,follow-90),minf(90,follow)),7,Paper,true,-1,true)
+			DetailInk.circle(self, grip+Vector2(46+maxf(0,follow-90),minf(90,follow)),7,Paper,true,-1,true)
 	motion.sparks(self)
 	motion.draw_hand(self,glove,attached)

@@ -1,4 +1,5 @@
 extends "res://theatre/print_layer.gd"
+const InkStamp = preload("res://actors/ink.gd")
 const SLIP := preload("res://theatre/art/slip.png")
 const Tasks = preload("res://theatre/tasks.gd")
 var strikes := [0.0,0.0,0.0,0.0]
@@ -6,9 +7,17 @@ var strikes := [0.0,0.0,0.0,0.0]
 
 func _draw() -> void:
 	if not is_instance_valid(body): return
+	var cue=theatre.room.exit_cue
+	if cue and not cue.returned and (cue.solo or cue.duet):
+		_caption()
+		if cue.can_leave(theatre): _button("depart",cue.BUTTON)
+		return
 	if not theatre.menu:
 		if theatre.show_run.live() or theatre.curtain_call: _costume_bag()
 	if theatre.detail.visible: return
+	if theatre.room.dancing() and theatre.room.dance.phase!="opening":
+		theatre.room.dance.cards.draw(self,theatre.room.dance)
+		return
 	if theatre.show_run.state=="review":
 		_bow_lights()
 		if theatre.can_pose():
@@ -16,7 +25,7 @@ func _draw() -> void:
 			_handles()
 			draw_set_transform(Vector2.ZERO)
 	elif not theatre.menu:
-		if theatre.show_run.state=="": _ticket()
+		if theatre.show_run.state=="" and not theatre.training: _ticket()
 		elif theatre.show_run.live(): 
 			theatre.show_run.sheet.paint(self,theatre.show_run)
 			theatre.show_run.sheet.pressure(self,theatre.show_run)
@@ -27,24 +36,23 @@ func _draw() -> void:
 		if not theatre.intermission: _prop_marks()
 	if theatre.menu_active(): _handles()
 	if not theatre.menu: _caption()
-	if theatre.guide:
-		_help()
 	if theatre.intermission:
-		draw_rect(Rect2(-400,-300,2400,1500),Color("10131ddd"))
-		for x in [600,1000]: draw_line(Vector2(x,-300),Vector2(x,231),GOLD,5)
+		draw_rect(Rect2(-400,-300,2400,1500),Color("10131ddd"),true,-1,true)
+		for x in [600,1000]: draw_line(Vector2(x,-300),Vector2(x,231),GOLD,5,true)
 		var board := Rect2(516,206,568,486)
-		draw_rect(board.grow(9),INK)
-		draw_rect(board,BLUE)
-		draw_rect(board.grow(-10),GOLD,false,4)
+		draw_rect(board.grow(9),INK,true,-1,true)
+		draw_rect(board,BLUE,true,-1,true)
+		draw_rect(board.grow(-10),GOLD,false,4,true)
 		_text("中 场 休 息",Vector2(800,275),51,PAPER)
-		draw_line(Vector2(584,315),Vector2(1016,315),GOLD,2)
+		draw_line(Vector2(584,315),Vector2(1016,315),GOLD,2,true)
 	var buttons: Dictionary = theatre.buttons()
 	for key in buttons:
-		if buttons.has("near:"+key): continue
-		if theatre.menu and not theatre.guide:
+		if key=="mirror_board" or buttons.has("near:"+key): continue
+		if theatre.menu:
 			if key in ["audio","exit"]: theatre.marquee.ticket(self,key,buttons[key])
+			elif key in ["face","talk"]: _button(key,buttons[key])
 		else: _button(key,buttons[key])
-	if theatre.menu and not theatre.guide:
+	if theatre.menu:
 		if theatre.show_run.state=="bill" and theatre.subtitle.is_empty():
 			_text("「"+theatre.show_run.book.lead+"」   ×   「"+theatre.show_run.book.partner+"」",Vector2(752,828),35,PAPER)
 		else: _caption()
@@ -61,21 +69,21 @@ func _ticket() -> void:
 	draw_set_transform_matrix(ticket_transform())
 	if theatre.props.room:
 		var slip := Rect2(0,86,305,216)
-		draw_rect(Rect2(slip.position+Vector2(6,6),slip.size),INK)
-		draw_rect(slip,PAPER)
-		draw_rect(slip,INK,false,4)
-		draw_rect(slip.grow(-8),RED,false,2)
+		draw_rect(Rect2(slip.position+Vector2(6,6),slip.size),INK,true,-1,true)
+		draw_rect(slip,PAPER,true,-1,true)
+		draw_rect(slip,INK,false,4,true)
+		draw_rect(slip.grow(-8),RED,false,2,true)
 	else:
 		draw_texture(SLIP,Vector2(0,-100))
 	for i in 4:
 		var y := 123+i*48
-		draw_rect(Rect2(31,y-9,19,19),INK,false,2.4)
+		draw_rect(Rect2(31,y-9,19,19),INK,false,2.4,true)
 		var label: String = Props.LABELS[i] if theatre.props.room else Tasks.LABELS[i]
 		var len_px := heavy.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,31).x
 		_text(label, Vector2(73+len_px/2,y),31,INK)
-		draw_line(Vector2(24,y+24),Vector2(273,y+24),Color(INK,0.42),1.5)
+		draw_line(Vector2(24,y+24),Vector2(273,y+24),Color(INK,0.42),1.5,true)
 		if strikes[i] > 0:
-			draw_polyline([Vector2(25,y-3),Vector2(39,y+8),Vector2(63,y-20)], RED, 6, true)
+			InkStamp.stroke(self, [Vector2(25,y-3),Vector2(39,y+8),Vector2(63,y-20)], RED, 6, true)
 			draw_line(Vector2(64,y+5), Vector2(64+(len_px+26)*strikes[i],y+5-strikes[i]*11),RED,5,true)
 	draw_set_transform(Vector2.ZERO)
 
@@ -83,20 +91,17 @@ func _ticket() -> void:
 func _grab_hint() -> void:
 	var props: Props = theatre.props
 	var box = props.get_node("Crate")
-	if box.visible and not box.lifted() and (props.focus == box or props.candidate == box or box.grips.size() == 1 or (props.room and not props.done[2] and absf(box.position.x - body.rig.position.x) < 340)):
-		var pos := Vector2(box.position.x, box.top() - 36)
-		for item in props.items:
-			if item != box and Rect2(pos-Vector2(78,21),Vector2(156,42)).intersects(Rect2(item.position-item.extent(),item.extent()*2)):
-				pos.y = item.position.y - item.extent().y - 32
-		if box.self_modulate.a < 0.99:
-			pos.x += 184 if pos.x >= body.rig.position.x else -184
-			pos.x = clampf(pos.x, 231 - body.position.x, 1369 - body.position.x)
-			pos.y += 72
-		_shape(Rect2(pos - Vector2(78,21), Vector2(156,42)), INK)
-		_text("还需一手" if box.grips.size() else "需双手", pos, 25, GOLD)
-	if props.focus and props.focus_part in [0,1] and props.automatic and props.focus.platform > 0:
+	if theatre.room.coop and theatre.room.coop.held:
+		var at:Vector2=theatre.room.coop.held.position
+		_shape(Rect2(at-Vector2(52,18),Vector2(104,36)),INK)
+		_text("合抬中",at,22,GOLD)
+	elif box.visible and not box.lifted() and ((props.focus==box and props.focus_part in [0,1]) or (props.candidate==box and props.hand in [0,1]) or not box.grips.is_empty()):
+		var pos:Vector2=box.position+Vector2(0,16)
+		_shape(Rect2(pos-Vector2(58,19),Vector2(116,38)),INK)
+		_text("还需一手" if box.grips.size() else "需双手",pos,22,GOLD)
+	if props.focus and not props.focus.net_taken and props.focus_part in [0,1] and props.automatic and props.focus.platform > 0:
 		var p := body.controls[props.focus_part]
-		draw_arc(p, 34, -PI/2, -PI/2 + TAU*props.timer/Props.HOLD_TIME, 36, GOLD, 6, true)
+		InkStamp.arc(self, p, 34, -PI/2, -PI/2 + TAU*props.timer/Props.HOLD_TIME, 36, GOLD, 6, true)
 		var label := "松开握住" if props.timer >= Props.HOLD_TIME else "按住抓取"
 		_shape(Rect2(p-Vector2(70,93),Vector2(140,42)), INK)
 		_text(label, p-Vector2(0,72), 25, PAPER)
@@ -111,10 +116,14 @@ func _grip(p: Vector2, active: bool) -> void:
 		var end := p + direction * minf(distance, 180)
 		draw_dashed_line(p + direction*radius, end, INK, 4, 8)
 		draw_dashed_line(p + direction*radius, end, GOLD, 2, 8)
+	if OS.has_feature("android"):
+		var marker := preload("res://theatre/art/grip_active.png") if active else preload("res://theatre/art/grip_idle.png")
+		draw_texture_rect(marker,Rect2(p - Vector2(32,32),Vector2(64,64)),false)
+		return
 	for j in 4:
 		var a := PI*0.5*j + 0.21
-		draw_arc(p, radius, a, a+1.15, 16, INK, 6, true)
-		draw_arc(p, radius, a, a+1.15, 16, GOLD if active else PAPER, 3, true)
+		InkStamp.arc(self, p, radius, a, a+1.15, 16, INK, 6, true)
+		InkStamp.arc(self, p, radius, a, a+1.15, 16, GOLD if active else PAPER, 3, true)
 
 
 func _brace_marks() -> void:
@@ -153,15 +162,15 @@ func _adjuster() -> void:
 	var delta := handle - pos
 	draw_line(pos + delta.normalized()*25, handle, INK, 5, true)
 	draw_line(pos + delta.normalized()*25, handle, GOLD, 2, true)
-	draw_circle(handle, 23, INK, true, -1, true)
-	draw_circle(handle, 19, GOLD, true, -1, true)
+	InkStamp.disc(self, handle, 23, INK)
+	InkStamp.disc(self, handle, 19, GOLD)
 	if input.focused >= Body.KNEE:
 		draw_line(handle-Vector2(13,0),handle+Vector2(13,0),INK,3,true)
 		for side in [-1,1]:
-			draw_polyline([handle+Vector2(side*6,-7),handle+Vector2(side*13,0),handle+Vector2(side*6,7)],INK,3,true)
+			InkStamp.stroke(self, [handle+Vector2(side*6,-7),handle+Vector2(side*13,0),handle+Vector2(side*6,7)],INK,3,true)
 	else:
-		draw_arc(handle, 10, 0.1, 5.05, 30, INK, 3.5, true)
-		draw_colored_polygon([handle+Vector2(9,-10),handle+Vector2(-1,-16),handle+Vector2(-1,-4)],INK)
+		InkStamp.arc(self, handle, 10, 0.1, 5.05, 30, INK, 3.5, true)
+		InkStamp.fill(self, [handle+Vector2(9,-10),handle+Vector2(-1,-16),handle+Vector2(-1,-4)],INK)
 
 
 func _handles() -> void:
@@ -174,9 +183,9 @@ func _handles() -> void:
 		for i in input.choices.size():
 			var mark := input.marker(i)
 			var hot := input.candidate == i
-			draw_circle(mark,Pointer.OPTION_RADIUS,INK,true,-1,true)
+			InkStamp.disc(self, mark,Pointer.OPTION_RADIUS,INK)
 			if hot:
-				draw_arc(mark,37,-PI/2,TAU*input.dwell/input.dwell_seconds-PI/2,48,GOLD,5,true)
+				InkStamp.arc(self, mark,37,-PI/2,TAU*input.dwell/input.dwell_seconds-PI/2,48,GOLD,5,true)
 			_text(Body.NAMES[input.choices[i]],mark,25,GOLD if hot else PAPER)
 		return
 	var focus := active if active >= 0 else input.focused
@@ -184,8 +193,8 @@ func _handles() -> void:
 	if active < 0 and focus >= 0:
 		var center := body.controls[focus]
 		var radius := 72 if focus == Body.HEAD else 25
-		draw_circle(center,radius,INK,false,6,true)
-		draw_circle(center,radius,GOLD,false,3,true)
+		InkStamp.ring(self, center,radius,INK, 6)
+		InkStamp.ring(self, center,radius,GOLD, 3)
 	if input.has_adjuster() and (active < 0 or input.adjusting): _adjuster()
 	if body.danger > 0.68 and not body.fallen:
 		var x := body.controls[8] + Vector2(80,-45)
@@ -200,24 +209,24 @@ func _handles() -> void:
 			_grip(body.grip_point(i,input.point), false)
 		elif focus == -1 and body.on_floor():
 			if i == Body.FOOT or i == Body.FOOT+1:
-				draw_circle(p,14,INK,true,-1,true)
-				draw_circle(p,9,GOLD,true,-1,true)
+				InkStamp.disc(self, p,14,INK)
+				InkStamp.disc(self, p,9,GOLD)
 		elif focus == -1 and theatre.assistance > 0:
 			var fade := minf(1, theatre.assistance*2.0)
 			if i == Body.HEAD:
-				draw_circle(p,72,Color(GOLD,fade),false,3,true)
+				InkStamp.ring(self, p,72,Color(GOLD,fade), 3)
 				continue
-			draw_circle(p,12,Color(INK,fade),true,-1,true)
-			draw_circle(p,8,Color(GOLD,fade),true,-1,true)
-			draw_circle(p,18+sin(theatre.time*4)*2,Color(PAPER,fade),false,2,true)
+			InkStamp.disc(self, p,12,Color(INK,fade))
+			InkStamp.disc(self, p,8,Color(GOLD,fade))
+			InkStamp.ring(self, p,18+sin(theatre.time*4)*2,Color(PAPER,fade), 2)
 
 
 func _caption() -> void:
 	var line: String = theatre.subtitle
 	if line.is_empty(): return
 	if not theatre.offstage:
-		draw_line(Vector2(546,790), Vector2(683,790), GOLD,2)
-		draw_line(Vector2(824,790), Vector2(960,790), GOLD,2)
+		draw_line(Vector2(546,790), Vector2(683,790), GOLD,2, true)
+		draw_line(Vector2(824,790), Vector2(960,790), GOLD,2, true)
 		_shape(Rect2(689,768,126,42),RED if not theatre.audience_speaking else BLUE)
 		var who := "演 员" if theatre.actor_speaking else ("观 众" if theatre.audience_speaking else "导 演")
 		_text(who,Vector2(752,788),27,PAPER)
@@ -231,24 +240,8 @@ func _caption() -> void:
 	at.y += (heavy.get_ascent(size)-heavy.get_descent(size))*0.5
 	var visible_words: String = "「" + theatre.reveal.partial()
 	if theatre.reveal.count==line.length(): visible_words += "」"
+	draw_string_outline(heavy,at.round(),visible_words,0,-1,size,8,INK)
 	draw_string(heavy,at.round(),visible_words,0,-1,size,PAPER)
-
-
-func _help() -> void:
-	draw_rect(Rect2(0,0,1600,900),Color(INK,0.81))
-	_shape(Rect2(280,124,1060,670), INK,20)
-	_shape(Rect2(268,109,1060,670), PAPER,20)
-	_shape(Rect2(324,150,952,95),RED)
-	_text("单指排练指南",Vector2(800,195),48,PAPER)
-	var tips := [["手掌 · 手肘", "掌心撑地后上提解锁。选中手脚，拖弧箭头旋转。"], ["脚掌 · 膝盖", "拖膝迈步、下压跪地。选膝后拖双箭头换弯向。"], ["胸部 · 胯部", "拉胸弯腰，拉胯移重心。双手撑地、提脚后可翻胯。"], ["重叠 · 跌倒", "按住展开选项，停在名称上确认。拖金圈再调整。"], ["排练单", "点任务看提示。归位保留记录，退场后重新排练。"]]
-	if theatre.props.room or theatre.props.has_items():
-		tips[2] = ["抓取 · 放下", "家具轻放支撑，按住等金圈满再松手。也可点握住。"]
-		tips[4] = ["书桌 · 信件", "拿起信后点左侧信封。拆到一半也能回舞台。"]
-	for i in tips.size():
-		var y := 297 + 70*i
-		_text(tips[i][0],Vector2(455,y),31, Color("a32922"))
-		_text(tips[i][1],Vector2(907,y),28,INK,false)
-		draw_line(Vector2(343,y+33), Vector2(1256,y+33), Color(INK,0.27),2)
 
 
 func bag_center() -> Vector2:
@@ -268,14 +261,14 @@ func _shine(center: Vector2, radius: float, ready: bool) -> void:
 	for i in 4:
 		var angle := PI*0.5*i
 		var span := 0.49 if ready else 0.17+0.08*pulse
-		draw_arc(center,radius,angle-span,angle+span,18,INK,6,true)
-		draw_arc(center,radius,angle-span,angle+span,18,tint,3,true)
+		InkStamp.arc(self, center,radius,angle-span,angle+span,18,INK,6,true)
+		InkStamp.arc(self, center,radius,angle-span,angle+span,18,tint,3,true)
 	for edge in [true,false]:
 		var star := PackedVector2Array()
 		for j in 8:
 			var extent := size if j%2==0 else size*0.29
 			star.append(at+Vector2.RIGHT.rotated(j*PI/4.0)*(extent+(3 if edge else 0)))
-		draw_colored_polygon(star,INK if edge else PAPER)
+		InkStamp.fill(self, star,INK if edge else PAPER)
 
 
 func _prop_marks() -> void:
@@ -311,12 +304,12 @@ func _bow_lights() -> void:
 	var card := Rect2(at-Vector2(312,48),Vector2(624,96))
 	for side in [-1,1]:
 		var pin := at+Vector2(side*271,-42)
-		draw_line(Vector2(pin.x,0),pin,INK,7)
-		draw_line(Vector2(pin.x,0),pin,GOLD,3)
-	draw_rect(Rect2(card.position+Vector2(6,7),card.size),INK)
-	draw_rect(card.grow(4),INK)
-	draw_rect(card,PAPER)
-	draw_rect(card.grow(-6),Color("c79352"),false,2)
+		draw_line(Vector2(pin.x,0),pin,INK,7,true)
+		draw_line(Vector2(pin.x,0),pin,GOLD,3,true)
+	draw_rect(Rect2(card.position+Vector2(6,7),card.size),INK,true,-1,true)
+	draw_rect(card.grow(4),INK,true,-1,true)
+	draw_rect(card,PAPER,true,-1,true)
+	draw_rect(card.grow(-6),Color("c79352"),false,2,true)
 	var stamp := Rect2(card.position+Vector2(14,14),Vector2(165,68))
 	_shape(stamp,color)
 	_text(report.verdict,stamp.get_center(),31,PAPER)
@@ -333,5 +326,5 @@ func _bow_lights() -> void:
 		var p := Vector2(182+(i*113)%1230+40*sin(i+u*9),18+686*u)
 		if p.distance_to(body.controls[Body.HEAD]+body.position)<82: continue
 		draw_set_transform(p,i+t*3,Vector2(0.3+absf(sin(t*5+i)),1))
-		draw_rect(Rect2(-4,-8,8,16),[PAPER,RED,GOLD][i%3])
+		draw_rect(Rect2(-4,-8,8,16),[PAPER,RED,GOLD][i%3],true,-1,true)
 	draw_set_transform(Vector2.ZERO)

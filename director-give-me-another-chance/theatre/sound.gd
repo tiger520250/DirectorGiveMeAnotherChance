@@ -1,12 +1,16 @@
 extends AudioStreamPlayer
 ## 主播放器管配乐，子声道留给动作。幕间暂停和静音同时作用于两者。
-const LEVELS := {"overture":-15.0,"practice":-18.0,"score":-15.0,"score_b":-16.0,
-	"laugh":-5.0,"clap":7.0,"director":-3.0,"actor":-7.0,
+const LEVELS := {"scattered_claps":-17.0,"gasp":-12.0,"hush":-14.0,"pencil":-13.0,"shelf":-15.0,
+	"heel_pair":-12.0,"slip":-16.0,"start_whistle":-16.0,"hoist":-13.0,
+	"overture":-15.0,"practice":-18.0,"score":-15.0,"score_b":-16.0,
+	"laugh":-5.0,"clap":-1.0,"director":-3.0,"actor":-7.0,
 	"tap":-16.0,"tick":-17.0,"step":-15.0,"thud":-10.0,"bow":-12.0,
 	"knock":-10.0,"latch":-12.0,"slide":-12.0,"tear":-8.0,"curtain":-11.0,
 	"wind":-5.0,"paper":-10.0,"pop":-16.0,"chime":-15.0}
 const TRACKS := ["overture","practice","score","score_b"]
-const GAP := {"step":0.105,"thud":0.25,"actor":0.115,"clap":2.8,"laugh":2.8,"director":0.7,"tick":0.065}
+const GAP := {"scattered_claps":2.3,"gasp":2.8,"hush":5.0,"pencil":2.0,"shelf":0.16,
+	"heel_pair":0.5,"slip":0.6,"start_whistle":2.0,"hoist":0.7,
+	"step":0.105,"thud":0.25,"actor":0.115,"clap":2.8,"laugh":2.8,"director":0.7,"tick":0.065}
 @export var clips: Dictionary[String, AudioStream] = {}
 var track := ""
 var elapsed := 0.0

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://actions/action.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"arc"
+title = "月牙拱门"
+threshold = 73
+seconds = 0.5
+points = PackedVector2Array(-52, 170, 52, 170, -55, 655, 55, 655, -60, 556, 60, 556, -101, 248, 101, 248, 0, 265, 0, 394, 0, 460, -38, 344, 40, 344, -23, 460, 23, 460)
+required = Array[int]([2, 3])
+allowed = Array[int]([2, 3])
+hint = "双手举过头顶，指尖靠近"
