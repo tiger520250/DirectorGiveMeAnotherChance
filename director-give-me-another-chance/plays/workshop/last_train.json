@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "title": "最后一班车",
+  "mode": "story",
+  "roles": [
+    "追车人"
+  ],
+  "start": "platform",
+  "events": [
+    {
+      "id": "platform",
+      "title": "站台 · 末班车",
+      "prompt": "微笑，或者喊住她。",
+      "reply": "还等你吗？",
+      "gate": {
+        "kind": "action",
+        "value": "raise",
+        "role": 0
+      },
+      "seconds": 15,
+      "routes": [
+        {
+          "kind": "face",
+          "value": "微笑",
+          "role": 0,
+          "to": "smile"
+        },
+        {
+          "kind": "voice",
+          "value": "等我 一下",
+          "role": 0,
+          "to": "stay"
+        },
+        {
+          "kind": "timeout",
+          "value": "",
+          "role": 0,
+          "to": "gone"
+        }
+      ]
+    },
+    {
+      "id": "smile",
+      "title": "隔窗一笑",
+      "prompt": "你决定留在这座城。",
+      "reply": "那就明年见。",
+      "gate": {
+        "kind": "auto",
+        "value": "",
+        "role": 0
+      },
+      "seconds": 0,
+      "routes": []
+    },
+    {
+      "id": "stay",
+      "title": "留一盏灯",
+      "prompt": "车门又开了一次。",
+      "reply": "上来吧，给你留了座。",
+      "gate": {
+        "kind": "auto",
+        "value": "",
+        "role": 0
+      },
+      "seconds": 0,
+      "routes": []
+    },
+    {
+      "id": "gone",
+      "title": "末班车驶离",
+      "prompt": "汽笛淹没了没说出口的话。",
+      "reply": "再见。",
+      "gate": {
+        "kind": "auto",
+        "value": "",
+        "role": 0
+      },
+      "seconds": 0,
+      "routes": []
+    }
+  ]
+}

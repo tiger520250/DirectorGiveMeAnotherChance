@@ -54,6 +54,9 @@ var _origin := 0.0
 var _cargo := {}
 
 
+var drag_tuning: PanelContainer
+
+
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	if OS.has_feature("android") or OS.get_cmdline_user_args().has("--mobile-render"):
@@ -68,6 +71,12 @@ func _ready() -> void:
 	room = Room.new()
 	room.name = "LanRoom"
 	add_child(room)
+	if OS.is_debug_build():
+		var tuning_layer := CanvasLayer.new()
+		tuning_layer.layer = 110
+		add_child(tuning_layer)
+		drag_tuning = preload("res://theatre/drag_tuning.gd").new()
+		tuning_layer.add_child(drag_tuning)
 	tasks.bind(body)
 	if not OS.get_cmdline_args().has("--script"): tasks.actions.load_records("user://action_training.cfg")
 	tasks.process_physics_priority = 20

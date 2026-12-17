@@ -84,6 +84,8 @@ var pinned := [false, false]
 var braces := [Vector2.ZERO, Vector2.ZERO]
 var controls: Array[Vector2] = []
 var held := -1
+var motor := preload("res://theatre/drag_motor.gd").new()
+var sway := preload("res://theatre/pose_sway.gd").new()
 var drop := 0.0
 var lean := 0.0
 var nod := 0.0
@@ -113,7 +115,6 @@ var _pose_angle := 0.0
 var _tip_speed := 0.0
 var _floor_gap := 0.0
 var _descent_speed := 0.0
-var _follow := Vector2.ZERO
 var _motion: Motion
 var fall: float:
 	get: return _motion.fall
@@ -130,6 +131,7 @@ var _roll := 0.0
 var _hip_shift := 0.0
 var _lifting := -1
 var _stepping := -1
+var _pressing_knee := false
 var _knee_goal := Vector2.ZERO
 var _knee_side := [1.0, -1.0]
 var _step_time := 0.0
@@ -183,6 +185,8 @@ func translate_pose(dx: float) -> void:
 
 
 func _release_poses() -> void:
+	sway.reset()
+	motor.stop()
 	held = -1
 	_drag = null
 	rig.release_poses()
@@ -223,7 +227,6 @@ func reset_pose(center_x := 752.0) -> void:
 func _reset_balance() -> void:
 	_descent_speed = 0.0
 	_tip_speed = 0
-	_follow = Vector2.ZERO
 	support_side = -1
 	balance_offset = 0
 	_strain = 0
@@ -295,21 +298,28 @@ func on_floor() -> bool:
 	return _motion.grounded() and (_floor_gap <= 0.5 or (_motion.active() and not _free_pose))
 
 
+func can_grip_fallen_core() -> bool:
+	return _motion.grounded()
+
+
 func grip_point(part: int, _pointer: Vector2) -> Vector2:
 	return controls[part]
 
 
 func begin(which: int, pointer: Vector2) -> void:
-	if held >= 0 or (fallen and not on_floor()): return
+	if held >= 0: return
+	# 着地后短暂失去支点仍可接管；真正的空中摔倒仍由落地动画负责。
+	if fallen and not on_floor() and not (can_grip_fallen_core() and which in [CHEST, HIP]): return
 	held = which
+	_pressing_knee = false
 	_foot_blocked = false
 	_drag = handles[which].pose
 	_drag.begin(controls[which], pointer)
 	_wall = false
 	var i := which % 2
 	_saved = {"lean": lean, "nod": nod, "drop": drop, "shift": _hip_shift,
-		"free": _free_pose, "rotation": chest.rotation, "feet": feet.duplicate(),
-		"fixed": [contacts.has(FOOT), contacts.has(FOOT+1)], "pins": pinned.duplicate(),
+		"free": _free_pose, "rotation": chest.rotation, "head_angle": chest.rotation + neck.rotation, "feet": feet.duplicate(),
+		"fixed": [contacts.has(FOOT), contacts.has(FOOT+1)], "soles": feet.duplicate(), "pins": pinned.duplicate(),
 		"anchors": braces.duplicate(), "pelvis": rig.position, "foot": feet[i], "hand": hands[i], "kneel": kneeling,
 		"foot_down": contacts.has(FOOT+i), "braced": _has_brace(which),
 		# 坐稳后由胯部承重，碰到椅面的膝盖可随脚抬起。跪姿仍绕支撑膝转动。
@@ -347,9 +357,13 @@ func adjust(turn: float, dx: float) -> void:
 		hands[i] = _saved.wrist - arm.position + Vector2.DOWN.rotated(_saved.forearm + angle) * PALM
 
 
-# 横拉以按下时的骨轴为基准；倒立时也保持向右拖即向右弯。
-func _bend_delta(axis: Vector2, dx: float) -> float:
-	return dx if axis.y < 0 else -dx
+# 横拉取按下时关节所在的半圆，不能绕过屏幕最左/最右端再折回。
+func _horizontal_bend(axis: Vector2, upper: Vector2, length: float, dx: float, limit: float) -> float:
+	var bend := axis.angle_to(upper)
+	var x := clampf(upper.x + dx, -length, length)
+	var half := -1.0 if upper.y < 0 else 1.0
+	var desired := Vector2(x, half * sqrt(maxf(0, length*length-x*x)))
+	return clampf(bend + upper.angle_to(desired), minf(-limit,bend), maxf(limit,bend))
 
 
 func _bend_elbow(i: int, dx: float) -> void:
@@ -361,10 +375,9 @@ func _bend_elbow(i: int, dx: float) -> void:
 	var a := float(Rig.UPPER_ARM)
 	var b := arms[i].reach
 	# 用有符号的屈伸角连续经过伸直点，深屈肘时也不会跳到另一个解。
-	var bend := atan2(axis.cross(upper),axis.dot(upper))
 	var shortest := maxf(absf(a-b)+0.1,34.0)
 	var limit := acos(clampf((shortest*shortest+a*a-b*b)/(2*a*shortest),-1,1))
-	bend = clampf(bend + _bend_delta(axis,dx)/a,-limit,limit)
+	var bend := _horizontal_bend(axis, upper, a, dx, limit)
 	var along := a*cos(bend)
 	var cross := a*sin(bend)
 	var reach := along + sqrt(maxf(0,b*b-cross*cross))
@@ -382,7 +395,13 @@ func _bend_knee(i: int, dx: float) -> void:
 	var hip: Vector2 = _saved.pelvis + legs[i].position
 	var axis: Vector2 = (_saved.foot - hip).normalized()
 	var normal := Vector2(-axis.y, axis.x)
-	var amount := clampf(normal.dot(_saved.joint - hip) + _bend_delta(axis,dx), -91, 91)
+	var amount: float
+	if not _saved.foot_down:
+		var limit := asin(91.0 / Rig.THIGH)
+		amount = Rig.THIGH * sin(_horizontal_bend(axis, _saved.joint - hip, Rig.THIGH, dx, limit))
+	else:
+		# 已承重时髋点也会移动，保持原有双脚约束解。
+		amount = clampf(normal.dot(_saved.joint - hip) + (dx if axis.y < 0 else -dx), -91, 91)
 	var reach := sqrt(Rig.THIGH ** 2 - amount ** 2) + sqrt(Rig.SHIN ** 2 - amount ** 2)
 	var pole: float = signf(amount) if absf(amount) > 0.01 else _knee_side[i]
 	if not _saved.fixed.has(false) and not _free_pose and not fallen:
@@ -391,11 +410,14 @@ func _bend_knee(i: int, dx: float) -> void:
 		var other: Vector2 = feet[1-i] - legs[1-i].position
 		var x := clampf(_saved.pelvis.x, base.x-reach+1, base.x+reach-1)
 		var y := base.y - sqrt(maxf(0, reach*reach - (x-base.x)**2))
-		if Vector2(x,y).distance_to(other) > REACH:
-			var edge := ContactSolver.joint(base, other, reach, REACH, -signf(other.x-base.x))
-			if not edge.is_finite() or absf(edge.distance_to(base)-reach) > 0.1: return
-			x = edge.x
-			y = edge.y
+		# 用另一条腿原有的伸展长度求髋点，避免降低骨盆把两膝同时挤向外。
+		var other_length := minf(REACH, other.distance_to(_saved.pelvis))
+		var span := other - base
+		if absf(span.x) > 1.0 and absf(other_length-reach) <= span.length() and span.length() <= other_length + reach:
+			var edge := ContactSolver.joint(base, other, reach, other_length, -signf(span.x))
+			if edge.is_finite() and edge.y <= minf(base.y,other.y):
+				x = clampf(edge.x, _saved.pelvis.x-68.0, _saved.pelvis.x+68.0)
+				y = base.y - sqrt(maxf(0, reach*reach - (x-base.x)**2))
 		var center := (feet[0]+feet[1])*0.5
 		_hip_shift = x - center.x
 		drop = y - center.y + 194
@@ -412,6 +434,54 @@ func _bend_knee(i: int, dx: float) -> void:
 	_knee_side[i] = pole
 
 
+# 掌心沿原肘画弧时，让前臂从伸直或折叠点连续转过；拉远则照常双段求解。
+func _swing_palm(i: int, offset: Vector2) -> Vector2:
+	var arm := arms[i]
+	var upper: Vector2 = _saved.upper_arm.rotated(-_saved.rotation)
+	var radial := offset - upper
+	var error := absf(radial.length() - arm.reach)
+	if shared_grip or error >= 8.0:
+		return arm.constrain(offset, 34, 0.2)
+	var swing := radial.normalized() * arm.reach
+	var side := swing.cross(upper)
+	var pivot := upper + swing
+	var base := _local(arm)
+	var elbow := base + upper.rotated(chest.rotation)
+	var palm := base + pivot.rotated(chest.rotation)
+	if palm.y > surface_y(palm.x) - HAND_RADIUS or elbow.y > surface_y(elbow.x) - ELBOW_RADIUS:
+		return arm.constrain(offset, 34, 0.2)
+	if is_finite(wall.x) and wall.slide(palm,controls[i],HAND_RADIUS) != palm:
+		return arm.constrain(offset, 34, 0.2)
+	# 仅在肘点仍贴近轴心时切换弯向，防止直线伸手时意外翻肘。
+	if absf(side) > 0.01 and controls[ELBOW+i].distance_to(elbow) < 18.0:
+		elbow_sign[i] = signf(side)
+	var weight := 1.0 - smoothstep(1.0, 8.0, error)
+	return arm.constrain(offset.lerp(pivot, weight), 34.0 * (1.0-weight), 0.2 * (1.0-weight))
+
+
+# Player input has a target; animation, NPC and scripted poses still use drag directly.
+func aim_drag(pointer: Vector2) -> void:
+	if held < 0: return
+	if not motor.active:
+		motor.start(held, _drag.start)
+		# Head pitch is a requested angle, already filtered by _limbs.
+		if held == HEAD and pointer.distance_to(_drag.start) <= 26.0:
+			motor.point = pointer
+			drag(pointer)
+	motor.target = pointer
+
+
+func complete_sample() -> void:
+	var last := motor.target
+	motor.stop()
+	drag(last)
+
+
+func _advance_drag(dt: float) -> void:
+	if held < 0 or not motor.moving() or dt <= 0: return
+	drag(motor.advance(dt))
+
+
 func drag(pointer: Vector2) -> void:
 	if held < 0:
 		return
@@ -419,7 +489,7 @@ func drag(pointer: Vector2) -> void:
 	var goal := _drag.origin + motion
 	if is_finite(wall.x) and (is_inf(wall.bottom) or held<HEAD):
 		var stop:=wall.slide(goal,controls[held],wall.RADII[held])
-		_drag.absorb_limit(goal-stop)
+		_drag.absorb_limit(motor.block(goal-stop))
 		motion-=goal-stop
 		goal=stop
 	var i := held % 2
@@ -431,7 +501,7 @@ func drag(pointer: Vector2) -> void:
 			goal.x = clampf(goal.x, 176 + extension_left, 1420 + extension_right)
 			goal.y = clampf(goal.y, 92, surface_y(goal.x, controls[i].y + HAND_RADIUS) - HAND_RADIUS)
 			var offset := (goal - _local(arms[i])).rotated(-chest.rotation)
-			hands[i] = arms[i].constrain(offset, 34, 0.2)
+			hands[i] = _swing_palm(i, offset)
 			if shared_grip:
 				# 双手同持时取两臂都能够到的位移。
 				var shift: Vector2 = hands[i] - _saved.hand
@@ -439,15 +509,15 @@ func drag(pointer: Vector2) -> void:
 				hands[1-i] = arms[1-i].constrain(other + shift, 34, 0.2)
 				hands[i] = arms[i].constrain(_saved.hand + hands[1-i] - other, 34, 0.2)
 			# 仅吸收外边界。掌心经过肩膀时仍允许从另一侧穿出。
-			if offset.length() >= 34:
-				_drag.absorb_limit(raw - _local(arms[i]) - hands[i].rotated(chest.rotation))
+			if offset.length() >= 34 and (shared_grip or offset.length() >= Rig.UPPER_ARM + arms[i].reach or raw != goal):
+				_drag.absorb_limit(motor.block(raw - _local(arms[i]) - hands[i].rotated(chest.rotation)))
 		FOOT, FOOT + 1:
 			_move_foot(i, motion)
 			var requested: Vector2 = _saved.foot + motion
 			if on_floor() or planted(1-i) or _saved.braced or not _saved.foot_down:
 				var excess := requested - feet[i]
 				# 障碍边缘也吸收横向超量，回拉时无需先跨过整段空行程。
-				_drag.absorb_limit(excess)
+				_drag.absorb_limit(motor.block(excess))
 		KNEE, KNEE + 1:
 			if _free_pose or on_floor() or _saved.seated:
 				if _saved.seated: _lifting = i
@@ -463,17 +533,28 @@ func drag(pointer: Vector2) -> void:
 			if pinned[i]:
 				_drag_core(_saved.pelvis + motion, _saved.rotation)
 				return
-			var upper := (goal - _local(arms[i])).rotated(-chest.rotation).normalized() * Rig.UPPER_ARM
-			if upper.is_zero_approx():
-				upper = Vector2.DOWN * Rig.UPPER_ARM
-			var lower: Vector2 = _saved.hand - upper
-			var angle := clampf(upper.angle_to(lower), -2.55, 2.55)
-			hands[i] = upper + upper.normalized().rotated(angle) * arms[i].reach
-			if absf(angle) > 0.001: elbow_sign[i] = -signf(angle)
+			# 拖肘转动整条手臂，掌心跟随；只有直接拖手或弯曲手柄才重新决定屈伸。
+			var direction := goal - _local(arms[i])
+			if direction.length_squared() < 12.0 * 12.0: return
+			var upper: Vector2 = _saved.upper_arm
+			var axis: Vector2 = _saved.arm_axis
+			var turn := upper.angle_to(direction)
+			var lower := (axis - upper).rotated(turn)
+			var swing := 0.0
+			if not carrying[i] and not shared_grip and not contacts.has(ELBOW+i):
+				swing = motor.trail(lower, _step_time)
+			var moved := upper.rotated(turn)
+			var bend := moved.angle_to(lower)
+			# Do not let passive inertia alone reverse a nearly straight arm.
+			var margin := minf(absf(bend), PI - absf(bend)) * 0.85
+			swing = clampf(swing, -margin, margin)
+			hands[i] = (moved + lower.rotated(swing)).rotated(-chest.rotation)
 		HEAD:
-			nod = clampf(_saved.nod + motion.x / 62.0 + motion.y * 0.009, -0.91, 0.91)
+			# 以按下时屏幕上的颈部切线为准，侧躺时上下拖、倒立时水平拖。
+			var tangent := Vector2.RIGHT.rotated(_saved.head_angle)
+			nod = clampf(_saved.nod + motion.dot(tangent) / 62.0, -0.91, 0.91)
 		CHEST, HIP:
-			if _free_pose or pinned.has(true) or on_floor():
+			if _free_pose or pinned.has(true) or _motion.grounded():
 				_drag_trunk(motion)
 				return
 			kneeling = -1
@@ -494,7 +575,7 @@ func drag(pointer: Vector2) -> void:
 			if turn > 0.001:
 				var excess_turn := (lean_x - sin(lean)) * CHEST_HEIGHT / turn
 				if absf(excess_turn) < absf(excess_x): excess_x = excess_turn
-			_drag.absorb_limit(Vector2(excess_x, _saved.drop + motion.y - drop))
+			_drag.absorb_limit(motor.block(Vector2(excess_x, _saved.drop + motion.y - drop)))
 
 
 # 胸部绕胯旋转，提胯时绕肩带翻转。躯干长度不变，越过水平后可继续转到倒立。
@@ -508,7 +589,7 @@ func _drag_trunk(motion: Vector2) -> void:
 		# 脚已踩住时移胯不翻转胸腔，胸口仍可单独拖动。
 		_drag_core(goal, angle)
 		return
-	if not _saved.free and absf(angle) < 1.2 and _saved.fixed.has(true) and not on_floor():
+	if not _saved.free and absf(angle) < 1.2 and _saved.fixed.has(true) and not _motion.grounded():
 		# 蹲下途中刚接触的掌心立即固定，沿用这次手势原有的转动比例。
 		var turn := 0.63 if held == CHEST else 0.0
 		var limit := sin(deg_to_rad(bend_limit))
@@ -555,12 +636,12 @@ func _legs_fit(point: Vector2, fixed: Array, ends: Array) -> bool:
 
 
 func _drag_core(goal: Vector2, angle: float) -> void:
-	_project_core(goal, angle, _saved.fixed, _saved.feet)
+	_project_core(goal, angle, _saved.fixed, _saved.soles)
 	_free_pose = true
 	kneeling = -1
 	for i in 2:
 		if _saved.fixed[i]:
-			feet[i] = _saved.feet[i]
+			feet[i] = _saved.soles[i]
 			continue
 		var offset: Vector2 = _saved.feet[i] - _saved.pelvis - legs[i].position
 		feet[i] = _pose_hips + legs[i].position + offset.rotated(_pose_angle - _saved.rotation)
@@ -605,8 +686,23 @@ func _drag_knee(i: int, motion: Vector2, goal: Vector2) -> void:
 	var initial: Vector2 = _saved.foot
 	var floor_y := surface_y(initial.x, initial.y + shoe_depth(i)) - shoe_depth(i)
 	var airborne := initial.y < floor_y - 2
-	# 下压可以接管起手时的轻微横移。真正跨步后仍能把脚放到下一阶。
-	var pressing := motion.y >= 5 and motion.y >= lateral * 0.85
+	# 双脚着地时向内推膝是收膝；跨步后的后腿仍能跟步。回到起点可重新起步。
+	var inward := motion.x * (1 - 2*i)
+	var width: float = absf(_saved.feet[0].x - _saved.feet[1].x)
+	var standing: bool = not airborne and _saved.fixed[1-i] and not _saved.braced and _saved.kneel < 0
+	if _adjusting and motion.y > 5.0 and motion.y > absf(motion.x) * 1.25 and absf(motion.x) < 20.0:
+		_adjusting = false
+		_knee_side[i] = _saved.knee
+	if _adjusting or (standing and inward >= 4.0 and absf(motion.y) < inward * 0.65 and width < 150.0 and _stepping < 0 and _lifting < 0 and not _pressing_knee):
+		_adjusting = true
+		_bend_knee(i, motion.x)
+		if motion.length() < 4.0: _adjusting = false
+		return
+
+	# 起手后保持迈步或下压意图。回到起点附近可重新选方向，不在对角线上反复切换。
+	if lateral < 8.0: _stepping = -1
+	if motion.y < 4.0: _pressing_knee = false
+	var pressing := _pressing_knee or (_stepping != i and motion.y >= 5 and motion.y >= lateral * 0.85)
 	if _saved.kneel == i:
 		var rise := clampf(-motion.y * kneel_gain / (Rig.SHIN + shoe_depth(i) - KNEE_RADIUS), 0, 1)
 		kneeling = i if is_zero_approx(rise) else -1
@@ -619,6 +715,7 @@ func _drag_knee(i: int, motion: Vector2, goal: Vector2) -> void:
 		_stepping = -1
 		_wall = false
 		feet[i] = Vector2(initial.x, floor_y)
+		_pressing_knee = true
 		_press_knee(i, goal.y)
 		return
 	if _saved.kneel >= 0 and _saved.braced:
@@ -707,6 +804,9 @@ func _lift_knee(i: int) -> void:
 	var shin_start := initial - (_drag.origin if from_air else knee)
 	var free := maxf(descent, smoothstep(0.0, 80.0, _drag.origin.y - _knee_goal.y))
 	var shin := shin_start.normalized().lerp(Vector2.DOWN, free).normalized()
+	if motor.active and held == KNEE+i and not _saved.braced:
+		var swing := motor.trail(shin * Rig.SHIN, _step_time)
+		shin = shin.rotated(swing * free * 0.65)
 	var foot := knee + shin * Rig.SHIN
 	_constrain_foot(i, foot)
 
@@ -788,6 +888,13 @@ func _constrain_foot(i: int, goal: Vector2) -> void:
 func finish(cancelled := false) -> void:
 	if held < 0:
 		return
+	# Never teleport to an unconsumed fast target on release. Accept a last tiny correction.
+	if motor.active and not cancelled and (motor.ticks == 0 or motor.point.distance_to(motor.target) <= 6.0):
+		if motor.ticks == 0:
+			drag(motor.advance(1.0/60.0))
+		elif motor.point != motor.target:
+			drag(motor.target)
+	motor.stop()
 	var part := held
 	var adjusted := _adjusting
 	_adjusting = false
@@ -800,6 +907,7 @@ func finish(cancelled := false) -> void:
 	_drag.finish(cancelled)
 	_drag = null
 	if cancelled:
+		sway.reset()
 		if _free_pose or _saved.free:
 			_free_pose = _saved.free
 			_pose_hips = _saved.pelvis
@@ -862,7 +970,6 @@ func _collapse(direction: float) -> void:
 	_adjusting = false
 	for arm in arms: arm.set_end_angle(0.0)
 	_free_pose = false
-	_follow = Vector2.ZERO
 	support_side = -1
 	var direction_sign := 1.0 if direction >= 0 else -1.0
 	if rig.position.x < 510 + extension_left: direction_sign = 1.0
@@ -987,6 +1094,8 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 	clock += dt
 	_step_time = dt
+	sway.sample(self, dt)
+	_advance_drag(dt)
 	if not _free_pose and pinned.has(true) and not fallen:
 		_free_pose = true
 		_pose_hips = rig.position
@@ -1005,6 +1114,12 @@ func _physics_process(dt: float) -> void:
 		var can_balance := held < 0 and absf(tilt) <= deg_to_rad(bend_limit)
 		if fallen:
 			_settle_body(dt, previous_y)
+			# 同一次抓取途中落脚就能借力，取消时仍可还原原始脚位。
+			if held in [CHEST, HIP]:
+				for i in 2:
+					if not _saved.fixed[i] and contacts.has(FOOT+i):
+						_saved.fixed[i] = true
+						_saved.soles[i] = _local(legs[i].tip)
 			# 手动把身体撑离地面后，交还给普通支撑解算，保留所有支点和姿势。
 			var foot_support := contacts.has(FOOT) or contacts.has(FOOT+1)
 			var clear := surface_y(rig.position.x) - rig.position.y > 59.5
@@ -1036,7 +1151,7 @@ func _physics_process(dt: float) -> void:
 		_limbs(1.0 - exp(-balance_speed * dt))
 		if _motion.phase == Motion.Phase.RESTING: _settle_body(dt, rig.position.y)
 		return
-	if _lifting >= 0 and not _saved.seated: _lift_knee(_lifting)
+	if _lifting >= 0 and not _saved.seated and not motor.active: _lift_knee(_lifting)
 	var target := _pelvis_target()
 	_update_balance(dt)
 	if fallen: return
@@ -1046,10 +1161,6 @@ func _physics_process(dt: float) -> void:
 	var rate := balance_speed * (1.0 + 1.5 * pose_stiffness * (1.0 - danger))
 	_solve(1.0 - exp(-rate * dt), target)
 	_hip_velocity = _hip_velocity.lerp((rig.position - last_hips) / dt, 1.0 - exp(-20 * dt))
-	# 躯干先动，空闲的头、手稍晚跟上。停下即衰减，绝不写回摆好的姿势。
-	var speed := (rig.position - last_hips + Vector2(96 * (chest.rotation - last_angle), 0)) / dt
-	var lag := (-speed * 0.044).limit_length(19) * (1.0 - pose_stiffness)
-	_follow = _follow.lerp(lag, 1.0 - exp(-lerpf(14, 38, pose_stiffness) * dt))
 
 
 func _draw() -> void:
@@ -1276,7 +1387,7 @@ func _under_beam() -> void:
 
 func _limbs(weight: float) -> void:
 	var head_weight := _drag_weight() if held == HEAD else weight
-	var head_lag := _follow.x * 0.007 if neck.pose.accepts_motion() else 0.0
+	var head_lag := sway.offset(4).dot(Vector2.RIGHT.rotated(chest.rotation + nod)) / 62.0
 	neck.rotation = lerp_angle(neck.rotation, nod + head_lag - 0.09 * _roll + _breath() * 0.016, head_weight)
 	if is_finite(wall.bottom): _under_beam()
 	for i in 2:
@@ -1284,7 +1395,7 @@ func _limbs(weight: float) -> void:
 		var leg := legs[i]
 		var knee := leg.middle
 		var ankle := leg.tip
-		var offset := feet[i] - _local(leg)
+		var offset := feet[i] - _local(leg) + sway.offset(FOOT+i)
 		leg.solve(offset, _knee_side[i], _step_time, _joint_rate(leg), planted(i))
 		var clipped := _floor_chain(leg, feet[i], Rig.THIGH, Rig.SHIN, KNEE_RADIUS, shoe_depth(i), controls[KNEE+i], feet[i])
 		# 记录碰撞，以便松手时从真实踝点接续，避免脚瞬移到未踩到的地面。
@@ -1297,10 +1408,9 @@ func _limbs(weight: float) -> void:
 		var elbow := arm.middle
 		var wrist := arm.tip
 		var base := _local(arm)
-		var aim := base + hands[i].rotated(chest.rotation)
+		var aim := base + hands[i].rotated(chest.rotation) + sway.offset(i)
 		# 空闲手先向外张开，失衡一侧再向下探。保留玩家原姿势以便救回后复原。
 		if not carrying[i] and not fallen and not pinned[i] and arm.pose.accepts_motion():
-			aim += _follow
 			var reach := Vector2(side * 161, 26 - 42 * side * _drift + side * 32 * _sway)
 			reach = reach.lerp(Vector2(side * 118, 124), maxf(0, side * _drift) * _buckle)
 			aim = aim.lerp(base + reach, _strain * 0.93)
@@ -1313,7 +1423,7 @@ func _limbs(weight: float) -> void:
 		aim.x = clampf(aim.x, 176 + extension_left, 1420 + extension_right)
 		if is_finite(wall.x): aim=wall.slide(aim,controls[i],HAND_RADIUS)
 		elbow.rotation += arm.axis_offset
-		arm.solve((aim-base).rotated(-chest.rotation), elbow_sign[i], _step_time, _joint_rate(arm), pinned[i])
+		arm.solve((aim-base).rotated(-chest.rotation), elbow_sign[i], _step_time, _joint_rate(arm), pinned[i], true)
 		_floor_chain(arm, aim, Rig.UPPER_ARM, arms[i].reach, ELBOW_RADIUS, HAND_RADIUS, controls[ELBOW+i], controls[i])
 		elbow.rotation -= arm.axis_offset
 		wrist.rotation = arm.end_angle

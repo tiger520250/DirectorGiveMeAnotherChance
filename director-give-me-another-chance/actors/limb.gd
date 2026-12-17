@@ -38,7 +38,7 @@ func constrain(offset: Vector2, minimum := 0.0, margin := 0.0) -> Vector2:
 	return (Vector2.DOWN if offset.is_zero_approx() else offset.normalized()) * radius
 
 
-func solve(target: Vector2, pole: float, dt: float, angular_speed: float, anchored := false) -> void:
+func solve(target: Vector2, pole: float, dt: float, angular_speed: float, anchored := false, allow_roll := false) -> void:
 	var a := _upper
 	var b := _lower
 	var d := clampf(target.length(), absf(a - b) + 0.01, a + b)
@@ -49,4 +49,7 @@ func solve(target: Vector2, pole: float, dt: float, angular_speed: float, anchor
 	var speed := angular_speed * dt if dt > 0 and not anchored else TAU
 	rotation = rotate_toward(rotation, axis + pole * alpha, speed)
 	# 伸直时仍保留弯向。屈伸角在 [-PI, PI] 中变化，不能绕过折叠极限换边。
-	middle.rotation = move_toward(middle.rotation, -pole * beta, speed * 1.5)
+	if allow_roll:
+		middle.rotation = rotate_toward(middle.rotation, -pole * beta, speed * 1.5)
+	else:
+		middle.rotation = move_toward(middle.rotation, -pole * beta, speed * 1.5)

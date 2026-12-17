@@ -65,6 +65,9 @@ func _input(event: InputEvent) -> void:
 	if get_parent().room and get_parent().room.locked(): return
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	var panel = get_parent().drag_tuning
+	if panel and panel.visible and owner_id == NONE and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag):
+		if panel.get_global_rect().has_point(event.position) or get_viewport().gui_is_dragging(): return
 	var t := body.get_global_transform_with_canvas().affine_inverse()
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]:
 		if shelf_id==NONE and get_node("../StagePaper").on_shelf(t*event.position+body.position):
@@ -146,7 +149,7 @@ func _matches(p: Vector2, touch: bool) -> Array[int]:
 		scores[i] = score
 		found.append(i)
 	found.sort_custom(func(a,b): return scores[a] < scores[b])
-	if found.is_empty() and body.on_floor():
+	if found.is_empty() and body.can_grip_fallen_core():
 		var chest_point := body.chest.to_local(body.to_global(p))
 		if Rect2(-58,-142,116,166).has_point(chest_point):
 			found.append(Body.HIP if chest_point.y > -32 else Body.CHEST)
@@ -241,8 +244,14 @@ func move(id: int, p: Vector2) -> void:
 	if body.held < 0: return
 	if adjusting:
 		body.adjust((start - _pivot).angle_to(p - _pivot), p.x - start.x)
+	elif selected == Body.ELBOW or selected == Body.ELBOW + 1:
+		# 手肘绕肩转动时，手掌会放大起拖阈值。逐渐补回这段行程，不给后续拖动加延迟。
+		var delta := p - start
+		var remaining := clampf((5.0 * slop - delta.length()) / (4.0 * slop), 0.0, 1.0)
+		var take_up := minf(delta.length(), slop * remaining * remaining)
+		body.aim_drag(p - delta.normalized() * take_up)
 	else:
-		body.drag(p)
+		body.aim_drag(p)
 
 
 func release(id: int, p: Vector2, cancelled := false) -> void:
@@ -260,6 +269,9 @@ func release(id: int, p: Vector2, cancelled := false) -> void:
 		get_parent().detail.release(id, p + body.position, cancelled)
 		return
 	if owner_id != id: return
+	# Some devices coalesce the last leg of a drag into the release event.
+	# A noisy button-up coordinate must not flush an in-flight throw.
+	var final_sample := not cancelled and p.distance_to(point) > 6.0 and (not body.motor.active or body.motor.point.distance_to(body.motor.target) < 2.0)
 	if not cancelled: move(id, p)
 	var run := command
 	if not choices.is_empty(): run = ""
@@ -267,6 +279,8 @@ func release(id: int, p: Vector2, cancelled := false) -> void:
 	if accepted: focused = selected
 	if body.held >= 0:
 		var part := body.held
+		if final_sample and body.motor.active:
+			body.complete_sample()
 		body.finish(cancelled)
 		if accepted and not adjusting and not get_parent().menu: get_parent().props.offer(part)
 	elif accepted and not adjusting and not get_parent().menu:
