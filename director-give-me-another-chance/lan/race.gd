@@ -5,6 +5,7 @@ const Session=preload("res://actions/session.gd")
 const View=preload("res://theatre/race_stage.gd")
 const Personal=preload("res://lan/personal_world.gd")
 var worlds:=Personal.new()
+var course:=Course.new()
 const RUNNER_X:=620.0
 var room
 var stage
@@ -38,27 +39,32 @@ var time_left:float:
 	get: return room.dance.remaining
 
 func gate(role:int) -> Dictionary:
-	return Course.CHECKS[steps[role]] if steps[role]<Course.CHECKS.size() else {}
+	return course.gates[steps[role]] if steps[role]<course.gates.size() else {}
 
-func begin(session) -> void:
+func begin(session,layout:Course=null) -> void:
+	if layout!=null: course=layout
+	positions.fill(course.start_x)
+	best.fill(course.start_x)
+	previous_x=course.start_x
+	countdown=course.count_in
 	room=session
 	stage=room.stage
 	me=room.dance.me
 	solo=room.dance.solo
-	room.dance.remaining=Course.SECONDS
-	stage.body.extension_left=Course.START-RUNNER_X
-	stage.body.extension_right=Course.FINISH-800
+	room.dance.remaining=course.seconds
+	stage.body.extension_left=course.start_x-RUNNER_X
+	stage.body.extension_right=course.finish_x-800
 	stage._scroll_to(stage.body.extension_left)
 	stage.body.foot_barrier=_limit
 	_barrier()
-	stage.body.reset_pose(Course.START)
+	stage.body.reset_pose(course.start_x)
 	stage.props.private_stage=true
-	stage.props.set_cast_props(PackedStringArray(Course.ITEMS.keys()))
+	stage.props.set_cast_props(PackedStringArray(course.items.keys()))
 	stage.props.show()
 	for item in stage.props.items:
-		item.position=Course.ITEMS[str(item.name)]
+		item.position=course.items[str(item.name)]
 		worlds.register_prop(item)
-	for g in Course.CHECKS: worlds.register_gate(g.id)
+	for g in course.gates: worlds.register_gate(g.id)
 	track=stage.Run.Track.new(0)
 	view=View.new()
 	stage.add_child(view)
@@ -143,14 +149,15 @@ func _barrier() -> void:
 	var w=stage.body.wall
 	if next_gate.is_empty(): w.set_gate(INF)
 	elif next_gate.kind=="crawl":
-		var half:=Course.BEAM_WIDTH*0.5+6
-		w.set_beam(next_gate.x-half,next_gate.x+half,Course.BEAM_BOTTOM)
+		var size:=Course.beam_size(next_gate)
+		var half:=size.x*0.5+6
+		w.set_beam(next_gate.x-half,next_gate.x+half,size.y)
 	else:
 		w.set_gate(next_gate.x+(stage.get_node("Door").CENTER_OFFSET if next_gate.kind=="door" else 0.0))
 
 func _wall() -> float:
 	# 梁下的横向限制只来自实体碰撞，换手、伸脚或离开梁底都不依赖任务进度。
-	if next_gate.is_empty() or next_gate.kind=="crawl": return Course.FINISH+130
+	if next_gate.is_empty() or next_gate.kind=="crawl": return course.finish_x+130
 	return next_gate.x-80
 
 func _limit(_from:Vector2,p:Vector2,_depth:float) -> float:
@@ -179,7 +186,7 @@ func _sample(dt:float) -> void:
 	best[me]=maxf(best[me],x)
 	previous_x=x
 	if next_gate.is_empty():
-		if x>=Course.FINISH:
+		if x>=course.finish_x:
 			finished=true
 			_freeze()
 			stage.sound.cue("clap")
@@ -233,8 +240,8 @@ func _event(kind:String) -> void:
 
 func _record(role:int) -> void:
 	if times[role]>=0 or time_left<=0: return
-	times[role]=Course.SECONDS-time_left
-	best[role]=Course.FINISH
+	times[role]=course.seconds-time_left
+	best[role]=course.finish_x
 	room._send(["dance",room.epoch,"race_time",role,times[role]])
 
 func advance(dt:float) -> void:
@@ -247,8 +254,8 @@ func advance(dt:float) -> void:
 	else:
 		room.dance.remaining=maxf(0,time_left-dt)
 		if playing(): _sample(dt)
-	for i in Course.CHECKS.size():
-		var id:String=Course.CHECKS[i].id
+	for i in course.gates.size():
+		var id:String=course.gates[i].id
 		if steps[me]>i: worlds.gates[id]=move_toward(worlds.gates[id],1,dt/0.62)
 	worlds.advance(dt)
 	if watching or stage.pointer.owner_id==stage.Pointer.NONE:
@@ -276,7 +283,7 @@ func _review() -> void:
 	stage.sound.cue("bow")
 
 func snapshot() -> void:
-	room._send(["dance",room.epoch,"course",room.serial,countdown,time_left,positions[me],stage.scroll if not watching else Course.FINISH-800,worlds.capture(),view.detail_state()],false)
+	room._send(["dance",room.epoch,"course",room.serial,countdown,time_left,positions[me],stage.scroll if not watching else course.finish_x-800,worlds.capture(),view.detail_state()],false)
 
 func receive(p:Array) -> void:
 	if room.dance.phase!="play": return
@@ -293,26 +300,26 @@ func receive(p:Array) -> void:
 				if not p[i] is float or not is_finite(p[i]): return
 			if not worlds.receive(p[3],p[8]): return
 			if room.guest:
-				countdown=clampf(p[4],0,Course.COUNT_IN)
-				room.dance.remaining=clampf(p[5],0,Course.SECONDS)
-			positions[other]=clampf(p[6],315,Course.FINISH+130)
+				countdown=clampf(p[4],0,course.count_in)
+				room.dance.remaining=clampf(p[5],0,course.seconds)
+			positions[other]=clampf(p[6],315,course.finish_x+130)
 			best[other]=maxf(best[other],positions[other])
 			next_scroll=clampf(p[7],stage.body.extension_left,stage.body.extension_right)
 			view.receive_detail(p[9])
 		"race_event":
 			if p.size()!=6 or not p[4] is int or not p[5] is float or not is_finite(p[5]) or countdown>0 or time_left<=0: return
-			if p[3]=="pass" and p[4]==steps[other]+1 and p[4]<=Course.CHECKS.size():
-				var g:Dictionary=Course.CHECKS[p[4]-1]
+			if p[3]=="pass" and p[4]==steps[other]+1 and p[4]<=course.gates.size():
+				var g:Dictionary=course.gates[p[4]-1]
 				if p[5]>=g.x-355 and p[5]<=g.x+270: steps[other]=p[4]
-			elif not room.guest and p[3]=="finish" and steps[other]==Course.CHECKS.size() and p[5]>=Course.FINISH: _record(other)
+			elif not room.guest and p[3]=="finish" and steps[other]==course.gates.size() and p[5]>=course.finish_x: _record(other)
 		"race_time":
-			if room.guest and p.size()==5 and p[3] in [0,1] and p[4] is float and is_finite(p[4]): times[int(p[3])]=clampf(p[4],0,Course.SECONDS)
+			if room.guest and p.size()==5 and p[3] in [0,1] and p[4] is float and is_finite(p[4]): times[int(p[3])]=clampf(p[4],0,course.seconds)
 		"race_end":
 			if not room.guest or p.size()!=8 or p[3] not in [-1,0,1] or not p[7] is float or not is_finite(p[7]): return
 			for i in [4,5,6]:
 				if not p[i] is Array or p[i].size()!=2: return
 				for v in p[i]:
-					if i==4 and (not v is int or v<0 or v>Course.CHECKS.size()): return
+					if i==4 and (not v is int or v<0 or v>course.gates.size()): return
 					if i!=4 and (not v is float or not is_finite(v)): return
 			winner=int(p[3]); steps=p[4]; times=p[5]; best=p[6]; room.dance.remaining=p[7]
 			_review()

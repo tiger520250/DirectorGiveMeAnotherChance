@@ -1,6 +1,9 @@
+@tool
 extends RefCounted
 const InkStamp = preload("res://actors/ink.gd")
 ## 从同一张剧场版画拆出的活动景片。前排位于幕布前方。
+const NIGHT = preload("res://theatre/art/proscenium/night.png")
+const POOL = preload("res://theatre/art/pool.png")
 const MOON = preload("res://theatre/art/proscenium/moon.png")
 const WHEEL = preload("res://theatre/art/proscenium/wheel.png")
 const CLOUD = preload("res://theatre/art/proscenium/cloud.png")
@@ -34,18 +37,21 @@ var program := false
 var clock := 0.0
 
 func advance(c, cursor: Vector2) -> void:
-	clock = c.stage.time
-	program = c.stage.menu and not c.title.visible
-	anchors = HANG if c.stage.menu else STAGE_HANG
+	update_hangers(c.stage.time,c.stage.menu,c.stage.menu and not c.title.visible)
+	hovered = hit(cursor) if c.stage.pointer.selected<0 else ""
+
+func update_hangers(t:float,menu:bool,program_visible:=false) -> void:
+	clock=t
+	program=program_visible
+	anchors=HANG if menu else STAGE_HANG
 	pieces.resize(HANG.size())
 	for i in HANG.size():
 		var rest: Vector2 = anchors[i]
 		if program and i==2: rest = Vector2(897,127)
-		var age: float = maxf(0.0,c.stage.time-swings.get(i,-20.0))
-		var angle := 0.053*sin(c.stage.time*(1.15+i*0.074)+i*2.3)
+		var age: float = maxf(0.0,t-swings.get(i,-20.0))
+		var angle := 0.053*sin(t*(1.15+i*0.074)+i*2.3)
 		angle += 0.32*sin(age*7.9)*exp(-age*1.55)
 		pieces[i] = Vector2(rest.x,0)+Vector2(0,rest.y).rotated(angle)
-	hovered = hit(cursor) if c.stage.pointer.selected<0 else ""
 
 func _seat(id: int, t: float) -> Vector2:
 	var i := id%15
@@ -111,6 +117,12 @@ func tap(stage, key: String) -> void:
 			stage.audience_speaking = true
 			cheers += 1
 
+static func star(c: Node2D, at: Vector2, size: float, color: Color, angle := 0.0) -> void:
+	var points := PackedVector2Array()
+	for i in 8:
+		points.append(at+Vector2.UP.rotated(angle+i*PI/4)*(size if i%2==0 else 0.26*size))
+	InkStamp.fill(c, points,color)
+
 func decorations(c, t: float, fly_out := 0.0) -> void:
 	for i in pieces.size():
 		if program and i not in [2,5]: continue
@@ -138,7 +150,7 @@ func decorations(c, t: float, fly_out := 0.0) -> void:
 			c.draw_set_transform(point,-0.22+angle+0.1*sin(t*0.91),Vector2.ONE*0.45*scale)
 			c.draw_texture(MOON,Vector2(-144,-144))
 		else:
-			c._star(c,point,radius*scale+1,c.CREAM if i%2 else c.SUN,angle)
+			star(c,point,radius*scale+1,c.CREAM if i%2 else c.SUN,angle)
 			InkStamp.disc(c, point,3,c.SUN if i%2 else c.CREAM)
 		c.draw_set_transform(Vector2.ZERO)
 		if hot or age<0.48:
@@ -149,14 +161,46 @@ func decorations(c, t: float, fly_out := 0.0) -> void:
 				var a := point+v*(d+Vector2.ONE*(5+u*11))
 				c.draw_line(a,a+v*(4+15*sin(PI*u)),c.CREAM,2.8,true)
 
-func scenery(c, t: float, center: Vector2) -> void:
+# 幕内灯轮、台板、地灯和浮尘共用同一绘制顺序。预览不依赖菜单按钮或角色输入。
+func scenery(c,t:float,center:Vector2,age:float,sun_scale:Vector2,sun_color:Color,pool_at:Vector2,pool_scale:Vector2) -> void:
 	decorations(c,t)
-	c.draw_set_transform(center,t*0.087,c.sun.scale)
-	c.draw_texture(WHEEL,Vector2(-344,-344),c.sun.modulate)
-	c.draw_set_transform(Vector2.ZERO)
-	c.draw_texture(BOARDS,Vector2(0,616))
+	stage_lights(c,t,center,age,sun_scale,sun_color,pool_at,pool_scale)
 
-func seats(c, t: float, reaction: float, watching: bool, reception = null) -> void:
+func stage_lights(c,t:float,center:Vector2,age:float,sun_scale:Vector2,sun_color:Color,pool_at:Vector2,pool_scale:Vector2,view:=Transform2D.IDENTITY) -> void:
+	c.draw_set_transform_matrix(view*Transform2D(t*0.087,sun_scale,0,center))
+	c.draw_texture(WHEEL,Vector2(-344,-344),sun_color)
+	c.draw_set_transform_matrix(view)
+	# 在编辑视角露出的台板两端接续原木纹，台板下方是台基，不是另一块可摆放的地面。
+	var inverse:=view.affine_inverse()
+	var left:=floori(inverse.origin.x/1600.0)
+	var right:=ceili((inverse*Vector2(1600,0)).x/1600.0)
+	var lip:=616+BOARDS.get_height()
+	var bottom:float=(inverse*Vector2(1600,724)).y
+	for page in range(left,right):
+		var x:=page*1600
+		c.draw_texture(BOARDS,Vector2(x,616))
+		if bottom>lip:
+			# 镜头仰移时露出木质台基，用台板原有的版画纹理和金线收边。
+			var depth:=bottom-lip+2
+			for i in 10:
+				var post:=x+i*160
+				c.draw_texture_rect_region(BOARDS,Rect2(post,lip,160,depth),Rect2(30,54,68,28),Color("aa7379"))
+				c.draw_rect(Rect2(post+5,lip+7,150,292),Color("c38044"),false,2)
+				c.draw_line(Vector2(post,lip),Vector2(post,bottom),INK,5)
+				star(c,Vector2(post+80,lip+49),19,Color("e7ad61"))
+			c.draw_line(Vector2(x,lip),Vector2(x+1600,lip),INK,6)
+
+	var pool_size:=POOL.get_size()*pool_scale
+	c.draw_texture_rect(POOL,Rect2(pool_at-pool_size*0.5,pool_size),false)
+	for i in 42:
+		var h := fposmod(73*i+age*(12+3*(i%7)),470.0)
+		var p := center + Vector2((i*113)%597-298+sin(age+i)*16,226-h)
+		var fade := sin(PI*h/470.0)*smoothstep(260,340,p.distance_to(center))
+		if fade>0.02: InkStamp.disc(c, p,1.8+i%3,Color(c.CREAM,fade*0.85))
+
+	c.draw_set_transform(Vector2.ZERO)
+
+func seats(c,t:float,reaction:float,watching:bool,reception=null,speaking:=false) -> void:
 	var mode: String = reception.director if reception else "watch"
 	var crowd: String = reception.crowd if reception else "watch"
 	var beat: float = reception.age if reception else 0.0
@@ -245,7 +289,6 @@ func seats(c, t: float, reaction: float, watching: bool, reception = null) -> vo
 					c.draw_line(hand+Vector2(4*side,13),hand,c.GOLD,7,true)
 	c.draw_set_transform(Vector2.ZERO)
 	var age := t-nod_at
-	var speaking: bool = not c.theatre.actor_speaking and not c.theatre.audience_speaking and c.theatre.reveal.count<c.theatre.subtitle.length()
 	var pop := sin(minf(1,age/0.52)*PI)
 	watching = watching or age<1.8 or hovered=="house:director" or speaking or mode in ["prompt","despair","applaud","frown"]
 	var read := smoothstep(0.28,0.82,sin(1.24*t)) if not watching else 0.0

@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 const InkStamp = preload("res://actors/ink.gd")
 ## 换景只拉内幕。外框与前排是后绘制的常驻子节点。
@@ -6,10 +7,18 @@ const GOLD := Color("ffbd39")
 const ROWS := 24
 const FOLDS := 8
 var motion := preload("res://theatre/house_motion.gd").new()
-var cover := 1.0
+var cover := 0.0 if Engine.is_editor_hint() else 1.0
+var preview:=false
 var _sweep := 0.0
 var _last_row_frame := -1
 @onready var stage = get_parent()
+
+# 主菜单、演出和布置预览使用同一个固定台口。只有容器变尺寸时才重算。
+const DESIGN:=Vector2(1600,900)
+static func projection(available:Vector2) -> Transform2D:
+	var ratio:=available/DESIGN
+	var factor:=maxf(0.001,minf(ratio.x,ratio.y))
+	return Transform2D(0,Vector2.ONE*factor,0,(available-DESIGN*factor)*0.5)
 
 func refresh() -> void:
 	motion.response.advance(stage,motion)
@@ -27,10 +36,13 @@ func refresh() -> void:
 
 func pull(amount: float, closing: bool) -> void:
 	# Only limit decorative redraws, never input, simulation or reaction timing.
-	var frame := floori(stage.time * 30.0)
+	var frame := Engine.get_process_frames() if preview else floori(stage.time * 30.0)
 	if not OS.has_feature("android") or frame != _last_row_frame:
 		$FrontRow.queue_redraw()
 		_last_row_frame = frame
+	pull_cloth(amount,closing)
+
+func pull_cloth(amount:float,closing:bool) -> void:
 	if amount==0 and cover==0: return
 	cover = amount
 	_sweep = (1.0 if closing else -1.0)*4.0*cover*(1.0-cover)

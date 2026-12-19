@@ -1,0 +1,760 @@
+{
+  "version": 2,
+  "id": "last_train",
+  "title": "雨夜候车室",
+  "revision": 1,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "evening",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "报信人",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "traveler",
+      "name": "候车人",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "acts": [
+    {
+      "id": "evening",
+      "name": "雨夜 · 末班车前",
+      "entry": "knock",
+      "scenes": [
+        {
+          "id": "porch",
+          "name": "门内门外"
+        },
+        {
+          "id": "table",
+          "name": "信里的警告"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 803,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "traveler",
+            "x": 1136,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "kind": "Letter",
+            "id": "note",
+            "name": "急信",
+            "owner": "",
+            "hand": 0,
+            "x": 640,
+            "y": 480,
+            "bag": "lead"
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm",
+        "doors": [
+          {
+            "id": "front",
+            "name": "木门",
+            "x": 949,
+            "open": false
+          }
+        ],
+        "areas": [
+          {
+            "id": "inside",
+            "name": "屋内",
+            "x": 1130,
+            "y": 430,
+            "w": 216,
+            "h": 500,
+            "part": "hips"
+          }
+        ]
+      },
+      "inherit": [],
+      "events": [
+        {
+          "id": "knock",
+          "name": "隔门相认",
+          "scene": "porch",
+          "prompt": "隔门相认",
+          "role_prompts": {
+            "lead": "搭上铜环推门，或等对方开门",
+            "traveler": "有人来信，开门或等对方推门"
+          },
+          "seconds": 45,
+          "pos": [
+            30,
+            210
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "屋里传来一声催促：末班车还等得及吗？"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "knock_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "visitor",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 3
+            },
+            {
+              "id": "knock_1",
+              "when": {
+                "kind": "door",
+                "role": "traveler",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "welcome",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "knock_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "visitor",
+          "name": "不速之客",
+          "scene": "porch",
+          "prompt": "不速之客",
+          "role_prompts": {
+            "lead": "向右走到候车人身旁",
+            "traveler": "等报信人进屋"
+          },
+          "seconds": 40,
+          "pos": [
+            390,
+            30
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "你连门都顾不上敲，出了什么事？"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "visitor_0",
+              "when": {
+                "kind": "area",
+                "role": "lead",
+                "ref": "inside",
+                "seconds": 0.18
+              },
+              "to": "ask",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "visitor_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "welcome",
+          "name": "开门相迎",
+          "scene": "porch",
+          "prompt": "开门相迎",
+          "role_prompts": {
+            "lead": "向右走到候车人身旁",
+            "traveler": "等报信人进屋"
+          },
+          "seconds": 40,
+          "pos": [
+            390,
+            380
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "我正要去赶车，快进来！"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "welcome_0",
+              "when": {
+                "kind": "area",
+                "role": "lead",
+                "ref": "inside",
+                "seconds": 0.18
+              },
+              "to": "ask",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "welcome_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "ask",
+          "name": "赶得上吗",
+          "scene": "porch",
+          "prompt": "赶得上吗",
+          "role_prompts": {
+            "lead": "听候车人问话",
+            "traveler": "说「我该走了吗」"
+          },
+          "seconds": 30,
+          "pos": [
+            740,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "ask_0",
+              "when": {
+                "kind": "voice",
+                "role": "traveler",
+                "ref": "ask_now"
+              },
+              "to": "unpack",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "ask_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "unpack",
+          "name": "取出急信",
+          "scene": "table",
+          "prompt": "取出急信",
+          "role_prompts": {
+            "lead": "手搭上包扣，点开包取信",
+            "traveler": "等报信人取信"
+          },
+          "seconds": 40,
+          "pos": [
+            1100,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "already_read",
+              "when": {
+                "kind": "read",
+                "role": "lead",
+                "ref": "note"
+              },
+              "to": "warn_now",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 6,
+              "early": true
+            },
+            {
+              "id": "unpack_0",
+              "when": {
+                "kind": "bag",
+                "role": "lead",
+                "ref": "note",
+                "value": "completed"
+              },
+              "to": "open",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2,
+              "early": true
+            },
+            {
+              "id": "unpack_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "open",
+          "name": "拆开信封",
+          "scene": "table",
+          "prompt": "拆开信封",
+          "role_prompts": {
+            "lead": "点手中的信封，打开它",
+            "traveler": "等报信人拆信"
+          },
+          "seconds": 40,
+          "pos": [
+            1460,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "open_0",
+              "when": {
+                "kind": "detail",
+                "role": "lead",
+                "ref": "note",
+                "value": "opened"
+              },
+              "to": "read",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2,
+              "early": false
+            },
+            {
+              "id": "open_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "read",
+          "name": "信上的字",
+          "scene": "table",
+          "prompt": "信上的字",
+          "role_prompts": {
+            "lead": "读完信，留意信里的地点",
+            "traveler": "等报信人读完急信"
+          },
+          "seconds": 55,
+          "pos": [
+            1820,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "read_0",
+              "when": {
+                "kind": "read",
+                "role": "lead",
+                "ref": "note"
+              },
+              "to": "warn_now",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 3,
+              "early": true
+            },
+            {
+              "id": "read_1",
+              "when": {
+                "kind": "detail",
+                "role": "lead",
+                "ref": "note",
+                "value": "cancelled"
+              },
+              "to": "open",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "read_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "warn_now",
+          "name": "最后的警告",
+          "scene": "table",
+          "prompt": "最后的警告",
+          "role_prompts": {
+            "lead": "说「别去车站」",
+            "traveler": "听报信人转达消息"
+          },
+          "seconds": 30,
+          "pos": [
+            2180,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "warn_now_0",
+              "when": {
+                "kind": "voice",
+                "ref": "warn",
+                "role": "lead"
+              },
+              "to": "decide",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "warn_now_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "decide",
+          "name": "去还是留",
+          "scene": "table",
+          "prompt": "去还是留",
+          "role_prompts": {
+            "lead": "听候车人的决定",
+            "traveler": "说「我留下」或「我得走」"
+          },
+          "seconds": 30,
+          "pos": [
+            2540,
+            210
+          ],
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "decide_0",
+              "when": {
+                "kind": "voice",
+                "role": "traveler",
+                "ref": "stay_here"
+              },
+              "to": "stay",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 3
+            },
+            {
+              "id": "decide_1",
+              "when": {
+                "kind": "voice",
+                "role": "traveler",
+                "ref": "leave_now"
+              },
+              "to": "go",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 2
+            },
+            {
+              "id": "decide_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "stay",
+          "name": "一盏灯",
+          "scene": "table",
+          "prompt": "一盏灯",
+          "role_prompts": {
+            "lead": "一盏灯",
+            "traveler": "一盏灯"
+          },
+          "seconds": 4,
+          "pos": [
+            2900,
+            20
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "末班车驶过，窗前还亮着两个人的灯。"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "stay_0",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "go",
+          "name": "空椅子",
+          "scene": "table",
+          "prompt": "空椅子",
+          "role_prompts": {
+            "lead": "空椅子",
+            "traveler": "空椅子"
+          },
+          "seconds": 4,
+          "pos": [
+            2900,
+            360
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "车票还压在茶杯底下，人已走进了雨里。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "go_0",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "late",
+          "name": "误点",
+          "scene": "table",
+          "prompt": "误点",
+          "role_prompts": {
+            "lead": "误点",
+            "traveler": "误点"
+          },
+          "seconds": 4,
+          "pos": [
+            2900,
+            700
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "远处的汽笛响了。那句话终究没赶上末班车。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "late_0",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "synopsis": "末班车快开了。报信人带着急信赶到，候车人正准备出发。隔门相认，任一人都可以开门。报信人进屋读信，候车人决定去留。"
+    }
+  ],
+  "assets": [
+    {
+      "kind": "line",
+      "id": "warn",
+      "name": "警告",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "别",
+          "去",
+          "车站"
+        ],
+        "match": "exact",
+        "locks": {
+          "车站": {
+            "letter": "note",
+            "clue": "车站"
+          }
+        },
+        "events": [
+          "warn_now"
+        ]
+      }
+    },
+    {
+      "kind": "line",
+      "id": "ask_now",
+      "name": "我该走了吗",
+      "data": {
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "该走了",
+          "吗"
+        ],
+        "role": "traveler",
+        "events": [
+          "ask"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "stay_here",
+      "name": "我留下",
+      "data": {
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "留下"
+        ],
+        "role": "traveler",
+        "events": [
+          "decide"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "leave_now",
+      "name": "我得走",
+      "data": {
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "得走"
+        ],
+        "role": "traveler",
+        "events": [
+          "decide"
+        ],
+        "locks": {}
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": []
+}

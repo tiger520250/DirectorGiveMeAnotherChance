@@ -9,7 +9,7 @@ const SHADE := Color("112e39")
 const EDGE := Color("418482")
 const BRASS := Color("b76329")
 
-static func panel(c: Node2D, r: Rect2, taper: float, fill: Color, rim: Color, width: float) -> void:
+static func panel(c: CanvasItem, r: Rect2, taper: float, fill: Color, rim: Color, width: float) -> void:
 	var a := r.position
 	var b := r.end
 	var outline := PackedVector2Array([a,Vector2(b.x,a.y+taper),b-Vector2(0,taper*0.65),Vector2(a.x,b.y)])
@@ -17,7 +17,7 @@ static func panel(c: Node2D, r: Rect2, taper: float, fill: Color, rim: Color, wi
 	outline.append(a)
 	DetailInk.stroke(c, outline,rim,width,true)
 
-static func leaf(c: Node2D, r: Rect2, taper: float, depth: float, detail := false) -> void:
+static func leaf(c: CanvasItem, r: Rect2, taper: float, depth: float, detail := false) -> void:
 	var a := r.position
 	var foot := Vector2(a.x,r.end.y)
 	var offset := Vector2(-depth,depth*0.48)
@@ -57,7 +57,7 @@ static func leaf(c: Node2D, r: Rect2, taper: float, depth: float, detail := fals
 		c.draw_line(pin-Vector2(28,0),pin,INK,17,true)
 		c.draw_line(pin-Vector2(23,0),pin,GOLD,8,true)
 
-static func knocker(c: Node2D, at: Vector2, size: float, lift: float, shine: float) -> void:
+static func knocker(c: CanvasItem, at: Vector2, size: float, lift: float, shine: float) -> void:
 	var pivot := at+Vector2(0,-1.65*size)
 	var ring := pivot+Vector2(0,(0.79-0.27*lift)*size)
 	var plate := PackedVector2Array()

@@ -1,5 +1,6 @@
 extends RefCounted
 ## 演出单只读取这一轮的舞台状态，不触发导演提词或改变剧情。
+const StageBrush = preload("res://actors/ink.gd")
 const INK := Color("171b24")
 const PAPER := Color("fff0bf")
 const RED := Color("ba2e23")
@@ -134,7 +135,7 @@ func pressure(c: Node2D, run) -> void:
 		c.draw_rect(Rect2(at,Vector2(277,45)),INK,true,-1,true)
 		c.draw_string(font,at+Vector2(10,29),"耐心",0,-1,21,PAPER)
 		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(144,17)),BLUE,true,-1,true)
-		c.draw_rect(Rect2(at+Vector2(62,13),Vector2(1.44*r.patience,17)),RED if r.urged else GOLD,true,-1,true)
+		StageBrush.animated_rect(c,Rect2(at+Vector2(62,13),Vector2(1.44*r.patience,17)),RED if r.urged else GOLD)
 		var left: float = run.left if run.state=="swoon" else r.limit-r.cue_age
 		c.draw_string(font,at+Vector2(214,29),"%ds"%maxi(0,ceili(left)),0,-1,21,PAPER)
 	if r.remark_left>0:

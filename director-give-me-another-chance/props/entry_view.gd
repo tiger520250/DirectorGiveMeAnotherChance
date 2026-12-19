@@ -64,6 +64,7 @@ func bind(subject: Node, host: Node) -> void:
 	stage = host
 	run = host.show_run
 	kind = "door" if subject==host.get_node("Door") else "bag"
+	if host.get("workshop_run"): run=host.workshop_run.entry if kind=="door" else host.workshop_run.satchel
 	track = run.door_track if kind=="door" else run.bag_track
 	if kind=="door" and host.room.dancing() and host.room.dance.race: track=host.room.dance.race.track
 
@@ -145,8 +146,8 @@ static func satchel(c: Node2D, flap: float, buckle: float, envelope = null, pull
 	c.draw_rect(pouch,Rust,true,-1,true)
 	c.draw_rect(Rect2(-210,-70,420,147),Ink,true,-1,true)
 	if flap>0:
-		c.draw_rect(Rect2(-219,-85-flap*136,438,140*flap),Ink,true,-1,true)
-		c.draw_rect(Rect2(-208,-74-flap*136,416,128*flap),Rust,true,-1,true)
+		DetailInk.animated_rect(c,Rect2(-219,-85-flap*136,438,140*flap),Ink)
+		DetailInk.animated_rect(c,Rect2(-208,-74-flap*136,416,128*flap),Rust)
 		c.draw_dashed_line(Vector2(-195,-57-flap*136),Vector2(195,-57-flap*136),Gold,4,11)
 	if flap>=0.94: _clasp(c,Vector2(0,90-flap*160-40*buckle))
 	if envelope: envelope.draw_badge(c,Rect2(-144+shift,-85-pull*165,288,170))
@@ -192,7 +193,7 @@ func _door() -> void:
 		for j in 13:
 			var f := fposmod(j*0.38+travel_time*0.24,1.0)
 			DetailInk.circle(self, Vector2(-262+x*(0.5+0.41*sin(j*23.1+f)),-188+404*f),3.5*sin(f*PI),Paper,true,-1,true)
-		draw_rect(Rect2(-262+x*0.82,-211,x*0.18,448),Color(Ink,0.4),true,-1,true)
+		DetailInk.animated_rect(self,Rect2(-262+x*0.82,-211,x*0.18,448),Color(Ink,0.4))
 	# 门缝的暖光随着门板横移铺到地上。
 	if slide>0.01:
 		var beam := Color(Gold,0.42*slide)

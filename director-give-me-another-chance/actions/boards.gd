@@ -89,7 +89,7 @@ func _sign(i: int, active: bool) -> void:
 		_text("%d%%" % floori(session.score),Vector2(-43,5),50,RED)
 		_text("/ %d%%" % rule.threshold,Vector2(73,9),25,BLUE)
 		draw_rect(Rect2(-120,44,240,10),INK,true,-1,true)
-		draw_rect(Rect2(-119,45,238*session.progress,8),GOLD,true,-1,true)
+		StageBrush.animated_rect(self,Rect2(-119,45,238*session.progress,8),GOLD)
 		var tip := session.reason
 		if tip.is_empty(): tip = "稳住…" if session.progress<1 else "最佳 %d%%" % floori(session.records.get(rule.id,session.score))
 		_text(tip,Vector2(0,84),20,INK)

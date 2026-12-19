@@ -11,10 +11,12 @@ func _draw() -> void:
 	elif theatre.show_run.state=="bill":
 		_stage_program()
 		for key in buttons:
-			if key in ["leave_bill","perform"]: _button(key,buttons[key])
+			if theatre.workshop_bill.from_shelf():
+				_shelf_action(key,buttons[key],theatre.workshop_bill.item.builtin)
+			elif key in ["leave_bill","perform"]: _button(key,buttons[key])
 	elif theatre.show_run.state=="":
 		for key in buttons:
-			if key not in ["audio","exit","face","talk"]: theatre.marquee.ticket(self,key,buttons[key])
+			if key not in ["audio","exit","face","talk","workshop"]: theatre.marquee.ticket(self,key,buttons[key])
 		theatre.marquee.foreground(self)
 
 
@@ -32,12 +34,15 @@ func _process(dt: float) -> void:
 		edition = ""
 		last_slot=-1
 		return
+	var local=theatre.workshop_bill
 	var key := "duet/%s"%duet.edition if duet else str(run.book.resource_path,"/",run.page)
+	if local.active(): key="workshop/%s/%d/%d" % [local.id,local.page,local.seat]
 	if edition!=key:
 		if edition!="": theatre.sound.cue("paper")
 		edition = key
 		turn = 0.0
 		notes=PackedStringArray(duet.notes() if duet else run.book.notes.slice(run.page*6,run.page*6+6))
+		if local.active(): notes=PackedStringArray(local.pages[local.page].lines)
 		reading.start("".join(notes),3.55)
 	if last_slot>=0 and last_slot!=run.catalog.first and turn>0.08: theatre.sound.cue("shelf")
 	last_slot=run.catalog.first
@@ -65,33 +70,14 @@ func _stage_program(duet=null) -> void:
 		draw_circle(hole,9,INK,true,-1,true)
 		draw_line(hole-Vector2(44,0),hole,INK,11,true)
 		draw_line(hole-Vector2(44,1),hole,GOLD,5,true)
-	var catalog=run.catalog
-	catalog.sync(book,duet)
-	var bounds:=Rect2(400,145,400,72)
-	for i in range(maxi(0,catalog.first-1),mini(catalog.count,catalog.first+4)):
-		var tab:Rect2=catalog.slot(i).intersection(bounds)
-		if tab.size.x<20: continue
-		var selected:bool=i==catalog.current
-		var hot:bool=tab.has_point(get_local_mouse_position()) and not theatre.room.guest
-		var item:Array=catalog.entry(i)
-		var ink:=INK if hot and not selected else PAPER
-		_shape(tab,RED if selected else (GOLD if hot else BLUE),6)
-		if tab.size.x<90: continue
-		var at:=tab.get_center()
-		var size:=clampi(int((tab.size.x-14)/maxi(1,item[0].length())),12,24)
-		_text(item[0],at-Vector2(0,12),size,ink)
-		_text(item[1],at+Vector2(0,17),17,GOLD if ink==PAPER else BLUE)
-		if selected: motion.glint(self,tab.end-Vector2(12,9),0.25,11)
-	for side in [-1,1]:
-		var on:bool=catalog.first>0 if side<0 else catalog.first+3<catalog.count
-		if on and not theatre.room.guest:
-			var mid:=Vector2(375 if side<0 else 828,181)
-			draw_circle(mid,21,RED,true,-1,true)
-			mid.x+=side*1.5*sin(motion.clock*4)
-			draw_polyline([mid+Vector2(-side*7,-13),mid+Vector2(side*5,0),mid+Vector2(-side*7,13)],PAPER,4,true)
+	if not theatre.workshop_bill.from_shelf(): _catalog(run,book,duet)
 	var flip := 1.0-smoothstep(0,0.28,turn)
 	draw_set_transform(Vector2(22*flip,0))
 	draw_dashed_line(Vector2(317,295),Vector2(839,295),INK,2,8)
+	if theatre.workshop_bill.active():
+		_workshop_page(theatre.workshop_bill)
+		draw_set_transform(Vector2.ZERO)
+		return
 	if duet:
 		draw_set_transform(Vector2.ZERO)
 		_cast(duet)
@@ -130,6 +116,54 @@ func _stage_program(duet=null) -> void:
 		draw_line(Vector2(x,299),Vector2(x-24,561),Color(Color.WHITE,flip*0.48),36,true)
 	draw_line(Vector2(274,571),Vector2(838,571),INK,3,true)
 
+func _catalog(run,book,duet) -> void:
+	var catalog=run.catalog
+	catalog.sync(book,duet)
+	var bounds:=Rect2(400,145,400,72)
+	for i in range(maxi(0,catalog.first-1),mini(catalog.count,catalog.first+4)):
+		var tab:Rect2=catalog.slot(i).intersection(bounds)
+		if tab.size.x<20: continue
+		var selected:bool=i==catalog.current
+		var hot:bool=tab.has_point(get_local_mouse_position()) and not theatre.room.guest
+		var item:Array=catalog.entry(i)
+		var ink:=INK if hot and not selected else PAPER
+		_shape(tab,RED if selected else (GOLD if hot else BLUE),6)
+		if tab.size.x<90: continue
+		var at:=tab.get_center()
+		var size:=clampi(int((tab.size.x-14)/maxi(1,item[0].length())),12,24)
+		_text(item[0],at-Vector2(0,12),size,ink)
+		_text(item[1],at+Vector2(0,17),17,GOLD if ink==PAPER else BLUE)
+		if selected: motion.glint(self,tab.end-Vector2(12,9),0.25,11)
+	for side in [-1,1]:
+		var on:bool=catalog.first>0 if side<0 else catalog.first+3<catalog.count
+		if on and not theatre.room.guest:
+			var mid:=Vector2(375 if side<0 else 828,181)
+			draw_circle(mid,21,RED,true,-1,true)
+			mid.x+=side*1.5*sin(motion.clock*4)
+			draw_polyline([mid+Vector2(-side*7,-13),mid+Vector2(side*5,0),mid+Vector2(-side*7,13)],PAPER,4,true)
+
+func _shelf_action(key:String,rect:Rect2,builtin:bool) -> void:
+	var label:String
+	match key:
+		"leave_bill": label="‹  剧库"
+		"shelf_edit": label="改编剧本" if builtin else "继续编辑"
+		"shelf_export": label="导出作品包"
+		"shelf_delete": label="删除"
+		"perform": label="演 出"
+		_: return
+	var hot:=rect.has_point(get_local_mouse_position())
+	var r:=rect.grow(-4)
+	if theatre.pointer.command==key: r.position.y+=4
+	elif hot: r.position.y-=2
+	var main:=key=="shelf_edit"
+	var small:=key.begins_with("shelf_") and not main
+	if not small:
+		_shape(Rect2(rect.position+Vector2(3,4),rect.size),INK)
+		_shape(r.grow(3),GOLD if main or hot else INK)
+	if not small or hot: _shape(r,RED if main else (GOLD if hot else (BLUE if key=="perform" else PAPER)))
+	var ink:=PAPER if main or (key=="perform" and not hot) else (RED if key=="shelf_delete" else INK)
+	_text(label,r.get_center(),22 if small else (39 if main else 29),ink)
+
 func _cast(d) -> void:
 	_text("选角",Vector2(344,255),26,BLUE)
 	for role in 2:
@@ -156,5 +190,51 @@ func _cast(d) -> void:
 		_text(name_tag,at+Vector2(20,0),23 if owner>=0 else 27,PAPER if owner>=0 else INK)
 
 func on_shelf(p:Vector2) -> bool:
+	if theatre.workshop_bill.from_shelf(): return false
 	if not theatre.menu or theatre.room.guest or theatre.detail.visible or theatre.room.panel_open or theatre._pending!="": return false
 	return (theatre.show_run.state=="bill" or (theatre.room.dancing() and theatre.room.dance.phase=="bill")) and theatre.show_run.catalog.STRIP.has_point(p)
+
+func _workshop_page(local) -> void:
+	var part:Dictionary=local.pages[local.page]
+	var switchable:bool=local.choices.size()>1
+	var actor:String=local.choices.get(local.role(),"需联机")
+	var cast_rect:Rect2=local.CAST
+	var hot:bool=switchable and cast_rect.has_point(get_local_mouse_position())
+	if switchable: _shape(cast_rect.grow(-4),GOLD if hot else BLUE)
+	_text("你饰 · "+actor.left(7)+("  ›" if switchable else ""),cast_rect.get_center(),26 if actor.length()<5 else 21,BLUE if hot or not switchable else PAPER)
+	if local.pages.size()>1:
+		var tab:Rect2=local.TURN
+		var over:=tab.has_point(get_local_mouse_position())
+		_shape(tab.grow(-4),GOLD if over else BLUE)
+		_text("翻页 %d/%d ›" % [local.page+1,local.pages.size()],tab.get_center(),21,INK if over else PAPER)
+	elif local.from_shelf(): _text(local.item.type,Vector2(747,257),22,Color("994327"))
+	else: _text("工 坊 剧 本",Vector2(747,257),22,Color("994327"))
+	if part.get("custom",false):
+		preload("res://workshop/ui/program_leaf.gd").print_body(self,part,font,heavy,reading.count)
+		var footer:String=local.title+"   /   "+part.name
+		if part.seconds>0: footer+="   ·   %.1f 秒"%part.seconds
+		if local.problem!="": footer=local.problem
+		draw_string(heavy,Vector2(312,554),footer,HORIZONTAL_ALIGNMENT_LEFT,526,19,BLUE if local.problem=="" else RED)
+		draw_line(Vector2(274,571),Vector2(838,571),INK,3,true)
+		return
+	for i in 2:
+		var y:=324+47*i
+		var ink:=BLUE if i==0 else RED
+		_shape(Rect2(308,y-18,77,36),ink)
+		_text("剧目" if i==0 else "场次",Vector2(346,y),21,PAPER)
+		var words:String=local.title if i==0 else part.name
+		var timed:bool=i==1 and part.get("seconds",0)>0
+		var width:=310 if timed else 436
+		var px:=clampi(floori(float(width)/maxi(words.length(),1)),19,29)
+		if words.length()*px>width: words=words.left(floori(float(width)/px)-1)+"…"
+		draw_string(heavy,Vector2(398,y+px*0.35),words,HORIZONTAL_ALIGNMENT_LEFT,width,px,ink)
+		if timed: _text("%.1f 秒" % part.seconds,Vector2(770,y),21,RED)
+	var left:=reading.count
+	for i in notes.size():
+		draw_string(font,Vector2(312,423+i*36),notes[i].left(maxi(0,left)),HORIZONTAL_ALIGNMENT_LEFT,526,23,INK)
+		left-=notes[i].length()
+	var tip:String="登场  ·  "+"、".join(local.names)
+	if switchable: tip="点角色名换角   ·   "+("单人参赛，空位不补人" if local.race else "其余角色由 NPC 替演")
+	if local.problem!="": tip=local.problem
+	draw_string(heavy,Vector2(312,548),tip,HORIZONTAL_ALIGNMENT_LEFT,526,20,BLUE if local.problem=="" else RED)
+	draw_line(Vector2(274,571),Vector2(838,571),INK,3,true)

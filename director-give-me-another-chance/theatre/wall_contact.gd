@@ -1,14 +1,16 @@
 extends RefCounted
 ## 门按中轴线挡住关节中心；横梁有两个侧面，只有正下方才限制上抬。
 var x:=INF
+var from_right:=false
 var right:=INF
 var bottom:=INF
 var touching:={}
 const RADII:=[24.0,24.0,27.0,27.0,23.0,23.0,18.0,18.0,52.0,42.0,36.0]
 const EPS:=0.05
 
-func set_gate(center:float) -> void:
-	if x==center and is_inf(bottom): return
+func set_gate(center:float,inside:=false) -> void:
+	if x==center and is_inf(bottom) and from_right==inside: return
+	from_right=inside
 	x=center
 	right=INF
 	bottom=INF
@@ -16,6 +18,7 @@ func set_gate(center:float) -> void:
 
 func set_beam(left:float,end:float,y:float) -> void:
 	if x==left and right==end and bottom==y: return
+	from_right=false
 	x=left
 	right=end
 	bottom=y
@@ -28,7 +31,7 @@ func below(previous:Vector2,r:float) -> bool:
 	return span(previous.x,r) and previous.y>=bottom+r-0.5
 
 func penetration(p:Vector2,part:int) -> float:
-	if is_inf(bottom): return maxf(0,p.x-x)
+	if is_inf(bottom): return maxf(0,x-p.x if from_right else p.x-x)
 	var r:float=RADII[part]
 	if not span(p.x,r) or p.y>=bottom+r-EPS: return 0
 	return maxf(0,p.x-x+r)
@@ -46,7 +49,7 @@ func sample(points) -> void:
 		else: touching.erase(i)
 
 func slide(goal:Vector2,previous:Vector2,r:float) -> Vector2:
-	if is_inf(bottom): return Vector2(minf(goal.x,x),goal.y)
+	if is_inf(bottom): return Vector2(maxf(goal.x,x) if from_right else minf(goal.x,x),goal.y)
 	if goal.y>=bottom+r: return goal
 	if previous.x<=x-r+EPS: goal.x=minf(goal.x,x-r)
 	elif previous.x>=right+r-EPS: goal.x=maxf(goal.x,right+r)

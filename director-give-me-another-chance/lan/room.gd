@@ -22,7 +22,10 @@ func depart(quitting := false, notified := false) -> void:
 	exit_cue.begin(self,together,quitting)
 
 const PORT := 28461
-const EDITION := "director-6"
+const EDITION := "director-7"
+const Exchange=preload("res://workshop/runtime/book_exchange.gd")
+var exchange: Exchange
+var workshop: CanvasLayer
 var stage
 const Rehearsal = preload("res://lan/rehearsal.gd")
 const Ensemble = preload("res://lan/ensemble.gd")
@@ -143,6 +146,13 @@ func _disconnected(connection: ENetMultiplayerPeer) -> void:
 		status="舞台已开放 · 等待同伴"
 
 func _drop_actor() -> void:
+	if exchange:
+		exchange._close("对方已离开房间")
+		exchange=null
+	if workshop:
+		workshop.dismiss()
+		workshop.queue_free()
+		workshop=null
 	if dance: dance.clear_play()
 	if dancing() and not stage.farewell:
 		stage.opener.home_x=stage.opener.HOME
@@ -243,6 +253,9 @@ func command(key: String) -> bool:
 
 func _send(message: Array, reliable := true) -> void:
 	if not peer or not member or peer.get_connection_status()!=MultiplayerPeer.CONNECTION_CONNECTED: return
+	# A disconnect can invalidate the ENet channels before _lost is polled.
+	var connection := peer.get_peer(member)
+	if not connection or connection.get_state()!=ENetPacketPeer.STATE_CONNECTED: return
 	peer.set_target_peer(member)
 	peer.transfer_mode=MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED
 	peer.put_packet(var_to_bytes(message))
@@ -307,13 +320,22 @@ func _snapshot() -> void:
 func _receive(packet: Variant) -> void:
 	if not packet is Array or packet.is_empty(): return
 	if exit_cue: return
+	if packet[0]=="stage_line":
+		if not admitted or not remote or packet.size()!=4 or packet[1]!=epoch or not packet[2] is String or not packet[3] is bool: return
+		if packet[2].length()>80 or (packet[3] and not stage.speech_cards.valid(packet[2])): return
+		stage.speech_cards.put(remote.rig,packet[2],stage.time)
+		return
 	if packet[0]=="warmup":
 		if admitted and stage.menu and packet.size()==3 and packet[1]==epoch and packet[2] is String:
 			stage.sound.cue("actor")
-			stage.say(_short_name(remote.label)+"：「"+packet[2].left(16)+"」",2.7)
+			stage.speech_cards.put(remote.rig,packet[2].left(16),stage.time)
 		return
 	if dancing() and packet[0] not in ["exit_cue","frame","dance"]: return
 	match packet[0]:
+		"workshop_live":
+			if admitted and workshop and workshop.live: workshop.live.receive(packet)
+		"workshop":
+			if admitted and exchange and stage.menu: exchange.receive(packet)
 		"dance":
 			if admitted: dance.receive(packet)
 		"exit_cue":
@@ -372,6 +394,11 @@ func _receive(packet: Variant) -> void:
 			if guest: _house(packet)
 
 func _admit() -> void:
+	exchange=Exchange.new(not guest)
+	exchange.outgoing.connect(_send)
+	workshop=load("res://workshop/ui/network_lobby.gd").new()
+	add_child(workshop)
+	workshop.bind_room(self)
 	waiting=0
 	admitted=true
 	panel_open=false
@@ -445,6 +472,8 @@ func _process(dt: float) -> void:
 			if not guest and member: peer.disconnect_peer(member)
 			_disconnected(peer)
 	if not admitted or exit_cue: return
+	if exchange: exchange.advance(dt)
+	if workshop and workshop.active: return
 	if entrance>0: _arrive(dt)
 	remote.advance(stage,dt)
 	if dancing(): dance.advance(dt)

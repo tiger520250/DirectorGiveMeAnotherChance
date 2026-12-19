@@ -8,7 +8,7 @@ const Pointer = preload("res://theatre/pointer.gd")
 const Run = preload("res://plays/performance.gd")
 var show_run: Run
 var curtain_call: RefCounted
-const MENU := {"start": Rect2(304,507,228,94), "bill": Rect2(544,507,228,94), "skin": Rect2(316,621,208,74), "lan": Rect2(542,621,208,74), "audio": Rect2(1282,46,124,68), "exit": Rect2(1420,46,122,68)}
+const MENU := {"start": Rect2(304,507,228,94), "bill": Rect2(544,507,228,94), "skin": Rect2(316,621,208,74), "lan": Rect2(542,621,208,74), "audio": Rect2(1282,46,124,68), "exit": Rect2(1420,46,122,68), "workshop":Rect2(1046,46,211,68)}
 const STAGE := {"menu": Rect2(48,45,156,68), "lan": Rect2(1062,45,144,68), "skin": Rect2(1220,45,144,68)}
 const Room = preload("res://lan/room.gd")
 const PRAISE := ["手举得好。别忘了，你还有两条腿。", "走起来了！这就是表演。", "好一个单膝跪地！谁答应你了？", "漂亮！连月亮都想鼓掌。"]
@@ -25,6 +25,13 @@ var stage_rate := 1.0:
 		stage_rate = value
 		body.stage_rate = value
 var farewell: Node2D
+var workshop_foyer: Node
+const FOYER_PATH:="res://workshop/ui/foyer.gd"
+var _foyer_script:Script
+var _shelf_ready:=false
+var workshop_bill=preload("res://plays/workshop_bill.gd").new()
+var workshop_shelf := preload("res://workshop/core/library.gd").new()
+var workshop_run: Node
 var menu := true
 var opener := preload("res://theatre/menu_actor.gd").new()
 @onready var flies = $Flies
@@ -37,6 +44,18 @@ var subtitle := ""
 var reveal := preload("res://theatre/line_reveal.gd").new()
 var audience_speaking := false
 var actor_speaking := false
+var speech_cards:=preload("res://theatre/speech_cards.gd").new()
+signal stage_line(text:String, quick:bool)
+
+func can_chat() -> bool:
+	return workshop_run.remote_role!="" and not workshop_run.runner.finished if workshop_run else room!=null and room.admitted
+
+func finish_line(text:String, quick:=false) -> void:
+	if quick and (not can_chat() or not speech_cards.valid(text)): return
+	speech_cards.put(pointer.body,text,time)
+	if not can_chat(): return
+	if workshop_run: stage_line.emit(text,quick)
+	else: room._send(["stage_line",room.epoch,text,quick])
 var offstage := false
 var speech_left := 0.0
 var time := 0.0
@@ -92,10 +111,7 @@ func _ready() -> void:
 
 
 func _fit() -> void:
-	var available := get_viewport_rect().size
-	var viewport_scale := available / Vector2(1600,900)
-	scale = Vector2.ONE * minf(viewport_scale.x, viewport_scale.y)
-	position = (available - Vector2(1600,900)*scale) * 0.5
+	transform = preload("res://theatre/house.gd").projection(get_viewport_rect().size)
 	$House/OuterDrape.fit(position / scale)
 
 
@@ -126,7 +142,7 @@ func _show_menu() -> void:
 	$Sun.position = Vector2(1100,349)
 	$Pool.position.x = 1100
 	$Sky.visible = false
-	$MenuSky.texture = preload("res://theatre/art/proscenium/night.png")
+	$MenuSky.texture = marquee.House.NIGHT
 	$Sun.hide()
 	$Sun.rotation = 0
 	$Boards.hide()
@@ -189,6 +205,7 @@ func _scroll_to(x: float) -> void:
 	props.position.x = -scroll
 	partner.position.x = -scroll
 	$Wings.position.x = Props.SPAN - scroll
+	if workshop_run and is_instance_valid(workshop_run.scenery): workshop_run.scenery.position.x=-scroll
 	$Risers.position.x = 100 - scroll
 
 
@@ -235,6 +252,7 @@ func _shortcut(desk := false, board := -1) -> void:
 
 
 func _camera_goal(x: float) -> float:
+	if workshop_run and (workshop_run.long_stage or workshop_run.race_view.watching): return workshop_run.camera_goal(x)
 	if body.extension_left<0 and x<640:
 		return maxf(body.extension_left,(x-752.0)*(1.0-smoothstep(200,640,x)))
 	return clampf((x-900)*Props.SPAN/1052.0,0,Props.SPAN)
@@ -260,11 +278,14 @@ func menu_active() -> bool:
 	return menu and show_run.state in ["", "bill"] and _pending.is_empty()
 
 func can_pose() -> bool:
+	if workshop_run and (workshop_run.race_start.waiting or workshop_run.race_view.watching): return false
+	if workshop_run and workshop_run.ensemble.manual=="" and workshop_run.ensemble.performances.has(workshop_run.role): return false
 	if room and room.locked(): return false
 	if room and room.dancing(): return room.dance.can_pose() and _pending==""
 	return menu_active() or can_perform() or (curtain_call!=null and curtain_call.released and _pending.is_empty())
 
 func can_perform() -> bool:
+	if workshop_run and workshop_run.formal and workshop_run.runner and workshop_run.runner.finished: return false
 	return not menu and not intermission and not room.departing() and show_run.state!="review" and _pending.is_empty() and _travel == 0
 
 
@@ -275,13 +296,17 @@ func add_performer_buttons(out:Dictionary) -> void:
 func buttons() -> Dictionary:
 	if room and room.exit_cue and room.exit_cue.can_leave(self): return {"depart":Room.ExitCue.BUTTON}
 	if detail.visible: return {}
+	if workshop_run and workshop_run.formal and workshop_run.runner.finished:
+		return {"menu": Rect2(48,45,205,68), "restart": Rect2(1294,45,244,68)}
 	if intermission:
 		return {"resume_show":Rect2(609,346,382,82),"mode":Rect2(586,463,205,70),"audio":Rect2(809,463,205,70),"restart":Rect2(586,560,205,70),"menu":Rect2(809,560,205,70)}
 	if room and (room.panel_open or room.departing()): return {}
 	if room and room.dancing() and room.dance.phase!="opening": return room.dance.buttons()
 	if show_run.state in ["bill","review"]:
-		var program:Dictionary=show_run.buttons()
-		if show_run.state=="bill": add_performer_buttons(program)
+		var program:Dictionary={} if workshop_bill.from_shelf() else show_run.buttons()
+		if show_run.state=="bill":
+			if workshop_bill.active(): workshop_bill.buttons(program)
+			add_performer_buttons(program)
 		return program
 	if show_run.live() and show_run.state!="scene":
 		var actions := show_run.buttons()
@@ -289,6 +314,7 @@ func buttons() -> Dictionary:
 		return actions
 	if menu:
 		var tickets := MENU.duplicate()
+		if room and room.peer and (room.guest or not room.admitted): tickets.erase("workshop")
 		add_performer_buttons(tickets)
 		if sound.clips.is_empty(): tickets.erase("audio")
 		if room and room.guest:
@@ -296,6 +322,11 @@ func buttons() -> Dictionary:
 			tickets.erase("bill")
 			tickets["depart"] = Rect2(319,514,432,82)
 		return tickets
+	if workshop_run and workshop_run.ensemble.manual!="":
+		var actor_tools:={"talk":Rect2(34,535,156,129)}
+		if pointer.body.rig.skin.face: actor_tools["face"]=Rect2(34,376,156,145)
+		workshop_run.directed_props.buttons(actor_tools)
+		return actor_tools
 	var targets := STAGE.duplicate()
 	if room and room.guest:
 		targets.erase("menu")
@@ -339,6 +370,21 @@ func buttons() -> Dictionary:
 	if partner.activities.button_text() in ["接回信","取消接回"]: targets["exchange"] = Rect2(233,210,180,66)
 	if room.coop and room.coop.may_read(): targets["read_together"]=Rect2(34,219,162,66)
 	Nearby.layout(self,targets)
+	if workshop_run and workshop_run.reading.offered():
+		targets["read_together"]=Rect2(34,219,162,66) if not targets.has("inspect_Letter") else Rect2(207,219,162,66)
+	if workshop_run:
+		if workshop_run.formal:
+			targets.erase("mode")
+			targets.pause_show = Rect2(48,45,156,68)
+		if workshop_run.race_view.watching: return {}
+		if workshop_run.race_start.waiting:
+			targets.clear()
+			add_performer_buttons(targets)
+			if workshop_run.formal: targets.pause_show = Rect2(48,45,156,68)
+			return targets
+		workshop_run.entry.buttons(targets)
+		workshop_run.satchel.buttons(targets)
+		for key in ["menu","room","desk","training","lan","skin","exchange"]: targets.erase(key)
 	return targets
 
 
@@ -368,7 +414,7 @@ func command_at(p: Vector2) -> String:
 		var prop_key: String = flies.hit(p)
 		if not prop_key.is_empty() and not pointer.over_actor(p-body.position): return prop_key
 	if show_run.state!="": return ""
-	if not menu and not training and ticket_x < 1270:
+	if not workshop_run and not menu and not training and ticket_x < 1270:
 		var local: Vector2 = hud.ticket_transform().affine_inverse() * p
 		if Rect2(0,99,305,192).has_point(local):
 			return "task" + str(int((local.y-99)/48))
@@ -386,19 +432,84 @@ func _read_again() -> void:
 
 func _intermit(value: bool) -> void:
 	intermission = value
+	if workshop_run and workshop_run.formal:
+		workshop_run.runner.paused = value
+		workshop_run.process_mode = PROCESS_MODE_DISABLED if value else PROCESS_MODE_INHERIT
 	pointer.reset_selection()
 	body.set_physics_process(can_perform())
 	sound.stream_paused = value
 	for channel in sound.get_children(): channel.stream_paused = value
 
 
+func _prepare_shelf() -> void:
+	await workshop_shelf.prepare(self)
+	_shelf_ready=true
+
+func _open_shelf() -> void:
+	workshop_foyer=_foyer_script.new()
+	get_tree().root.add_child(workshop_foyer)
+	workshop_foyer.open(self,workshop_shelf)
+
+func open_workshop() -> void:
+	if is_instance_valid(workshop_foyer) or not menu_active(): return
+	if room.peer:
+		if room.admitted and not room.guest and room.workshop: room.workshop.browse()
+		return
+	pointer.cancel()
+	_pending="workshop"
+	wipe=0
+	_break=false
+	_shelf_ready=false
+	if not _foyer_script: ResourceLoader.load_threaded_request(FOYER_PATH)
+	_prepare_shelf.call_deferred()
+
 func activate(key: String) -> void:
+	if workshop_run and workshop_run.formal:
+		if not can_process(): return
+		if key in ["menu", "restart"] and (intermission or workshop_run.runner.finished):
+			workshop_run.formal_command.emit(key)
+			return
+		if key in ["pause_show", "resume_show"] and not workshop_run.runner.finished:
+			_intermit(key == "pause_show")
+			return
+		if workshop_run.runner.finished or (intermission and key not in ["mode", "audio"]): return
+	if workshop_run and workshop_run.race_view.watching: return
+	if workshop_run and workshop_run.race_start.waiting and key not in ["face","talk"]: return
+	if workshop_run and key=="workshop_bag":
+		workshop_run.satchel.interact()
+		return
+	if workshop_run and key=="workshop_door":
+		workshop_run.entry.interact()
+		return
+	if workshop_bill.from_shelf() and is_instance_valid(workshop_foyer):
+		if workshop_foyer.program_command(key): return
+	if key=="workshop":
+		open_workshop()
+		return
+	if key.begins_with("workshop:") and not room.peer:
+		if room.dancing() and room.dance.solo and room.dance.phase=="bill": room.command("story_0")
+		if show_run.state=="bill" and menu_active():
+			var error:String=workshop_bill.select(self,key.trim_prefix("workshop:"))
+			if error!="": say(error,4)
+			else: say("",0)
+		return
 	if key in ["shelf_left","shelf_right"]:
 		show_run.catalog.shift(-1 if key=="shelf_left" else 1)
 		return
+	if workshop_bill.active() and menu_active():
+		if key=="perform":
+			var problem:String=workshop_bill.launch(self)
+			if problem!="": say(problem,4)
+			return
+		if key in ["turn_page","workshop_cast"]:
+			workshop_bill.advance(key)
+			return
+		if key.begins_with("story_") or key.begins_with("script_") or key=="leave_bill":
+			workshop_bill.clear(self)
 	if room and room.command(key): return
 	if not _pending.is_empty(): return
 	if key.begins_with("near:"): key = key.trim_prefix("near:")
+	if workshop_run and workshop_run.ensemble.manual!="" and workshop_run.directed_props.command(key): return
 	pointer.context_open = false
 	if key=="read_line":
 		reveal.finish()
@@ -455,7 +566,8 @@ func activate(key: String) -> void:
 		"assist":
 			if room.coop and props.candidate: room.coop.request(props.candidate,props.hand)
 		"read_together":
-			if room.coop and room.coop.may_read(): detail.open(props.get_node("Letter"))
+			if workshop_run and workshop_run.reading.offered(): detail.open(workshop_run.reading.offered())
+			elif room.coop and room.coop.may_read(): detail.open(props.get_node("Letter"))
 		"take": props.take()
 		"skin":
 			skin_index = 1 - skin_index
@@ -496,6 +608,9 @@ func say(line: String, seconds: float, actor := false, deliver := true) -> void:
 		elif deliver and room and room.admitted and room.guest:
 			room._send(["voice",room.epoch,line])
 		elif not deliver: sound.cue("actor")
+		elif workshop_run:
+			sound.cue("actor")
+			workshop_run.spoken(line)
 		elif show_run.live(): show_run.voice(line)
 		elif line=="信给你": partner.activities.exchange()
 		else:
@@ -540,6 +655,7 @@ func _exit_show(shared := false) -> void:
 
 func _observe_actions(dt: float) -> void:
 	if room.dancing() and room.dance.race: room.dance.race.constrain()
+	elif workshop_run: return
 	elif show_run.state in ["door","invited"]:
 		body.wall.set_gate($Door.KNOCKER.x+$Door.CENTER_OFFSET)
 		var push:=0.0
@@ -559,6 +675,7 @@ func _physics_process(dt: float) -> void:
 		else: body.set_physics_process(false)
 		return
 	if not can_perform() or room.dancing(): return
+	if workshop_run: return
 	_area()
 	if show_run.live(): show_run.tick(dt * stage_rate)
 	else:
@@ -576,13 +693,29 @@ func _process(dt: float) -> void:
 		if _pending not in ["start","bill"] or marquee.tear>=1 or _break:
 			if wipe==0: sound.cue("curtain")
 			wipe = minf(1, wipe + dt / 0.74)
-		if wipe >= 0.5 and not _break:
+		if _pending=="workshop" and wipe>=0.5:
+			wipe=0.5
+			if not _foyer_script:
+				var status:=ResourceLoader.load_threaded_get_status(FOYER_PATH)
+				if status==ResourceLoader.THREAD_LOAD_LOADED: _foyer_script=ResourceLoader.load_threaded_get(FOYER_PATH)
+				elif status!=ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+					_pending=""
+					wipe=0
+					say("剧本工坊加载失败",3)
+			if _shelf_ready and _foyer_script:
+				_pending=""
+				wipe=0
+				_open_shelf()
+				return
+		elif wipe >= 0.5 and not _break:
 			_break = true
 			if room.dancing(): room.dance.change_scene(_pending)
 			elif _pending=="perform":
 				_rehearse()
 				show_run.begin()
 			elif _pending=="bill":
+				if not room.peer: workshop_shelf.refresh()
+				show_run.catalog.set_library([] if room.peer else workshop_shelf.entries.values())
 				show_run.state = "bill"
 				opener.start(body)
 				marquee.torn = ""
@@ -621,7 +754,10 @@ func _process(dt: float) -> void:
 				_scroll_to(lerpf(scroll, goal, 1-exp(-10*dt)))
 			flies.advance()
 			$Sun.rotation = time*0.087
-			var x := body.rig.position.x + body.position.x
+			var focus_body=body
+			var observing:bool=workshop_run!=null and workshop_run.race_view.watching
+			if observing: focus_body=workshop_run.ensemble.actors.get(workshop_run.remote_role,body)
+			var x:float=focus_body.rig.position.x-scroll
 			$Sun.position.x = lerpf($Sun.position.x, x, 1.0-exp(-8*dt))
 			$Pool.position.x = x
 			var reach := x + 120
@@ -633,10 +769,14 @@ func _process(dt: float) -> void:
 				var partner_x: float = partner.body.rig.position.x + partner.position.x
 				ticket_rest += 60.0*smoothstep(962,1032,partner_x)
 			for item in props.items:
-				var screen_x: float = item.position.x - scroll
+				var where:Vector2=item.position
+				if observing:
+					var id=workshop_run.items.find_key(item)
+					if workshop_run.copies.samples.has(id): where=workshop_run.copies.samples[id].point
+				var screen_x:float=where.x-scroll
 				var bottom := 335 if props.room else 579
-				if screen_x > 1100 and screen_x < 1510 and item.position.y - item.extent().y < bottom: reach = 1600
-			for p in body.controls: reach = maxf(reach, p.x + body.position.x + 82)
+				if screen_x > 1100 and screen_x < 1510 and where.y - item.extent().y < bottom: reach = 1600
+			for p in focus_body.controls: reach = maxf(reach, p.x-scroll+82)
 			if pointer.selected >= 0: reach = maxf(reach, pointer.point.x - scroll + 90)
 			ticket_x = move_toward(ticket_x, 1650 if reach >= 1140 else ticket_rest, 3200*dt)
 			for i in 4:
@@ -644,6 +784,9 @@ func _process(dt: float) -> void:
 	if menu or $StagePaper.visible:
 		$StagePaper.visible = menu
 		$StagePaper.queue_redraw()
+	_refresh_curtain()
+
+func _refresh_curtain() -> void:
 	$House.refresh()
 	hud.self_modulate.a = 1.0 - smoothstep(0.02,0.35,$House.cover)
 	hud.queue_redraw()
@@ -659,6 +802,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if room.dancing() and event.is_action_pressed("ui_cancel"):
 		activate("dance_home")
 		return
+	if event.is_action_pressed("ui_cancel") and workshop_run and workshop_run.formal:
+		_formal_back()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel") and show_run.state=="review":
 		activate("leave_bill")
 		get_viewport().set_input_as_handled()
@@ -673,7 +820,57 @@ func _unhandled_input(event: InputEvent) -> void:
 		_intermit(not intermission)
 		get_viewport().set_input_as_handled()
 
+func _formal_back() -> void:
+	if not can_process(): return
+	pointer.cancel()
+	if workshop_run.runner.finished: activate("menu")
+	else: _intermit(not intermission)
+
+# 编辑器的嵌入视图可能只被隐藏，后台游戏仍会继续播放循环配乐。
+var _muted_on_blur := false
+
+func _background_audio(background: bool) -> void:
+	var bus := AudioServer.get_bus_index("Master")
+	if background:
+		if AudioServer.is_bus_mute(bus): return
+		_muted_on_blur = true
+	elif _muted_on_blur:
+		_muted_on_blur = false
+	else: return
+	AudioServer.set_bus_mute(bus, background)
+
+func _quit_window() -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index("Master"), true)
+	get_tree().quit()
+
+func _request_window_close() -> void:
+	# 等嵌套试演先交还编辑器，再显示原有的未保存确认框。
+	if is_instance_valid(workshop_foyer) and is_instance_valid(workshop_foyer.editor):
+		var desk = workshop_foyer.editor
+		if desk.doc.dirty or is_instance_valid(desk.studio._layer):
+			if desk.confirm.visible: desk.confirm.hide()
+			desk._ask("退出游戏将放弃尚未保存的修改。", _quit_window, true)
+			return
+	_quit_window()
+
 func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN] and is_inside_tree():
+		if OS.has_feature("editor") and get_tree().current_scene == self:
+			_background_audio(what == NOTIFICATION_APPLICATION_FOCUS_OUT)
+		return
+	# 系统关窗由主场景统一处理。游戏内退场、安卓返回和独立试演各走原流程。
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_inside_tree() and get_tree().current_scene == self:
+		_request_window_close.call_deferred()
+		return
+	if what in [NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_WM_GO_BACK_REQUEST] and is_instance_valid(workshop_bill.public_show): return
+	if is_instance_valid(workshop_foyer) and what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		workshop_foyer.back(what==NOTIFICATION_WM_GO_BACK_REQUEST)
+		return
+	if workshop_run and what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_GO_BACK_REQUEST]:
+		if detail.visible and what==NOTIFICATION_WM_GO_BACK_REQUEST: detail.close()
+		elif workshop_run.formal and what == NOTIFICATION_WM_GO_BACK_REQUEST: _formal_back()
+		else: workshop_run.leave_requested.emit()
+		return
 	if room and room.exit_cue and what in [NOTIFICATION_WM_CLOSE_REQUEST,NOTIFICATION_WM_GO_BACK_REQUEST]:
 		room.exit_cue.request(room,what==NOTIFICATION_WM_CLOSE_REQUEST)
 		return

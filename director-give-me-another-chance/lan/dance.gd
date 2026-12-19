@@ -42,7 +42,7 @@ var missed := []
 var hold: float:
 	get: return program.get("hold",0.0)
 var book: Array:
-	get: return Race.Course.CHECKS if competitive else program.beats
+	get: return (race.course.gates if race else Race.Course.CHECKS) if competitive else program.beats
 var cue: Array:
 	get: return [] if competitive else book[beat]
 

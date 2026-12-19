@@ -1,0 +1,199 @@
+{
+  "version": 2,
+  "id": "duet",
+  "title": "镜中致意",
+  "revision": 2,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "left",
+      "name": "领舞",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "right",
+      "name": "镜中人",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "assets": [
+    {
+      "id": "wave",
+      "name": "举起一只手",
+      "kind": "action",
+      "data": {
+        "builtin": "raise"
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "相见",
+      "synopsis": "你和镜中的伙伴隔空致意。两人一起举起一只手，保持半秒。",
+      "entry": "serve",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 545,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 1100,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "serve",
+          "name": "镜中致意",
+          "scene": "foyer",
+          "prompt": "两人同时举手",
+          "role_prompts": {
+            "left": "举手，等同伴跟上",
+            "right": "跟着领舞举手"
+          },
+          "seconds": 15,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "accept",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "ref": "wave",
+                    "role": "left",
+                    "seconds": 0.5
+                  },
+                  {
+                    "kind": "action",
+                    "ref": "wave",
+                    "role": "right",
+                    "seconds": 0.5
+                  }
+                ]
+              },
+              "to": "thanks",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "thanks",
+          "name": "默契",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "就连镜子也在向你致意。"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "leave",
+          "name": "错过了",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "镜中人慢了半拍。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

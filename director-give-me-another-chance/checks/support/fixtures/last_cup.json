@@ -1,0 +1,262 @@
+{
+  "version": 2,
+  "id": "last_cup",
+  "title": "最后一杯水",
+  "revision": 1,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "serve",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "送水人",
+      "control": "player",
+      "substitute": false
+    }
+  ],
+  "acts": [
+    {
+      "id": "serve",
+      "name": "第一幕 · 取水",
+      "entry": "pick",
+      "scenes": [
+        {
+          "id": "desk",
+          "name": "第一场"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "water",
+            "name": "水杯",
+            "kind": "Cup",
+            "x": 883,
+            "y": 466.5,
+            "owner": "",
+            "hand": 0
+          },
+          {
+            "id": "table",
+            "name": "书桌",
+            "kind": "Desk",
+            "x": 950,
+            "y": 595,
+            "owner": "",
+            "hand": 0
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "events": [
+        {
+          "id": "pick",
+          "name": "拿起水杯",
+          "scene": "desk",
+          "pos": [
+            48,
+            64
+          ],
+          "prompt": "伸手拿起桌上的水杯",
+          "seconds": 0,
+          "effects": [],
+          "routes": [
+            {
+              "id": "grab",
+              "when": {
+                "kind": "take_prop",
+                "role": "lead",
+                "ref": "water"
+              },
+              "to": "toast",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ],
+      "rules": []
+    },
+    {
+      "id": "cheers",
+      "name": "第二幕 · 敬观众",
+      "entry": "toast",
+      "scenes": [
+        {
+          "id": "front",
+          "name": "第一场"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "water",
+            "name": "水杯",
+            "kind": "Cup",
+            "x": 883,
+            "y": 466.5,
+            "owner": "lead",
+            "hand": 1
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [
+        {
+          "field": "props",
+          "role": "lead"
+        }
+      ],
+      "events": [
+        {
+          "id": "toast",
+          "name": "举杯致意",
+          "scene": "front",
+          "pos": [
+            48,
+            64
+          ],
+          "prompt": "拿着杯子，举起一只手",
+          "seconds": 10,
+          "effects": [],
+          "routes": [
+            {
+              "id": "salute",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "hold_prop",
+                    "ref": "water",
+                    "role": "lead"
+                  },
+                  {
+                    "kind": "action",
+                    "ref": "hand",
+                    "role": "lead"
+                  }
+                ]
+              },
+              "to": "happy",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0
+            },
+            {
+              "id": "late",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "sad",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "happy",
+          "name": "掌声",
+          "scene": "front",
+          "pos": [
+            450,
+            40
+          ],
+          "prompt": "为大家干杯！",
+          "seconds": 1.5,
+          "effects": [
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "bow",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "sad",
+          "name": "错过节拍",
+          "scene": "front",
+          "pos": [
+            450,
+            310
+          ],
+          "prompt": "错过了致意的时机",
+          "seconds": 1.5,
+          "effects": [
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "cut",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ],
+      "rules": []
+    }
+  ],
+  "assets": [
+    {
+      "id": "hand",
+      "kind": "action",
+      "name": "举起一只手",
+      "data": {
+        "builtin": "raise"
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": []
+}

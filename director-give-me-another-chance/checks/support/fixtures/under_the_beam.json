@@ -1,0 +1,175 @@
+{
+  "version": 2,
+  "id": "under_the_beam",
+  "title": "谢幕前的低梁",
+  "revision": 1,
+  "mode": "race",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "tunnel",
+  "show_seconds": 150,
+  "roles": [
+    {
+      "id": "runner",
+      "name": "迟到的演员",
+      "control": "player",
+      "substitute": false
+    }
+  ],
+  "assets": [
+    {
+      "id": "salute",
+      "name": "举手",
+      "kind": "action",
+      "data": {
+        "builtin": "raise"
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "tunnel",
+      "name": "追上谢幕",
+      "entry": "duck",
+      "synopsis": "帷幕快合上了。贴地爬过横梁，到右边举起一只手，向观众道别。",
+      "scenes": [
+        {
+          "id": "wings",
+          "name": "侧台"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "runner",
+            "x": 530,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "areas": [
+          {
+            "id": "clear",
+            "name": "梁右侧",
+            "part": "hips",
+            "x": 1292,
+            "y": 344,
+            "w": 424,
+            "h": 688
+          }
+        ],
+        "beams": [
+          {
+            "id": "striped",
+            "name": "侧台低梁",
+            "x": 850,
+            "width": 232,
+            "bottom": 430
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "duck",
+          "name": "穿过低梁",
+          "scene": "wings",
+          "prompt": "贴地爬到低梁右侧",
+          "seconds": 0,
+          "pos": [
+            48,
+            65
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "across",
+              "when": {
+                "kind": "area",
+                "role": "runner",
+                "ref": "clear"
+              },
+              "to": "wave",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "wave",
+          "name": "向观众致意",
+          "scene": "wings",
+          "prompt": "举起一只手",
+          "seconds": 0,
+          "pos": [
+            390,
+            65
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "raised",
+              "when": {
+                "kind": "action",
+                "role": "runner",
+                "ref": "salute",
+                "seconds": 0.4
+              },
+              "to": "applause",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "applause",
+          "name": "赶上了",
+          "scene": "wings",
+          "prompt": "",
+          "seconds": 1.5,
+          "pos": [
+            715,
+            65
+          ],
+          "effects": [
+            {
+              "kind": "applause"
+            },
+            {
+              "kind": "say",
+              "value": "还好，没错过最后一声掌声。"
+            }
+          ],
+          "routes": [
+            {
+              "id": "curtain",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

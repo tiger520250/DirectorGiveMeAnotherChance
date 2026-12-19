@@ -6,7 +6,6 @@ const TYPES := {"action":"动作", "face":"表情", "voice":"台词", "fall":"�
 const MOVES := {"raise":"举手示意", "stride":"交替迈两步", "kneel":"单膝跪地", "bow":"鞠躬谢幕"}
 const MOODS := ["微笑","惊讶","难过","大笑","俏皮眨眼","生气","得意","坏笑","委屈","打哈欠","惊恐","闭目养神","眨眼"]
 const LIMIT := 524288
-const SAMPLE := "res://plays/workshop/last_train.json"
 const PREVIEW := "user://director_preview_v1.json"
 var book: Dictionary
 var current := ""
@@ -48,7 +47,7 @@ static func _text(value: Variant, cap: int) -> bool:
 
 static func _valid_condition(c: Variant, n: int, gate: bool) -> bool:
 	if not c is Dictionary or not _text(c.get("kind"),16) or not _text(c.get("value"),60): return false
-	if not (c.get("role") is int or c.get("role") is float) or c.role not in [0,1] or c.role>=n: return false
+	if not (c.get("role") is int or c.get("role") is float) or not is_finite(c.role) or c.role < 0 or c.role >= n or int(c.role) != c.role: return false
 	match c.kind:
 		"auto": return gate
 		"timeout": return not gate

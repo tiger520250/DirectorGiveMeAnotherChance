@@ -43,7 +43,21 @@ func _ready() -> void:
 		Input.set_custom_mouse_cursor(preload("res://theatre/art/cue.png"), Input.CURSOR_ARROW, Vector2(16,16))
 		Input.set_custom_mouse_cursor(preload("res://theatre/art/cue.png"), Input.CURSOR_POINTING_HAND, Vector2(16,16))
 		Input.set_custom_mouse_cursor(preload("res://theatre/art/grip.png"), Input.CURSOR_DRAG, Vector2(16,16))
-	body = get_node("../Performer")
+	bind_performer(get_node("../Performer"))
+
+func _stage_offset() -> Vector2:
+	# An ensemble actor is nested under a driver, while a pose editor and the
+	# main stage own their performer directly. Convert to the pointer host.
+	if body.get_parent()==get_parent(): return body.position
+	return get_parent().to_local(body.global_position)
+
+func bind_performer(next:Body, release_drag:=true) -> void:
+	if is_instance_valid(body):
+		cancel(release_drag)
+		body.stumbled.disconnect(reset_selection)
+		body.pose_reset.disconnect(reset_selection)
+	body=next
+	reset_selection()
 	body.stumbled.connect(reset_selection)
 	body.pose_reset.connect(reset_selection)
 
@@ -65,12 +79,14 @@ func _input(event: InputEvent) -> void:
 	if get_parent().room and get_parent().room.locked(): return
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
+	var show = get_parent().get("workshop_run")
+	if show and owner_id == NONE and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag) and show.over_tools(event.position): return
 	var panel = get_parent().drag_tuning
 	if panel and panel.visible and owner_id == NONE and (event is InputEventMouse or event is InputEventScreenTouch or event is InputEventScreenDrag):
 		if panel.get_global_rect().has_point(event.position) or get_viewport().gui_is_dragging(): return
 	var t := body.get_global_transform_with_canvas().affine_inverse()
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_LEFT,MOUSE_BUTTON_WHEEL_RIGHT]:
-		if shelf_id==NONE and get_node("../StagePaper").on_shelf(t*event.position+body.position):
+		if shelf_id==NONE and get_node("../StagePaper").on_shelf(t*event.position+_stage_offset()):
 			get_parent().show_run.catalog.shift(-1 if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_LEFT] else 1)
 			get_viewport().set_input_as_handled()
 		return
@@ -98,20 +114,20 @@ func reset_selection() -> void:
 
 func press(id: int, p: Vector2) -> void:
 	if shelf_id!=NONE: return
-	if owner_id==NONE and get_node("../StagePaper").on_shelf(p+body.position):
+	if owner_id==NONE and get_node("../StagePaper").on_shelf(p+_stage_offset()):
 		shelf_id=id
 		shelf_start=p.x
 		swiping=false
-		shelf_key=get_parent().command_at(p+body.position)
+		shelf_key=get_parent().command_at(p+_stage_offset())
 		return
 	if get_parent().detail.visible:
-		get_parent().detail.press(id, p + body.position)
+		get_parent().detail.press(id, p + _stage_offset())
 		return
 	if owner_id != NONE: return
 	point = p
 	hover = -1
 	start = p
-	command = get_parent().command_at(p + body.position)
+	command = get_parent().command_at(p + _stage_offset())
 	# 道具与手重叠时，轻点进入特写，拖动仍操控演员。
 	if (command.is_empty() or command in ["enter","bag"] or command.begins_with("inspect_")) and get_parent().can_pose():
 		context_open = false
@@ -156,12 +172,16 @@ func _matches(p: Vector2, touch: bool) -> Array[int]:
 	return found
 
 
+func handle_bounds() -> Rect2:
+	return Rect2(156,143,1288,530)
+
 func marker(i: int) -> Vector2:
 	var columns := mini(4, choices.size())
 	var row := floori(float(i) / columns)
 	var count := mini(columns, choices.size() - row * columns)
 	var margin := 185.0 + (columns-1)*46
-	var x := clampf(start.x, margin - body.position.x, 1600 - margin - body.position.x)
+	var bounds := handle_bounds()
+	var x := clampf(start.x, bounds.position.x+margin-156-_stage_offset().x, bounds.end.x-margin+156-_stage_offset().x)
 	return Vector2(x + (i % columns - (count-1)*0.5)*92, start.y + (98 + row*90)*(-1 if start.y > 408 else 1))
 
 
@@ -177,7 +197,7 @@ func adjuster() -> Vector2:
 	for j in 12:
 		var offset := Vector2(76 if focused%2 else -76, 0).rotated(j * PI / 6)
 		var q := pos + offset
-		if not Rect2(156,143,1288,530).has_point(q + body.position): continue
+		if not handle_bounds().has_point(q + _stage_offset()): continue
 		var stage = get_parent()
 		if stage.show_run.state in ["door","invited"] and q.distance_to(stage.get_node("Door").KNOCKER)<82: continue
 		var score := 65.0
@@ -220,12 +240,12 @@ func move(id: int, p: Vector2) -> void:
 		_slide(p.x)
 		return
 	if get_parent().detail.visible:
-		get_parent().detail.move(id, p + body.position)
+		get_parent().detail.move(id, p + _stage_offset())
 		return
 	if owner_id == NONE and id == MOUSE:
 		point = p
 		hover = -1
-		if get_parent().can_pose() and get_parent().command_at(p + body.position).is_empty():
+		if get_parent().can_pose() and get_parent().command_at(p + _stage_offset()).is_empty():
 			var hits := _matches(p, false)
 			if not hits.is_empty(): hover = hits[0]
 		return
@@ -263,10 +283,10 @@ func release(id: int, p: Vector2, cancelled := false) -> void:
 			var steps:=roundi((shelf_start-p.x)/catalog.STEP)
 			if steps==0 and absf(p.x-shelf_start)>36: steps=signi(int(shelf_start-p.x))
 			catalog.shift(0 if cancelled else steps)
-		elif shelf_key!="" and get_node("../StagePaper").on_shelf(p+body.position): get_parent().activate(shelf_key)
+		elif shelf_key!="" and get_node("../StagePaper").on_shelf(p+_stage_offset()): get_parent().activate(shelf_key)
 		return
 	if get_parent().detail.visible:
-		get_parent().detail.release(id, p + body.position, cancelled)
+		get_parent().detail.release(id, p + _stage_offset(), cancelled)
 		return
 	if owner_id != id: return
 	# Some devices coalesce the last leg of a drag into the release event.
@@ -277,18 +297,19 @@ func release(id: int, p: Vector2, cancelled := false) -> void:
 	if not choices.is_empty(): run = ""
 	var accepted := not cancelled and run.is_empty() and selected >= 0 and choices.is_empty()
 	if accepted: focused = selected
+	if accepted and not adjusting and body.get_parent()!=get_parent(): context_open=true
 	if body.held >= 0:
 		var part := body.held
 		if final_sample and body.motor.active:
 			body.complete_sample()
 		body.finish(cancelled)
-		if accepted and not adjusting and not get_parent().menu: get_parent().props.offer(part)
-	elif accepted and not adjusting and not get_parent().menu:
+		if accepted and not adjusting and not get_parent().menu and body.get_parent()==get_parent(): get_parent().props.offer(part)
+	elif accepted and not adjusting and not get_parent().menu and body.get_parent()==get_parent():
 		context_open = true
 		if not _confirmed:
 			if get_parent().props.nearby(selected): get_parent().props.offer(selected)
 	_clear()
-	if not cancelled and not run.is_empty() and get_parent().command_at(p + body.position) == run:
+	if not cancelled and not run.is_empty() and get_parent().command_at(p + _stage_offset()) == run:
 		get_parent().activate(run)
 
 
@@ -306,12 +327,13 @@ func _clear() -> void:
 	_confirmed = false
 
 
-func cancel() -> void:
+func cancel(release_drag:=true) -> void:
 	if shelf_id!=NONE:
 		shelf_id=NONE
 		get_parent().show_run.catalog.shift(0)
 	if is_node_ready() and get_parent().detail: get_parent().detail.cancel()
-	if is_instance_valid(body): body.finish(true)
+	# A replay can own the limb while the pointer has no gesture to release.
+	if release_drag and is_instance_valid(body): body.finish(true)
 	_clear()
 
 

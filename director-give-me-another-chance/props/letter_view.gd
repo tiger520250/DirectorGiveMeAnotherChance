@@ -92,7 +92,9 @@ var tools := Node2D.new()
 var partner_tools := Node2D.new()
 
 
-func bind(item: Letter, stage: Node) -> void:
+var reader_id:=""
+func bind(item: Letter, stage: Node, actor_id:="") -> void:
+	reader_id=actor_id
 	letter = item
 	theatre = stage
 	tear_mark = int(letter.tear*5)
@@ -100,7 +102,8 @@ func bind(item: Letter, stage: Node) -> void:
 	rows.append_array(letter.lines)
 	stamped.resize(rows.size())
 	stamped.fill(-1.0)
-	var memory: Dictionary = stage.body.reading_memory
+	var reader=stage.body if reader_id=="" else stage.workshop_run.ensemble.actors[reader_id]
+	var memory: Dictionary = reader.reading_memory
 	if not memory.has(item):
 		var progress := []
 		for line in rows:
@@ -246,6 +249,10 @@ func cancel() -> void:
 	grabbed_step = -1
 
 
+func lit_cell(i:int,j:int,a:Vector2,b:Vector2) -> bool:
+	var center:=cell(i,j)/LIGHT
+	return center.distance_squared_to(Geometry2D.get_closest_point_to_segment(center,a,b))<=1.0
+
 func move_eye(target: Vector2) -> void:
 	if gaze == target: return
 	# 扫过的整个椭圆轨迹都算被照亮，快速滑动或低帧率不会漏字。
@@ -259,8 +266,7 @@ func move_eye(target: Vector2) -> void:
 		if not exposed(i): continue
 		var incomplete: bool = seen[i].has(0)
 		for j in rows[i].length():
-			var center := cell(i,j) / LIGHT
-			if center.distance_squared_to(Geometry2D.get_closest_point_to_segment(center,a,b)) <= 1:
+			if lit_cell(i,j,a,b):
 				var pixel := Vector2i((cell(i,j)/4.0).round())+Vector2i(64,48)
 				visits.fill_rect(Rect2i(pixel-Vector2i(4,5),Vector2i(9,11)),Color(motion.clock,0,0))
 				if seen[i][j]: continue
@@ -272,6 +278,9 @@ func move_eye(target: Vector2) -> void:
 			completed = true
 	history.update(visits)
 	if changed:
+		if theatre.get("workshop_run"):
+			if reader_id!="": theatre.workshop_run.observe_for(reader_id,letter,seen)
+			else: theatre.workshop_run.observe_letter(letter,seen)
 		_refresh_ink()
 		if not completed: theatre.sound.cue("tick",1.2,-9.0)
 	if completed: theatre.sound.cue("bow" if finished() else "tick")
@@ -327,6 +336,9 @@ func partner_read(hand:Vector2, eye:Vector2, mode:int, marks:Array) -> void:
 	if dirty:
 		history.update(visits)
 		_refresh_ink()
+		if theatre.get("workshop_run"):
+			if reader_id!="": theatre.workshop_run.observe_for(reader_id,letter,seen)
+			else: theatre.workshop_run.observe_letter(letter,seen)
 
 func _draw_partner() -> void:
 	if partner_tool==HAND: Art.glove(partner_tools,partner_point,1,0,Vector2.ONE)

@@ -1,8 +1,10 @@
 extends Node2D
+const WorkshopEntryView=preload("res://props/entry_view.gd")
 const DetailInk = preload("res://actors/ink.gd")
 ## 道具和演员特写共享时钟、返回、失衡中断和单指路由。
 const Prop = preload("res://props/prop.gd")
 const Mirror = preload("res://theatre/face_view.gd")
+const LetterProp = preload("res://props/letter.gd")
 const Mouth = preload("res://theatre/mouth_view.gd")
 const BACK := Rect2(51,43,194,70)
 const NONE := -10
@@ -70,34 +72,39 @@ var point := Vector2.ZERO
 
 func open(prop: Prop) -> void:
 	if visible or not stage.can_perform() or not prop.closeup_scene: return
-	if not prop.lifted() and not (stage.room.coop and prop.net_taken and stage.room.coop.may_read()): return
+	if stage.workshop_run and stage.workshop_run.ensemble.manual!="":
+		if not stage.workshop_run.directed_props.held().values().has(prop): return
+	elif not prop.lifted():
+		if stage.workshop_run:
+			if stage.workshop_run.reading.offered()!=prop: return
+		elif not (stage.room.coop and prop.net_taken and stage.room.coop.may_read()): return
 	item = prop
 	item.released.connect(close)
 	_show_view(item.closeup_scene.instantiate(),item)
 
 
 func open_entry(subject: Node) -> void:
-	if visible or not stage.can_perform() or (stage.body.fallen and not stage.room.dancing()): return
-	stage.body.stumbled.connect(close)
+	if visible or not stage.can_perform() or (stage.pointer.body.fallen and not stage.room.dancing()): return
+	stage.pointer.body.stumbled.connect(close)
 	_show_view(preload("res://props/entry_view.gd").new(),subject)
 
 
 func open_face() -> void:
-	if visible or not (stage.menu_active() or stage.can_perform()) or not stage.body.rig.skin.face: return
+	if visible or not (stage.menu_active() or stage.can_perform()) or not stage.pointer.body.rig.skin.face: return
 	if stage.menu: stage.opener.custom_face=true
-	stage.body.stumbled.connect(close)
-	_show_view(Mirror.new(),stage.body.rig)
+	stage.pointer.body.stumbled.connect(close)
+	_show_view(Mirror.new(),stage.pointer.body.rig)
 
 
 func open_mouth() -> void:
 	if visible or not (stage.menu_active() or stage.can_perform()): return
-	stage.body.stumbled.connect(close)
-	_show_view(Mouth.new(),stage.body.rig)
+	stage.pointer.body.stumbled.connect(close)
+	_show_view(Mouth.new(),stage.pointer.body.rig)
 
 
 func _origin() -> Vector2:
 	if item: return stage.to_local(item.global_position)
-	if view is Mirror or view is Mouth: return stage.body.controls[stage.body.HEAD]+stage.body.position
+	if view is Mirror or view is Mouth: return stage.pointer.body.controls[stage.body.HEAD]+stage.body.position
 	if view.kind == "bag": return stage.hud.bag_center()
 	if stage.room.dancing() and stage.room.dance.race: return stage.room.dance.race.door_point()
 	var door = stage.get_node("Door")
@@ -114,7 +121,10 @@ func _show_view(content: Node2D, subject: Node) -> void:
 	frame = CloseupFrame.new(CENTER,switching)
 	add_child(frame)
 	frame.pivot.add_child(view)
-	view.bind(subject,stage)
+	if item is LetterProp and stage.get("workshop_run") and stage.workshop_run.ensemble.manual!="":
+		view.bind(subject,stage,stage.workshop_run.input_role())
+	else: view.bind(subject,stage)
+	if item and stage.get("workshop_run"): stage.workshop_run.detail_event(item,"opened")
 	if not switching: frame.source = _origin()
 	frame.set_open(0.0)
 	frame.unfold(switching)
@@ -128,17 +138,32 @@ func _show_view(content: Node2D, subject: Node) -> void:
 func links() -> Dictionary:
 	var targets := {}
 	if not view or (not item and not (view is Mirror or view is Mouth)): return targets
-	var letter = stage.props.get_node("Letter")
+	var letter = _letter()
 	var next_y := 312
 	for key in NAV:
 		if stage.room.dancing() and not stage.room.dance.buttons().has(key): continue
-		if key=="letter" and (not letter.lifted() or item==letter): continue
-		if key=="face" and (view is Mirror or not stage.body.rig.skin.face): continue
+		if key=="letter" and (not _in_hand(letter) or item==letter): continue
+		if key=="face" and (view is Mirror or not stage.pointer.body.rig.skin.face): continue
 		if key=="talk" and view is Mouth: continue
-		if item and letter.step()<3: continue
+		if item and item.has_method("step") and item.step()<3: continue
 		targets[key] = Rect2(1382,next_y,177,77)
 		next_y += 96
 	return targets
+
+func _in_hand(prop) -> bool:
+	if stage.get("workshop_run") and stage.workshop_run.ensemble.manual!="":
+		return prop in stage.workshop_run.directed_props.held().values()
+	return prop.lifted()
+
+func _letter():
+	if stage.get("workshop_run"):
+		if stage.workshop_run.ensemble.manual!="":
+			for held in stage.workshop_run.directed_props.held().values():
+				if held is LetterProp: return held
+			return stage.props.get_node("Letter")
+		for prop in stage.props.items:
+			if prop is LetterProp and prop.lifted(): return prop
+	return stage.props.get_node("Letter")
 
 func _jump(key: String) -> void:
 	if view is Mouth:
@@ -147,10 +172,15 @@ func _jump(key: String) -> void:
 	_detach(true)
 	match key:
 		"face": open_face()
-		"letter": open(stage.props.get_node("Letter"))
+		"letter": open(_letter())
 		"talk":
 			open_mouth()
-			if saved_line and view is Mouth:
+			if saved_line and view is Mouth and stage.get("workshop_run") and not saved_line.sources.is_empty() and saved_line.sources==view.line.sources:
+				view.line.words.assign(saved_line.words)
+				view.line.spoken = saved_line.spoken
+				view.last = saved_last
+				view.bubbles = view.line.choices()
+			elif saved_line and view is Mouth and not stage.get("workshop_run"):
 				saved_line.known.merge(view.line.known,true)
 				view.line = saved_line
 				view.last = saved_last
@@ -162,11 +192,19 @@ func close() -> void:
 	_detach()
 
 func _detach(switching := false) -> void:
+	if stage.get("workshop_run") and view is WorkshopEntryView and view.kind=="bag":
+		stage.workshop_run.satchel.notify("completed" if view.complete() else "cancelled")
+	if stage.get("workshop_run") and view is WorkshopEntryView and view.kind=="door":
+		stage.workshop_run.entry.notify("completed" if view.complete() else "cancelled")
+	if item and view and stage.get("workshop_run"):
+		var success: bool = view.has_method("complete") and view.complete()
+		stage.workshop_run.detail_event(item,"completed" if success else "cancelled")
 	if not view: return
 	cancel()
 	if item and item.name==&"Letter" and stage.room.coop: stage.room.coop.capture_page(view)
 	if item: item.released.disconnect(close)
-	else: stage.body.stumbled.disconnect(close)
+	elif view is Mirror or view is Mouth: stage.pointer.body.stumbled.disconnect(close)
+	else: stage.pointer.body.stumbled.disconnect(close)
 	hint_left = 0.0
 	if switching:
 		frame.queue_free()
@@ -258,6 +296,12 @@ func release(id: int, p: Vector2, cancelled: bool) -> void:
 func _finish_prop() -> void:
 	if not view or not view.has_method("complete") or not view.complete(): return
 	if view is Mouth: close()
+	elif not item and view.kind=="bag" and stage.get("workshop_run"):
+		var taken=stage.workshop_run.satchel.letter
+		if taken is LetterProp and _in_hand(taken):
+			_detach(true)
+			open(taken)
+		else: close()
 	elif not item and view.kind=="bag" and stage.props.get_node("Letter").lifted():
 		_jump("letter")
 	else:
@@ -274,9 +318,10 @@ func _process(dt: float) -> void:
 	if not visible: return
 	hint_left = maxf(0.0,hint_left-dt)
 	self_modulate.a = minf(1.0,self_modulate.a+dt*5.5)
-	if item and not item.lifted() and not (stage.room.coop and item.net_taken):
-		close()
-		return
+	if item and not _in_hand(item) and not (stage.room.coop and item.net_taken):
+		if not stage.workshop_run or not stage.workshop_run.reading.joined(item):
+			close()
+			return
 	if hint_left<=0 and not asking and view and view.has_method("advance_prop"):
 		view.advance_prop(dt)
 	if finger == NONE or view is Mouth: _finish_prop()

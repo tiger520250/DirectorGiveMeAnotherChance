@@ -1,11 +1,11 @@
 extends RefCounted
 
-static func bar(canvas:Node2D,a: Vector2,b: Vector2,r: float,c: Color) -> void:
+static func bar(canvas:CanvasItem,a: Vector2,b: Vector2,r: float,c: Color) -> void:
 	canvas.draw_line(a,b,c,2*r,true)
 	canvas.draw_circle(a,r,c,true,-1,true)
 	canvas.draw_circle(b,r,c,true,-1,true)
 
-static func draw(canvas:Node2D,p: PackedVector2Array,edge: float,c: Color) -> void:
+static func draw(canvas:CanvasItem,p: PackedVector2Array,edge: float,c: Color) -> void:
 	bar(canvas,p[10],p[9],34+edge,c)
 	bar(canvas,p[11],p[12],22+edge,c)
 	bar(canvas,p[8],p[9],18+edge,c)

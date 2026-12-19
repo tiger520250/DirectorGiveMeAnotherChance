@@ -40,7 +40,7 @@ func _init(controller, props: Room) -> void:
 
 func floor_for_actor(x: float, bottom: float) -> float:
 	if seat.occupied and seat.supports(x) and bottom<=seat.top()+1.5: return seat.top()
-	return Body.level(x)
+	return room.base_height(x)
 
 
 func reset() -> void:

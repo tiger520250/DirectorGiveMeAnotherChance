@@ -23,7 +23,7 @@ func step() -> int:
 	return 2 if unfold < 1 else 3
 
 
-static func seal(c: Node2D, center: Vector2, r: float) -> void:
+static func seal(c: CanvasItem, center: Vector2, r: float) -> void:
 	var rim := PackedVector2Array()
 	for j in 48:
 		rim.append(center + Vector2.RIGHT.rotated(j*TAU/48) * r * (1.04 + 0.04*sin(j*1.3)))
@@ -38,6 +38,9 @@ static func seal(c: Node2D, center: Vector2, r: float) -> void:
 
 
 func draw_badge(c: Node2D, rect: Rect2) -> void:
+	envelope(c,rect)
+
+static func envelope(c: CanvasItem, rect: Rect2) -> void:
 	var a := rect.position
 	var b := rect.end
 	var mid := rect.get_center()

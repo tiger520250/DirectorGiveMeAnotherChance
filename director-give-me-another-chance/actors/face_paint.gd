@@ -86,6 +86,15 @@ func brow_angle(pose: Pose, i: int) -> float:
 	return pose.brows[i].x*0.49 + (1-2*i)*0.07
 
 
+func brow_outline(pose: Pose, i: int) -> PackedVector2Array:
+	var center := anchor(pose,P.BROW_L+i)
+	var angle := brow_angle(pose,i)
+	var shape := PackedVector2Array()
+	for v: Vector2 in [Vector2(-15,2),Vector2(-7,-3),Vector2(4,-3),Vector2(13,0),Vector2(12,3),Vector2(1,1)]:
+		shape.append(center+(v*Vector2(1-2*i,1)).rotated(angle))
+	return shape
+
+
 func eyelid(pose: Pose, part: int, t: float) -> Vector2:
 	var center := eye(part%2)
 	return Vector2(center.x+13*t,lerpf(center.y,anchor(pose,part).y,1-t*t))
@@ -134,14 +143,10 @@ func draw_face(canvas: CanvasItem, pose: Pose, zoom := 1.0, active := -1) -> voi
 			for j in 3:
 				c.stroke([cheek+Vector2(-5+3*j,0),cheek+Vector2(-2+3*j,-4)],Color(cream,0.42),0.9)
 		_draw_eye(c,pose,i)
-		var brow := anchor(pose,i)
-		var angle := brow_angle(pose,i)
 		if brow_art:
-			_stamp(c,brow_art,brow,Vector2(29,7),angle,i==1)
+			_stamp(c,brow_art,anchor(pose,P.BROW_L+i),Vector2(29,7),brow_angle(pose,i),i==1)
 		else:
-			var shape := PackedVector2Array()
-			for v: Vector2 in [Vector2(-15,2),Vector2(-7,-3),Vector2(4,-3),Vector2(13,0),Vector2(12,3),Vector2(1,1)]:
-				shape.append(brow+(v*Vector2(1-2*i,1)).rotated(angle))
+			var shape := brow_outline(pose,i)
 			var rim := shape.duplicate()
 			rim.append(shape[0])
 			c.stroke(rim,cream,3.2)

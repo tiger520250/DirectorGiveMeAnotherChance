@@ -1,0 +1,4866 @@
+{
+  "version": 2,
+  "id": "proposal",
+  "title": "求婚 · 工坊版",
+  "revision": 2,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "evening",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "赴约者",
+      "control": "player",
+      "substitute": false
+    },
+    {
+      "id": "lover",
+      "name": "恋人",
+      "control": "npc",
+      "substitute": false
+    }
+  ],
+  "acts": [
+    {
+      "id": "evening",
+      "name": "求婚",
+      "entry": "knock",
+      "scenes": [
+        {
+          "name": "门外",
+          "id": "s0"
+        },
+        {
+          "name": "赴约",
+          "id": "s1"
+        },
+        {
+          "name": "车票",
+          "id": "s2"
+        },
+        {
+          "name": "约定",
+          "id": "s3"
+        },
+        {
+          "name": "插曲",
+          "id": "s4"
+        },
+        {
+          "name": "谢幕",
+          "id": "s5"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 800,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "lover",
+            "x": 1280,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "ring",
+            "name": "戒指",
+            "kind": "Ring",
+            "x": 640,
+            "y": 480,
+            "owner": "",
+            "hand": 0,
+            "bag": "lead"
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm",
+        "doors": [
+          {
+            "id": "front",
+            "name": "木门",
+            "x": 949,
+            "open": false
+          }
+        ],
+        "areas": [
+          {
+            "id": "inside",
+            "name": "屋内",
+            "x": 1110,
+            "y": 430,
+            "w": 236,
+            "h": 500,
+            "part": "hips"
+          }
+        ],
+        "patience": 100
+      },
+      "inherit": [],
+      "events": [
+        {
+          "id": "knock",
+          "name": "门外排练",
+          "scene": "s0",
+          "pos": [
+            50,
+            350
+          ],
+          "prompt": "手搭铜环，推开门",
+          "seconds": 24,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_knock_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_knock_1",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "porch_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_5"
+              }
+            },
+            {
+              "id": "r_knock_2",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "porch_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_6"
+              }
+            },
+            {
+              "id": "r_knock_3",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "porch_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_7"
+              }
+            },
+            {
+              "id": "r_knock_4",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "porch_3",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_8"
+              }
+            },
+            {
+              "id": "r_knock_noise",
+              "when": {
+                "kind": "noise",
+                "role": "lead"
+              },
+              "to": "porch_noise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "porch_0",
+          "name": "隔门回应",
+          "scene": "s0",
+          "pos": [
+            450,
+            970
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我听出来啦。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_0_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_porch_0_1",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "knock",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "porch_1",
+          "name": "隔门回应",
+          "scene": "s0",
+          "pos": [
+            450,
+            1280
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我在等你呀。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_1_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_porch_1_1",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "knock",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "porch_2",
+          "name": "隔门回应",
+          "scene": "s0",
+          "pos": [
+            450,
+            1590
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我数到三，你再进来。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_2_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_porch_2_1",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "knock",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "porch_3",
+          "name": "隔门回应",
+          "scene": "s0",
+          "pos": [
+            450,
+            1900
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：没关系，人来了就好。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_3_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_porch_3_1",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "knock",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "enter",
+          "name": "进屋",
+          "scene": "s1",
+          "pos": [
+            450,
+            350
+          ],
+          "prompt": "往右走到她身边",
+          "seconds": 20,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：怎么还站在外面？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_enter_0",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "question",
+              "when": {
+                "kind": "area",
+                "role": "lead",
+                "ref": "inside"
+              }
+            }
+          ]
+        },
+        {
+          "id": "question",
+          "name": "问她愿不愿意",
+          "scene": "s1",
+          "pos": [
+            850,
+            350
+          ],
+          "prompt": "取出戒指，单膝跪下，举起戒指，微笑求婚",
+          "seconds": 48,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：先别看我的行李。你手里藏了什么？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_question_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_7",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_question_1",
+              "mode": "jump",
+              "priority": 10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_8",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "not",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "held"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_question_2",
+              "mode": "jump",
+              "priority": 2,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_9",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_question_3",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_10",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_10"
+              }
+            },
+            {
+              "id": "r_question_4",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_11",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_11"
+              }
+            },
+            {
+              "id": "r_question_5",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_12",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_12"
+              }
+            },
+            {
+              "id": "r_question_6",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_13",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_13"
+              }
+            },
+            {
+              "id": "r_question_7",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_14",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_14"
+              }
+            },
+            {
+              "id": "r_question_8",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_silent",
+              "when": {
+                "kind": "timeout",
+                "seconds": 48
+              }
+            },
+            {
+              "id": "r_question_noise",
+              "when": {
+                "kind": "noise",
+                "role": "lead"
+              },
+              "to": "end_noise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            },
+            {
+              "id": "r_question_aside",
+              "when": {
+                "kind": "aside",
+                "role": "lead"
+              },
+              "to": "end_aside",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "reply_7",
+          "name": "等一下。你看这张票……",
+          "scene": "s1",
+          "pos": [
+            1250,
+            40
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：等一下。你看这张票……我明早就得走了。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_7_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_train",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_8",
+          "name": "你的手里好像少了什么？",
+          "scene": "s1",
+          "pos": [
+            1250,
+            2210
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：你的手里好像少了什么？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_8_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_forgot",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_9",
+          "name": "跪下来，举高一点嘛。",
+          "scene": "s1",
+          "pos": [
+            1250,
+            2520
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：跪下来，举高一点嘛。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_9_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_wait",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_10",
+          "name": "那我再给你一次机会。",
+          "scene": "s1",
+          "pos": [
+            1250,
+            350
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我再给你一次机会。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "curtsy"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_10_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_wait",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_11",
+          "name": "先摸摸你的挎包！",
+          "scene": "s1",
+          "pos": [
+            1250,
+            660
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：先摸摸你的挎包！"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_11_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_forgot",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_12",
+          "name": "我都还没问呢！你愿意嫁",
+          "scene": "s1",
+          "pos": [
+            1250,
+            970
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我都还没问呢！你愿意嫁给我吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_12_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_reverse",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_13",
+          "name": "那我数到三。一，二……",
+          "scene": "s1",
+          "pos": [
+            1250,
+            1280
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我数到三。一，二……"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_13_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_pause_line",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_14",
+          "name": "明天也在这里。你会带什",
+          "scene": "s1",
+          "pos": [
+            1250,
+            1590
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：明天也在这里。你会带什么来？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_14_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_tomorrow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_train",
+          "name": "听到她要远行",
+          "scene": "s2",
+          "pos": [
+            1650,
+            40
+          ],
+          "prompt": "惊讶 · 「明早就走吗？」",
+          "seconds": 32,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_train_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_16",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_15"
+                  },
+                  {
+                    "kind": "face",
+                    "role": "lead",
+                    "ref": "shock",
+                    "seconds": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_train_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_train",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_15"
+              }
+            },
+            {
+              "id": "r_ask_train_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_train",
+              "when": {
+                "kind": "timeout",
+                "seconds": 32
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_16",
+          "name": "嗯。要去一年。你想跟我",
+          "scene": "s3",
+          "pos": [
+            2050,
+            40
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：嗯。要去一年。你想跟我走，还是等我回来？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_16_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_decision",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_train",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            2050,
+            970
+          ],
+          "prompt": "真的，明早六点。你怎么还笑得出来？",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：真的，明早六点。你怎么还笑得出来？"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_train_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_train",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2050,
+            1280
+          ],
+          "prompt": "车票我先收好。等你想清楚再说。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：车票我先收好。等你想清楚再说。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_train_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_decision",
+          "name": "一起走还是等她",
+          "scene": "s2",
+          "pos": [
+            2450,
+            40
+          ],
+          "prompt": "「我陪你走」或「我等你」",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_decision_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_20",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_16"
+              }
+            },
+            {
+              "id": "r_ask_decision_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_21",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_17"
+              }
+            },
+            {
+              "id": "r_ask_decision_2",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_22",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_18"
+              }
+            },
+            {
+              "id": "r_ask_decision_3",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_decision",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_20",
+          "name": "陪我走？那你把手放在心",
+          "scene": "s3",
+          "pos": [
+            2850,
+            40
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：陪我走？那你把手放在心口，再说一次。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_20_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_heart",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_21",
+          "name": "还记得咱们的暗号吗？把",
+          "scene": "s3",
+          "pos": [
+            2850,
+            350
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：还记得咱们的暗号吗？把空手举到脸旁。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_21_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_signal",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_22",
+          "name": "好。汤还热着，先坐一会",
+          "scene": "s3",
+          "pos": [
+            2850,
+            660
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：好。汤还热着，先坐一会儿吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "curtsy"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_22_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_slow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_decision",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2850,
+            1280
+          ],
+          "prompt": "你不用现在就答应。明早，车站见。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：你不用现在就答应。明早，车站见。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_decision_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_heart",
+          "name": "把空手放心口",
+          "scene": "s2",
+          "pos": [
+            3250,
+            40
+          ],
+          "prompt": "空手放心口 · 「我说到做到」",
+          "seconds": 28,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_heart_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_25",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_19"
+                  },
+                  {
+                    "kind": "hand_prop",
+                    "role": "lead",
+                    "ref": "ring",
+                    "value": "heart"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_heart_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_heart",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_19"
+              }
+            },
+            {
+              "id": "r_ask_heart_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_heart",
+              "when": {
+                "kind": "timeout",
+                "seconds": 28
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_25",
+          "name": "那就买两张票。刚才那句",
+          "scene": "s3",
+          "pos": [
+            3650,
+            40
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那就买两张票。刚才那句话，你能笑着再问一遍吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_25_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_again",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_heart",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            3650,
+            970
+          ],
+          "prompt": "把没拿戒指的那只手放在胸口。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：把没拿戒指的那只手放在胸口。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_heart_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_heart",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            3650,
+            1280
+          ],
+          "prompt": "手都在抖。先别急着保证。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：手都在抖。先别急着保证。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_heart_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_signal",
+          "name": "举手约定暗号",
+          "scene": "s2",
+          "pos": [
+            3250,
+            970
+          ],
+          "prompt": "空手举到脸旁 · 「一言为定」",
+          "seconds": 28,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_signal_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_29",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_20"
+                  },
+                  {
+                    "kind": "hand_prop",
+                    "role": "lead",
+                    "ref": "ring",
+                    "value": "signal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_signal_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_signal",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_20"
+              }
+            },
+            {
+              "id": "r_ask_signal_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_signal",
+              "when": {
+                "kind": "timeout",
+                "seconds": 28
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_29",
+          "name": "还差一个眨眼！笑着眨一",
+          "scene": "s3",
+          "pos": [
+            3650,
+            1590
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：还差一个眨眼！笑着眨一下，说好来接我。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_29_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_wink",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_signal",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            3650,
+            1900
+          ],
+          "prompt": "空着的手，举到脸旁边，我才看得见呀。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：空着的手，举到脸旁边，我才看得见呀。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_signal_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_signal",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            3650,
+            2210
+          ],
+          "prompt": "那我就当你在跟我道别啦。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我就当你在跟我道别啦。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_signal_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_again",
+          "name": "笑着再求一次婚",
+          "scene": "s2",
+          "pos": [
+            4050,
+            40
+          ],
+          "prompt": "单膝跪下，举起戒指，微笑 · 「你愿意嫁给我吗？」",
+          "seconds": 36,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_again_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_yes",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_again_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_again",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_ask_again_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_again",
+              "when": {
+                "kind": "timeout",
+                "seconds": 36
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_again",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            4450,
+            970
+          ],
+          "prompt": "让我看清你的笑脸，还有那枚戒指。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：让我看清你的笑脸，还有那枚戒指。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_again_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_again",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            4450,
+            1280
+          ],
+          "prompt": "等到了车站，再问我一次吧。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：等到了车站，再问我一次吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_again_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_wink",
+          "name": "笑着眨一只眼",
+          "scene": "s2",
+          "pos": [
+            4050,
+            970
+          ],
+          "prompt": "俏皮眨眼 · 「我来接你」",
+          "seconds": 30,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_wink_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_station",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_21"
+                  },
+                  {
+                    "kind": "face",
+                    "role": "lead",
+                    "ref": "wink",
+                    "seconds": 0
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_wink_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_wink",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_21"
+              }
+            },
+            {
+              "id": "r_ask_wink_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_wink",
+              "when": {
+                "kind": "timeout",
+                "seconds": 30
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_wink",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            4450,
+            1900
+          ],
+          "prompt": "嘴角翘起来，只闭一只眼。咱们的暗号呀！",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：嘴角翘起来，只闭一只眼。咱们的暗号呀！"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_wink_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_wink",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            4450,
+            2210
+          ],
+          "prompt": "明年这时候，别忘了来车站。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：明年这时候，别忘了来车站。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_wink_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_platform",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_reverse",
+          "name": "这回换她来问",
+          "scene": "s4",
+          "pos": [
+            2450,
+            2210
+          ],
+          "prompt": "答应，或请求慢一点",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_reverse_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_reverse_yes",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_12"
+              }
+            },
+            {
+              "id": "r_ask_reverse_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_39",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_22"
+              }
+            },
+            {
+              "id": "r_ask_reverse_2",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_40",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_23"
+              }
+            },
+            {
+              "id": "r_ask_reverse_3",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_reverse",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_39",
+          "name": "好。那今晚从哪儿开始？",
+          "scene": "s3",
+          "pos": [
+            2850,
+            2520
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：好。那今晚从哪儿开始？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "curtsy"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_39_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_slow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_40",
+          "name": "那就一起。你先许个愿。",
+          "scene": "s3",
+          "pos": [
+            2850,
+            2830
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那就一起。你先许个愿。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_40_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_vow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_reverse",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2850,
+            3450
+          ],
+          "prompt": "你刚刚说的愿意，还算数吗？",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：你刚刚说的愿意，还算数吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_reverse_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_reverse",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_slow",
+          "name": "把今晚留给两个人",
+          "scene": "s4",
+          "pos": [
+            3250,
+            2210
+          ],
+          "prompt": "一起吃饭，或散步",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_slow_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_partners",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_24"
+              }
+            },
+            {
+              "id": "r_ask_slow_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_rain",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_25"
+              }
+            },
+            {
+              "id": "r_ask_slow_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_slow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_slow",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            3650,
+            3450
+          ],
+          "prompt": "不急，先把汤喝完。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：不急，先把汤喝完。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_slow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_slow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_vow",
+          "name": "许一个小小的愿",
+          "scene": "s4",
+          "pos": [
+            3250,
+            3140
+          ],
+          "prompt": "一起回家，或去看海",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_vow_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_shared_key",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_26"
+              }
+            },
+            {
+              "id": "r_ask_vow_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_proposal_dawn",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_27"
+              }
+            },
+            {
+              "id": "r_ask_vow_2",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_vow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_vow",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            3650,
+            4380
+          ],
+          "prompt": "不用许大愿，明天见。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：不用许大愿，明天见。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_vow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_vow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_forgot",
+          "name": "没带戒指怎么办",
+          "scene": "s4",
+          "pos": [
+            1650,
+            1590
+          ],
+          "prompt": "拉钩，或拿出戒指",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_forgot_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_empty_hands",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_28"
+              }
+            },
+            {
+              "id": "r_ask_forgot_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_47",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_29"
+              }
+            },
+            {
+              "id": "r_ask_forgot_2",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_7",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_forgot_3",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_forgot",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_ask_forgot_4",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_forgot",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_47",
+          "name": "要我在这里等你多久？",
+          "scene": "s3",
+          "pos": [
+            2050,
+            1900
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：要我在这里等你多久？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_47_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_tomorrow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_forgot",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            2050,
+            2520
+          ],
+          "prompt": "拿好戒指，跪下来，笑着再问我一次。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：拿好戒指，跪下来，笑着再问我一次。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_forgot_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_forgot",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2050,
+            2830
+          ],
+          "prompt": "下次出门记得摸摸口袋。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：下次出门记得摸摸口袋。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_forgot_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_forgot",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_tomorrow",
+          "name": "约好明天做什么",
+          "scene": "s4",
+          "pos": [
+            2450,
+            3450
+          ],
+          "prompt": "带花，或再等一等",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_tomorrow_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_flowers",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_30"
+              }
+            },
+            {
+              "id": "r_ask_tomorrow_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_different",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_31"
+              }
+            },
+            {
+              "id": "r_ask_tomorrow_2",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_7",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_tomorrow_3",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_tomorrow",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_ask_tomorrow_4",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_tomorrow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_tomorrow",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            2850,
+            4380
+          ],
+          "prompt": "拿好戒指，跪下来，笑着再问我一次。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：拿好戒指，跪下来，笑着再问我一次。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_tomorrow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_tomorrow",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2850,
+            4690
+          ],
+          "prompt": "那就说好了，明天见。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那就说好了，明天见。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_tomorrow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_tomorrow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_pause_line",
+          "name": "她开始倒数了",
+          "scene": "s4",
+          "pos": [
+            1650,
+            2830
+          ],
+          "prompt": "请她来问，或一起说",
+          "seconds": 12,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_pause_line_0",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_54",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_32"
+              }
+            },
+            {
+              "id": "r_ask_pause_line_1",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_55",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_23"
+              }
+            },
+            {
+              "id": "r_ask_pause_line_2",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_7",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_pause_line_3",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_pause_line",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_ask_pause_line_4",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_pause_line",
+              "when": {
+                "kind": "timeout",
+                "seconds": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_54",
+          "name": "那我问啦。你愿意嫁给我",
+          "scene": "s3",
+          "pos": [
+            2050,
+            3140
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我问啦。你愿意嫁给我吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_54_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_reverse",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_55",
+          "name": "好，先说最想一起做的事",
+          "scene": "s3",
+          "pos": [
+            2050,
+            3450
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：好，先说最想一起做的事。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_55_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_vow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_pause_line",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            2050,
+            3760
+          ],
+          "prompt": "拿好戒指，跪下来，笑着再问我一次。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：拿好戒指，跪下来，笑着再问我一次。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_pause_line_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_pause_line",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2050,
+            4070
+          ],
+          "prompt": "三……算啦，今天先放过你。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：三……算啦，今天先放过你。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_pause_line_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_runaway",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "ask_wait",
+          "name": "她愿意再听一次",
+          "scene": "s4",
+          "pos": [
+            1650,
+            4070
+          ],
+          "prompt": "单膝跪下，举起戒指，微笑 · 单膝献戒，或换她来问",
+          "seconds": 35,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_wait_0",
+              "mode": "jump",
+              "priority": 15,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_7",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "voice",
+                    "role": "lead",
+                    "ref": "line_9"
+                  },
+                  {
+                    "kind": "all",
+                    "children": [
+                      {
+                        "kind": "hand_prop",
+                        "role": "lead",
+                        "ref": "ring",
+                        "value": "present"
+                      },
+                      {
+                        "kind": "close_to",
+                        "role": "lead",
+                        "target_role": "lover"
+                      },
+                      {
+                        "kind": "action",
+                        "role": "lead",
+                        "ref": "kneel",
+                        "seconds": 0
+                      },
+                      {
+                        "kind": "any",
+                        "children": [
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "grin",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "joy",
+                            "seconds": 0
+                          },
+                          {
+                            "kind": "face",
+                            "role": "lead",
+                            "ref": "wink",
+                            "seconds": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "id": "r_ask_wait_1",
+              "mode": "insert",
+              "priority": 0,
+              "limit": 0,
+              "cooldown": 0,
+              "to": "retry_ask_wait",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_9"
+              }
+            },
+            {
+              "id": "r_ask_wait_2",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_60",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_32"
+              }
+            },
+            {
+              "id": "r_ask_wait_3",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "reply_61",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "line_14"
+              }
+            },
+            {
+              "id": "r_ask_wait_4",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "late_wait",
+              "when": {
+                "kind": "timeout",
+                "seconds": 35
+              }
+            }
+          ]
+        },
+        {
+          "id": "retry_ask_wait",
+          "name": "再试一次",
+          "scene": "s4",
+          "pos": [
+            2050,
+            5000
+          ],
+          "prompt": "跪下举起戒指，笑一笑，再问我一次。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：跪下举起戒指，笑一笑，再问我一次。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_retry_ask_wait_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@return",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_60",
+          "name": "胆小鬼。那你愿意嫁给我",
+          "scene": "s3",
+          "pos": [
+            2050,
+            4380
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：胆小鬼。那你愿意嫁给我吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_60_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_reverse",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "reply_61",
+          "name": "明天，你会带什么来？",
+          "scene": "s3",
+          "pos": [
+            2050,
+            4690
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：明天，你会带什么来？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_reply_61_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "ask_tomorrow",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.6
+              }
+            }
+          ]
+        },
+        {
+          "id": "late_wait",
+          "name": "迟疑",
+          "scene": "s4",
+          "pos": [
+            2050,
+            5310
+          ],
+          "prompt": "我等过你啦，今天就到这儿。",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我等过你啦，今天就到这儿。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_late_wait_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "end_wait",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_silent",
+          "name": "戒指很亮，台上很静",
+          "scene": "s5",
+          "pos": [
+            4850,
+            40
+          ],
+          "prompt": "戒指很亮，台上很静",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：那我先回去了？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_silent_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_platform",
+          "name": "戒指留在掌心，答案留给",
+          "scene": "s5",
+          "pos": [
+            4850,
+            350
+          ],
+          "prompt": "戒指留在掌心，答案留给明早的站台",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：戒指留在掌心，答案留给明早的站台"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_platform_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_yes",
+          "name": "两张车票，一枚戒指，她",
+          "scene": "s5",
+          "pos": [
+            4850,
+            660
+          ],
+          "prompt": "两张车票，一枚戒指，她说愿意",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我愿意！明早六点，别忘了带上我。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_yes_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_station",
+          "name": "一年后，他们凭一个眨眼",
+          "scene": "s5",
+          "pos": [
+            4850,
+            970
+          ],
+          "prompt": "一年后，他们凭一个眨眼认出了彼此",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我愿意。明年今天，我会在人群里找这个暗号。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_station_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_reverse_yes",
+          "name": "她先开口，你说了愿意",
+          "scene": "s5",
+          "pos": [
+            4850,
+            1280
+          ],
+          "prompt": "她先开口，你说了愿意",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：这次听清了。你说了两次愿意。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_reverse_yes_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_reverse",
+          "name": "她抢先一步，把问题问了",
+          "scene": "s5",
+          "pos": [
+            4850,
+            1590
+          ],
+          "prompt": "她抢先一步，把问题问了回来",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：她抢先一步，把问题问了回来"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_reverse_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_partners",
+          "name": "他们决定，先从一起吃饭",
+          "scene": "s5",
+          "pos": [
+            4850,
+            1900
+          ],
+          "prompt": "他们决定，先从一起吃饭开始",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：好，我订了两个人的位置。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_partners_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_rain",
+          "name": "雨下了一整夜，两人共撑",
+          "scene": "s5",
+          "pos": [
+            4850,
+            2210
+          ],
+          "prompt": "雨下了一整夜，两人共撑一把伞",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：在下雨呢。我的伞够大。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_rain_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_slow",
+          "name": "这一晚，他们把晚饭吃得",
+          "scene": "s5",
+          "pos": [
+            4850,
+            2520
+          ],
+          "prompt": "这一晚，他们把晚饭吃得很慢",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：这一晚，他们把晚饭吃得很慢"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_slow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_shared_key",
+          "name": "她把另一把钥匙给了你",
+          "scene": "s5",
+          "pos": [
+            4850,
+            2830
+          ],
+          "prompt": "她把另一把钥匙给了你",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：这个给你。以后不用敲门了。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_shared_key_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_proposal_dawn",
+          "name": "第一班车载着两个人去看",
+          "scene": "s5",
+          "pos": [
+            5250,
+            40
+          ],
+          "prompt": "第一班车载着两个人去看海",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：第一班车五点半，别睡过头。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "wave"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_proposal_dawn_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_vow",
+          "name": "一枚戒指，两个人的誓词",
+          "scene": "s5",
+          "pos": [
+            5250,
+            350
+          ],
+          "prompt": "一枚戒指，两个人的誓词",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：一枚戒指，两个人的誓词"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_vow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_empty_hands",
+          "name": "没带戒指，他们用小指订",
+          "scene": "s5",
+          "pos": [
+            5250,
+            660
+          ],
+          "prompt": "没带戒指，他们用小指订了婚",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：小指给我。拉了钩就不能反悔。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_empty_hands_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_forgot",
+          "name": "戒指失踪，求婚变寻物启",
+          "scene": "s5",
+          "pos": [
+            5250,
+            970
+          ],
+          "prompt": "戒指失踪，求婚变寻物启事",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：戒指失踪，求婚变寻物启事"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_forgot_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_flowers",
+          "name": "第二天，门口有两束花",
+          "scene": "s5",
+          "pos": [
+            5250,
+            1280
+          ],
+          "prompt": "第二天，门口有两束花",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：我也准备了一束。别笑。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "cheer"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_flowers_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_different",
+          "name": "他们约定给彼此一点时间",
+          "scene": "s5",
+          "pos": [
+            5250,
+            1590
+          ],
+          "prompt": "他们约定给彼此一点时间",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：别约日子了，想好了再来。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_different_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_tomorrow",
+          "name": "戒指收进口袋，约在明天",
+          "scene": "s5",
+          "pos": [
+            5250,
+            1900
+          ],
+          "prompt": "戒指收进口袋，约在明天再见",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：戒指收进口袋，约在明天再见"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_tomorrow_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_runaway",
+          "name": "她数到三，你还是没开口",
+          "scene": "s5",
+          "pos": [
+            5250,
+            2210
+          ],
+          "prompt": "她数到三，你还是没开口",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：她数到三，你还是没开口"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_runaway_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_wait",
+          "name": "戒指还在路上，婚期未定",
+          "scene": "s5",
+          "pos": [
+            5250,
+            2520
+          ],
+          "prompt": "戒指还在路上，婚期未定",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：戒指还在路上，婚期未定"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_wait_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_noise",
+          "name": "一句也听不清，她却笑了",
+          "scene": "s5",
+          "pos": [
+            1530,
+            5560
+          ],
+          "prompt": "一句也听不清，她却笑了",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：慢点，我听着呢。"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "look"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_noise_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "end_aside",
+          "name": "求婚词说反了，全场先答应",
+          "scene": "s5",
+          "pos": [
+            1920,
+            5560
+          ],
+          "prompt": "求婚词说反了，全场先答应",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：该我说这句吧？"
+            },
+            {
+              "kind": "npc",
+              "role": "lover",
+              "target_role": "lead",
+              "value": "clap"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_aside_0",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "@end",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.5
+              }
+            }
+          ]
+        },
+        {
+          "id": "porch_noise",
+          "name": "隔门听不清",
+          "scene": "s0",
+          "pos": [
+            390,
+            5560
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "恋人：你在门外练嗓子吗？"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_noise_0",
+              "mode": "jump",
+              "priority": 12,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "enter",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              }
+            },
+            {
+              "id": "r_porch_noise_1",
+              "mode": "jump",
+              "priority": -10,
+              "limit": 1,
+              "cooldown": 0,
+              "to": "knock",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.3
+              }
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "synopsis": "你带着戒指赶来，她却在收拾行李。推门进屋，走近她。拿出戒指，单膝跪地，举到胸前，笑着问她：「你愿意嫁给我吗？」她的回答会改变你们明早的行程。"
+    }
+  ],
+  "assets": [
+    {
+      "id": "kneel",
+      "name": "单膝跪地",
+      "kind": "action",
+      "data": {
+        "builtin": "kneel"
+      }
+    },
+    {
+      "id": "grin",
+      "name": "微笑",
+      "kind": "face",
+      "data": {
+        "builtin": "微笑"
+      }
+    },
+    {
+      "id": "joy",
+      "name": "大笑",
+      "kind": "face",
+      "data": {
+        "builtin": "大笑"
+      }
+    },
+    {
+      "id": "wink",
+      "name": "俏皮眨眼",
+      "kind": "face",
+      "data": {
+        "builtin": "俏皮眨眼"
+      }
+    },
+    {
+      "id": "shock",
+      "name": "惊讶",
+      "kind": "face",
+      "data": {
+        "builtin": "惊讶"
+      }
+    },
+    {
+      "id": "line_5",
+      "name": "是我",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "是",
+          "我"
+        ],
+        "locks": {},
+        "events": [
+          "knock"
+        ]
+      }
+    },
+    {
+      "id": "line_6",
+      "name": "你在家吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "你",
+          "在家",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "knock"
+        ]
+      }
+    },
+    {
+      "id": "line_7",
+      "name": "我有点紧张",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "有点",
+          "紧张"
+        ],
+        "locks": {},
+        "events": [
+          "knock"
+        ]
+      }
+    },
+    {
+      "id": "line_8",
+      "name": "我忘了带花",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "忘了",
+          "带花"
+        ],
+        "locks": {},
+        "events": [
+          "knock"
+        ]
+      }
+    },
+    {
+      "id": "line_9",
+      "name": "你愿意嫁给我吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "你",
+          "愿意",
+          "嫁给",
+          "我",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "question",
+          "ask_again",
+          "ask_forgot",
+          "ask_tomorrow",
+          "ask_pause_line",
+          "ask_wait"
+        ]
+      }
+    },
+    {
+      "id": "line_10",
+      "name": "你愿意等我吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "你",
+          "愿意",
+          "等",
+          "我",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "question"
+        ]
+      }
+    },
+    {
+      "id": "line_11",
+      "name": "我忘了戒指",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "忘了",
+          "戒指"
+        ],
+        "locks": {},
+        "events": [
+          "question"
+        ]
+      }
+    },
+    {
+      "id": "line_12",
+      "name": "我愿意",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "愿意"
+        ],
+        "locks": {},
+        "events": [
+          "question",
+          "ask_reverse"
+        ]
+      }
+    },
+    {
+      "id": "line_13",
+      "name": "请等一下",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "请",
+          "等",
+          "一下"
+        ],
+        "locks": {},
+        "events": [
+          "question"
+        ]
+      }
+    },
+    {
+      "id": "line_14",
+      "name": "明天再来吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "明天",
+          "再",
+          "来",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "question",
+          "ask_wait"
+        ]
+      }
+    },
+    {
+      "id": "line_15",
+      "name": "明早就走吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "明早",
+          "就",
+          "走",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "ask_train"
+        ]
+      }
+    },
+    {
+      "id": "line_16",
+      "name": "我陪你走",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "陪你",
+          "走"
+        ],
+        "locks": {},
+        "events": [
+          "ask_decision"
+        ]
+      }
+    },
+    {
+      "id": "line_17",
+      "name": "我等你",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "等你"
+        ],
+        "locks": {},
+        "events": [
+          "ask_decision"
+        ]
+      }
+    },
+    {
+      "id": "line_18",
+      "name": "让我想想",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "让我",
+          "想想"
+        ],
+        "locks": {},
+        "events": [
+          "ask_decision"
+        ]
+      }
+    },
+    {
+      "id": "line_19",
+      "name": "我说到做到",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "说到",
+          "做到"
+        ],
+        "locks": {},
+        "events": [
+          "ask_heart"
+        ]
+      }
+    },
+    {
+      "id": "line_20",
+      "name": "一言为定",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "一言",
+          "为定"
+        ],
+        "locks": {},
+        "events": [
+          "ask_signal"
+        ]
+      }
+    },
+    {
+      "id": "line_21",
+      "name": "我来接你",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "来",
+          "接你"
+        ],
+        "locks": {},
+        "events": [
+          "ask_wink"
+        ]
+      }
+    },
+    {
+      "id": "line_22",
+      "name": "慢一点好吗",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "慢",
+          "一点",
+          "好吗"
+        ],
+        "locks": {},
+        "events": [
+          "ask_reverse"
+        ]
+      }
+    },
+    {
+      "id": "line_23",
+      "name": "我们一起说",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我们",
+          "一起",
+          "说"
+        ],
+        "locks": {},
+        "events": [
+          "ask_reverse",
+          "ask_pause_line"
+        ]
+      }
+    },
+    {
+      "id": "line_24",
+      "name": "一起吃饭",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "一起",
+          "吃饭"
+        ],
+        "locks": {},
+        "events": [
+          "ask_slow"
+        ]
+      }
+    },
+    {
+      "id": "line_25",
+      "name": "出去走走",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "出去",
+          "走走"
+        ],
+        "locks": {},
+        "events": [
+          "ask_slow"
+        ]
+      }
+    },
+    {
+      "id": "line_26",
+      "name": "每天一起回家",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "每天",
+          "一起",
+          "回家"
+        ],
+        "locks": {},
+        "events": [
+          "ask_vow"
+        ]
+      }
+    },
+    {
+      "id": "line_27",
+      "name": "明早去看海",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "明早",
+          "去",
+          "看海"
+        ],
+        "locks": {},
+        "events": [
+          "ask_vow"
+        ]
+      }
+    },
+    {
+      "id": "line_28",
+      "name": "那就拉钩",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "那就",
+          "拉钩"
+        ],
+        "locks": {},
+        "events": [
+          "ask_forgot"
+        ]
+      }
+    },
+    {
+      "id": "line_29",
+      "name": "我去找找",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "我",
+          "去",
+          "找找"
+        ],
+        "locks": {},
+        "events": [
+          "ask_forgot"
+        ]
+      }
+    },
+    {
+      "id": "line_30",
+      "name": "明天我带花",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "明天",
+          "我",
+          "带花"
+        ],
+        "locks": {},
+        "events": [
+          "ask_tomorrow"
+        ]
+      }
+    },
+    {
+      "id": "line_31",
+      "name": "再等一阵",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "再",
+          "等",
+          "一阵"
+        ],
+        "locks": {},
+        "events": [
+          "ask_tomorrow"
+        ]
+      }
+    },
+    {
+      "id": "line_32",
+      "name": "换你问我",
+      "kind": "line",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "换你",
+          "问我"
+        ],
+        "locks": {},
+        "events": [
+          "ask_pause_line",
+          "ask_wait"
+        ]
+      }
+    },
+    {
+      "kind": "line",
+      "id": "improvise",
+      "name": "你嫁给我了吗",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "你",
+          "嫁给",
+          "我",
+          "了",
+          "吗"
+        ],
+        "locks": {},
+        "events": [
+          "question"
+        ]
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": []
+}

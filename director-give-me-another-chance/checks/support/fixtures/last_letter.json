@@ -1,0 +1,3664 @@
+{
+  "version": 2,
+  "id": "last_letter",
+  "title": "最后一封信 · 工坊版",
+  "revision": 2,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "evening",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "送信人",
+      "control": "player",
+      "substitute": false
+    },
+    {
+      "id": "wife",
+      "name": "妻子",
+      "control": "npc",
+      "substitute": false
+    }
+  ],
+  "acts": [
+    {
+      "id": "evening",
+      "name": "最后一封信",
+      "entry": "knock",
+      "scenes": [
+        {
+          "id": "scene_0",
+          "name": "门外"
+        },
+        {
+          "id": "scene_1",
+          "name": "进屋"
+        },
+        {
+          "id": "scene_2",
+          "name": "消息"
+        },
+        {
+          "id": "scene_3",
+          "name": "追问"
+        },
+        {
+          "id": "scene_4",
+          "name": "交接"
+        },
+        {
+          "id": "scene_5",
+          "name": "谢幕"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 800,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "wife",
+            "x": 1280,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "kind": "Letter",
+            "id": "note",
+            "name": "丈夫的信",
+            "owner": "",
+            "hand": 0,
+            "x": 640,
+            "y": 480,
+            "bag": "lead"
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm",
+        "doors": [
+          {
+            "id": "front",
+            "name": "木门",
+            "x": 949,
+            "open": false
+          }
+        ],
+        "areas": [
+          {
+            "id": "inside",
+            "name": "屋内",
+            "x": 1110,
+            "y": 430,
+            "w": 236,
+            "h": 500,
+            "part": "hips"
+          }
+        ],
+        "patience": 100
+      },
+      "inherit": [],
+      "events": [
+        {
+          "id": "knock",
+          "name": "屋外的脚步",
+          "scene": "scene_0",
+          "pos": [
+            50,
+            630
+          ],
+          "prompt": "手搭上铜环，推门进屋",
+          "seconds": 24,
+          "effects": [],
+          "timeline": [
+            {
+              "at": 24,
+              "effect": {
+                "kind": "say",
+                "value": "妻子：外面是送信的吗？请进！"
+              }
+            }
+          ],
+          "routes": [
+            {
+              "id": "r_knock_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_knock_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_0"
+              },
+              "to": "porch_0",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_knock_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_1"
+              },
+              "to": "porch_1",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_knock_3",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_2"
+              },
+              "to": "porch_2",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_knock_4",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_3"
+              },
+              "to": "porch_3",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_knock_noise",
+              "when": {
+                "kind": "noise",
+                "role": "lead"
+              },
+              "to": "porch_noise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "porch_0",
+          "name": "门里的回应",
+          "scene": "scene_0",
+          "pos": [
+            425,
+            1220
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：谁呀？门没锁。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_0_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_porch_0_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.2
+              },
+              "to": "knock",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "porch_1",
+          "name": "门里的回应",
+          "scene": "scene_0",
+          "pos": [
+            425,
+            1515
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：是他的信吗？快进来！"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_1_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_porch_1_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.2
+              },
+              "to": "knock",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "porch_2",
+          "name": "门里的回应",
+          "scene": "scene_0",
+          "pos": [
+            425,
+            1810
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：在，在呢！"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_2_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_porch_2_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.2
+              },
+              "to": "knock",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "porch_3",
+          "name": "门里的回应",
+          "scene": "scene_0",
+          "pos": [
+            425,
+            2105
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：那……信还给我吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_3_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_porch_3_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.2
+              },
+              "to": "knock",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "enter",
+          "name": "过门槛",
+          "scene": "scene_1",
+          "pos": [
+            425,
+            630
+          ],
+          "prompt": "往右走进屋里",
+          "seconds": 18,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：请进！"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [
+            {
+              "at": 18,
+              "effect": {
+                "kind": "say",
+                "value": "妻子：别站在门口了。"
+              }
+            }
+          ],
+          "routes": [
+            {
+              "id": "r_enter_0",
+              "when": {
+                "kind": "area",
+                "role": "lead",
+                "ref": "inside"
+              },
+              "to": "unpack",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            }
+          ]
+        },
+        {
+          "id": "unpack",
+          "name": "他有消息吗",
+          "scene": "scene_1",
+          "pos": [
+            800,
+            630
+          ],
+          "prompt": "打开挎包，取出信",
+          "seconds": 26,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：他哪天回来？我去车站接他。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [
+            {
+              "at": 26,
+              "effect": {
+                "kind": "say",
+                "value": "妻子：你说的信呢？"
+              }
+            }
+          ],
+          "routes": [
+            {
+              "id": "r_unpack_0",
+              "when": {
+                "kind": "hold_prop",
+                "role": "lead",
+                "ref": "note"
+              },
+              "to": "respond",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 6
+            },
+            {
+              "id": "r_unpack_1",
+              "when": {
+                "kind": "bag",
+                "role": "lead",
+                "ref": "note",
+                "value": "completed"
+              },
+              "to": "respond",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 3,
+              "early": true
+            }
+          ]
+        },
+        {
+          "id": "respond",
+          "name": "该怎么告诉她",
+          "scene": "scene_2",
+          "pos": [
+            1175,
+            630
+          ],
+          "prompt": "读信后说出噩耗，或说「信给你」",
+          "seconds": 36,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：有他的消息吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [
+            {
+              "at": 25,
+              "effect": {
+                "kind": "say",
+                "value": "妻子：要不你说「信给你」，我自己看。"
+              }
+            }
+          ],
+          "routes": [
+            {
+              "id": "r_respond_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 46
+              },
+              "to": "silent",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            },
+            {
+              "id": "r_respond_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_4"
+              },
+              "to": "give_message",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_5"
+              },
+              "to": "answer_0",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_3",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_6"
+              },
+              "to": "answer_1",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_4",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_7"
+              },
+              "to": "answer_2",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_5",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_8"
+              },
+              "to": "answer_3",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_6",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_9"
+              },
+              "to": "answer_4",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_7",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_10"
+              },
+              "to": "answer_5",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_8",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_11"
+              },
+              "to": "answer_6",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_respond_noise",
+              "when": {
+                "kind": "noise",
+                "role": "lead"
+              },
+              "to": "end_noise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            },
+            {
+              "id": "r_respond_aside",
+              "when": {
+                "kind": "aside",
+                "role": "lead"
+              },
+              "to": "end_aside",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 1
+            }
+          ]
+        },
+        {
+          "id": "give_message",
+          "name": "把信递给她",
+          "scene": "scene_4",
+          "pos": [
+            1550,
+            335
+          ],
+          "prompt": "把信拿在手里，等她接稳",
+          "seconds": 15,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：好，递给我吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "receive",
+              "ref": "note"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_give_message_0",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "success"
+              },
+              "to": "end_handed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 8
+            },
+            {
+              "id": "r_give_message_1",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "interrupted"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_message_2",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "unavailable"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_message_3",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "busy"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_message_4",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "recover",
+          "name": "重新拿好信",
+          "scene": "scene_4",
+          "pos": [
+            1175,
+            40
+          ],
+          "prompt": "把信拿回手里，再和她说话",
+          "seconds": 15,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：慢一点，我没接到。"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_recover_0",
+              "when": {
+                "kind": "hold_prop",
+                "role": "lead",
+                "ref": "note"
+              },
+              "to": "respond",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_recover_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_silent",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_0",
+          "name": "如果末班车也没有他呢",
+          "scene": "scene_3",
+          "pos": [
+            1550,
+            925
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：如果末班车也没有他呢？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_0_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_1",
+          "name": "真的？那门外是谁？",
+          "scene": "scene_3",
+          "pos": [
+            1550,
+            1220
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：真的？那门外是谁？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_1_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_at_door",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_2",
+          "name": "我也去。你陪我等到几",
+          "scene": "scene_3",
+          "pos": [
+            1550,
+            1515
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：我也去。你陪我等到几点？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_2_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_3",
+          "name": "票在你手里，那他呢？",
+          "scene": "scene_3",
+          "pos": [
+            1550,
+            1810
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：票在你手里，那他呢？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_3_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_ticket",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_4",
+          "name": "那他什么时候回来？",
+          "scene": "scene_3",
+          "pos": [
+            1550,
+            2105
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：那他什么时候回来？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "cheer"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_4_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_hope",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_5",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            1550,
+            2400
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：原来……我等不到他了。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_5_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_answer_5_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "answer_6",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            1550,
+            2695
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：不会回来了……"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_answer_6_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_answer_6_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_hope",
+          "name": "给她一个归期",
+          "scene": "scene_3",
+          "pos": [
+            1925,
+            630
+          ],
+          "prompt": "说「明早」或改口",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_hope_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_12"
+              },
+              "to": "hope_reply_0",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_hope_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_13"
+              },
+              "to": "end_confess",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_hope_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_11"
+              },
+              "to": "hope_reply_2",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_hope_3",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_10"
+              },
+              "to": "hope_reply_3",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_hope_4",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_4"
+              },
+              "to": "give_hope",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_hope_5",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_hope",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "hope_reply_0",
+          "name": "明早几点？你陪我去吗",
+          "scene": "scene_3",
+          "pos": [
+            2300,
+            630
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：明早几点？你陪我去吗？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_hope_reply_0_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_promise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "hope_reply_2",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            2300,
+            1220
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：刚刚……你还说他活着。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_hope_reply_2_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_hope_reply_2_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "hope_reply_3",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            2300,
+            1515
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：车站……我昨天还去过。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_hope_reply_3_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_hope_reply_3_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "give_hope",
+          "name": "把信递给她",
+          "scene": "scene_4",
+          "pos": [
+            2300,
+            1810
+          ],
+          "prompt": "把信拿在手里，等她接稳",
+          "seconds": 15,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：好，递给我吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "receive",
+              "ref": "note"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_give_hope_0",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "success"
+              },
+              "to": "end_truth_letter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 8
+            },
+            {
+              "id": "r_give_hope_1",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "interrupted"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_hope_2",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "unavailable"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_hope_3",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "busy"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_hope_4",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_promise",
+          "name": "要陪她去吗",
+          "scene": "scene_3",
+          "pos": [
+            2675,
+            1220
+          ],
+          "prompt": "陪她去，或承认说谎",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_promise_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_14"
+              },
+              "to": "promise_reply_0",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_promise_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_13"
+              },
+              "to": "end_confess",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_promise_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_4"
+              },
+              "to": "give_promise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_promise_3",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_promise",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "promise_reply_0",
+          "name": "要是最后一班也没他呢",
+          "scene": "scene_3",
+          "pos": [
+            3050,
+            1220
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：要是最后一班也没他呢？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_promise_reply_0_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "give_promise",
+          "name": "把信递给她",
+          "scene": "scene_4",
+          "pos": [
+            3050,
+            1810
+          ],
+          "prompt": "把信拿在手里，等她接稳",
+          "seconds": 15,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：好，递给我吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "receive",
+              "ref": "note"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_give_promise_0",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "success"
+              },
+              "to": "end_truth_letter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 8
+            },
+            {
+              "id": "r_give_promise_1",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "interrupted"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_promise_2",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "unavailable"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_promise_3",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "busy"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_promise_4",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_ticket",
+          "name": "交代车票的来历",
+          "scene": "scene_3",
+          "pos": [
+            1925,
+            2400
+          ],
+          "prompt": "只剩一张，还是退票？",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_ticket_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_15"
+              },
+              "to": "ticket_reply_0",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_ticket_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_16"
+              },
+              "to": "end_return_ticket",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_ticket_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_11"
+              },
+              "to": "ticket_reply_2",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_ticket_3",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_4"
+              },
+              "to": "give_ticket",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_ticket_4",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_ticket",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ticket_reply_0",
+          "name": "他把座位让给你了？",
+          "scene": "scene_3",
+          "pos": [
+            2300,
+            2400
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：他把座位让给你了？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ticket_reply_0_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_one_seat",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ticket_reply_2",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            2300,
+            2990
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：所以，只有票回来了。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ticket_reply_2_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_ticket_reply_2_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "give_ticket",
+          "name": "把信递给她",
+          "scene": "scene_4",
+          "pos": [
+            2300,
+            3285
+          ],
+          "prompt": "把信拿在手里，等她接稳",
+          "seconds": 15,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：好，递给我吧。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "receive",
+              "ref": "note"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_give_ticket_0",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "success"
+              },
+              "to": "end_ticket_letter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 8
+            },
+            {
+              "id": "r_give_ticket_1",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "interrupted"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_ticket_2",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "unavailable"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_ticket_3",
+              "when": {
+                "kind": "result",
+                "role": "wife",
+                "ref": "note",
+                "value": "busy"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 0
+            },
+            {
+              "id": "r_give_ticket_4",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "recover",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_one_seat",
+          "name": "最后一个座位",
+          "scene": "scene_3",
+          "pos": [
+            2675,
+            2990
+          ],
+          "prompt": "说是，或陪她等车",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_one_seat_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_17"
+              },
+              "to": "end_one_seat",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_one_seat_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_18"
+              },
+              "to": "one_seat_reply_1",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_one_seat_2",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_19"
+              },
+              "to": "end_paper_boat",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_one_seat_3",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_one_seat",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "one_seat_reply_1",
+          "name": "如果一直等不到呢？",
+          "scene": "scene_3",
+          "pos": [
+            3050,
+            3285
+          ],
+          "prompt": "听她回答",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：如果一直等不到呢？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_one_seat_reply_1_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.45
+              },
+              "to": "ask_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_platform",
+          "name": "最后一班车要开了",
+          "scene": "scene_3",
+          "pos": [
+            3425,
+            1810
+          ],
+          "prompt": "陪她等，或劝她回家",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_platform_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_20"
+              },
+              "to": "end_platform_pair",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_platform_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_21"
+              },
+              "to": "end_empty_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_platform_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_platform",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "ask_at_door",
+          "name": "她要去开门了",
+          "scene": "scene_3",
+          "pos": [
+            1925,
+            3875
+          ],
+          "prompt": "告诉她门外是谁",
+          "seconds": 22,
+          "effects": [],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_ask_at_door_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_22"
+              },
+              "to": "end_wrong_door",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_at_door_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_23"
+              },
+              "to": "end_light_on",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_ask_at_door_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_at_door",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "silent",
+          "name": "迟疑",
+          "scene": "scene_2",
+          "pos": [
+            1550,
+            40
+          ],
+          "prompt": "说「信给你」或再说一次",
+          "seconds": 12,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：慢慢说，我在听。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_silent_0",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_4"
+              },
+              "to": "give_message",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_silent_1",
+              "when": {
+                "kind": "voice",
+                "role": "lead",
+                "ref": "phrase_11"
+              },
+              "to": "truth_late",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 5
+            },
+            {
+              "id": "r_silent_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "end_silent",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "truth_late",
+          "name": "噩耗",
+          "scene": "scene_2",
+          "pos": [
+            1925,
+            40
+          ],
+          "prompt": "拖动空手，扶住她的肩膀",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：不会回来了……"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "stagger"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_truth_late_0",
+              "when": {
+                "kind": "support",
+                "role": "lead",
+                "target_role": "wife"
+              },
+              "to": "end_caught",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 10
+            },
+            {
+              "id": "r_truth_late_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 4.5
+              },
+              "to": "end_missed",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_handed",
+          "name": "信交到了妻子手里，她选择",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            40
+          ],
+          "prompt": "信交到了妻子手里，她选择自己读",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：是他的字……我自己读。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_handed_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_silent",
+          "name": "全场屏息，等来一出默剧",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            335
+          ],
+          "prompt": "全场屏息，等来一出默剧",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：不说也好。我自己再等等。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_silent_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_caught",
+          "name": "噩耗传来，有人接住了她",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            630
+          ],
+          "prompt": "噩耗传来，有人接住了她",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：谢谢……让我靠一会儿。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_caught_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_missed",
+          "name": "信送到了，人没接住",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            925
+          ],
+          "prompt": "信送到了，人没接住",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：……"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "collapse"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_missed_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_confess",
+          "name": "她没有原谅那句善意的谎话",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            1220
+          ],
+          "prompt": "她没有原谅那句善意的谎话",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：我问了你两遍。你才肯说。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_confess_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_truth_letter",
+          "name": "她读完了你没敢说的那一行",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            1515
+          ],
+          "prompt": "她读完了你没敢说的那一行",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：最后一行……你刚才骗了我。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_truth_letter_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_hope",
+          "name": "末班车已过，她还在等",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            1810
+          ],
+          "prompt": "末班车已过，她还在等",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：不说也好。我再等一班。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_hope_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_promise",
+          "name": "说好了，明早一起去车站",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            2105
+          ],
+          "prompt": "说好了，明早一起去车站",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：那我自己去。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_promise_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_return_ticket",
+          "name": "她把票退了，买了两碗热面",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            2400
+          ],
+          "prompt": "她把票退了，买了两碗热面",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：够买两碗面。坐下，趁热吃。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_return_ticket_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_ticket_letter",
+          "name": "两张纸拼出了一次告别",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            2695
+          ],
+          "prompt": "两张纸拼出了一次告别",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：信说让我看背面……是他的笔迹。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_ticket_letter_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_ticket",
+          "name": "一张返程票，两个人的等待",
+          "scene": "scene_5",
+          "pos": [
+            4175,
+            2990
+          ],
+          "prompt": "一张返程票，两个人的等待",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：算了，票你留着。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_ticket_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_one_seat",
+          "name": "只有一个座位，他让给了你",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            40
+          ],
+          "prompt": "只有一个座位，他让给了你",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：那就替他好好活着。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_one_seat_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_paper_boat",
+          "name": "他们把车票折成了一只船",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            335
+          ],
+          "prompt": "他们把车票折成了一只船",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：他小时候也这么折。这里要压平。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "wave"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_paper_boat_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_platform_pair",
+          "name": "末班车开走，长椅上还有两",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            630
+          ],
+          "prompt": "末班车开走，长椅上还有两个人",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：往边上坐坐，给我留个位置。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_platform_pair_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_empty_platform",
+          "name": "广播停了，她最后一个离开",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            925
+          ],
+          "prompt": "广播停了，她最后一个离开站台",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：等广播停了，我们就走。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_empty_platform_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_platform",
+          "name": "站台见，谁也没说是哪一天",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            1220
+          ],
+          "prompt": "站台见，谁也没说是哪一天",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：天亮前，我还想再等等。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_platform_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_wrong_door",
+          "name": "门牌没错，回来的人却不是",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            1515
+          ],
+          "prompt": "门牌没错，回来的人却不是他",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：我把你的脚步听成他的了。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_wrong_door_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_light_on",
+          "name": "从今夜起，门灯为归家的人",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            1810
+          ],
+          "prompt": "从今夜起，门灯为归家的人亮",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：好。你回去的路也能亮一点。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_light_on_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_at_door",
+          "name": "门开着，她等了一整夜",
+          "scene": "scene_5",
+          "pos": [
+            4550,
+            2105
+          ],
+          "prompt": "门开着，她等了一整夜",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：门别关，他没带钥匙。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "sad"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_at_door_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_noise",
+          "name": "一句也没听懂，她却点了头",
+          "scene": "scene_5",
+          "pos": [
+            1855,
+            4125
+          ],
+          "prompt": "一句也没听懂，她却点了头",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：慢慢说，我在听。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "concern"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_noise_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "end_aside",
+          "name": "送信人临场改词，结局成谜",
+          "scene": "scene_5",
+          "pos": [
+            2245,
+            4125
+          ],
+          "prompt": "送信人临场改词，结局成谜",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：他到底还回不回来？"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "look"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_end_aside_0",
+              "when": {
+                "kind": "timeout",
+                "seconds": 3.4
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        },
+        {
+          "id": "porch_noise",
+          "name": "隔门听不清",
+          "scene": "scene_0",
+          "pos": [
+            390,
+            4125
+          ],
+          "prompt": "推开门",
+          "seconds": 0,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "妻子：外面风大，听不清。"
+            },
+            {
+              "kind": "npc",
+              "role": "wife",
+              "target_role": "lead",
+              "value": "listen"
+            }
+          ],
+          "timeline": [],
+          "routes": [
+            {
+              "id": "r_porch_noise_0",
+              "when": {
+                "kind": "door",
+                "role": "lead",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "enter",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": 20
+            },
+            {
+              "id": "r_porch_noise_1",
+              "when": {
+                "kind": "timeout",
+                "seconds": 2.2
+              },
+              "to": "knock",
+              "mode": "jump",
+              "limit": 1,
+              "cooldown": 0,
+              "priority": -10
+            }
+          ]
+        }
+      ],
+      "rules": [],
+      "synopsis": "她一直在等丈夫回家。推门进屋，从挎包取出信。读完后，告诉她「他不会回来了」，或者说「信给你」，让她自己读。"
+    }
+  ],
+  "assets": [
+    {
+      "kind": "line",
+      "id": "phrase_0",
+      "name": "有人在吗",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "有人",
+          "在吗"
+        ],
+        "match": "exact",
+        "events": [
+          "knock"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_1",
+      "name": "我来送信",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "来",
+          "送信"
+        ],
+        "match": "exact",
+        "events": [
+          "knock"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_2",
+      "name": "请问有人吗",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "请",
+          "问",
+          "有人吗"
+        ],
+        "match": "exact",
+        "events": [
+          "knock"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_3",
+      "name": "我走错了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "走错",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "knock"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_4",
+      "name": "信给你",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "信",
+          "给",
+          "你"
+        ],
+        "match": "exact",
+        "events": [
+          "respond",
+          "ask_hope",
+          "ask_promise",
+          "ask_ticket",
+          "silent"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_5",
+      "name": "我去车站等他",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "去",
+          "车站",
+          "等",
+          "他"
+        ],
+        "match": "exact",
+        "events": [
+          "respond"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_6",
+      "name": "他回来了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "他",
+          "回来",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "respond"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_7",
+      "name": "他去车站了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "他",
+          "去",
+          "车站",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "respond"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_8",
+      "name": "他把返程的车票留给了我",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "他",
+          "把",
+          "返程的",
+          "车票",
+          "留给了",
+          "我"
+        ],
+        "match": "exact",
+        "events": [
+          "respond"
+        ],
+        "locks": {
+          "车票": {
+            "letter": "note",
+            "clue": "车票"
+          }
+        }
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_9",
+      "name": "他还活着",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "他",
+          "还",
+          "活着"
+        ],
+        "match": "exact",
+        "events": [
+          "respond"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_10",
+      "name": "请别再去车站等他了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "请",
+          "别",
+          "再",
+          "去",
+          "车站",
+          "等",
+          "他",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "respond",
+          "ask_hope"
+        ],
+        "locks": {
+          "车站": {
+            "letter": "note",
+            "clue": "车站"
+          }
+        }
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_11",
+      "name": "他不会回来了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "他",
+          "不会",
+          "回来",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "respond",
+          "ask_hope",
+          "ask_ticket",
+          "silent"
+        ],
+        "locks": {
+          "不会": {
+            "letter": "note",
+            "clue": "不会"
+          }
+        }
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_12",
+      "name": "明早回来",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "明早",
+          "回来"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_hope"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_13",
+      "name": "我说谎了",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "说谎",
+          "了"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_hope",
+          "ask_promise"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_14",
+      "name": "我陪你去",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "陪你",
+          "去"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_promise"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_15",
+      "name": "只剩一张",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "只剩",
+          "一张"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_ticket"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_16",
+      "name": "把票退了吧",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "把票",
+          "退了",
+          "吧"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_ticket"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_17",
+      "name": "是他让我坐的",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "是",
+          "他让我坐的"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_one_seat"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_18",
+      "name": "我陪你等",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我",
+          "陪你",
+          "等"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_one_seat"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_19",
+      "name": "把票折成小船",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "把票",
+          "折成",
+          "小船"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_one_seat"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_20",
+      "name": "一起等到天亮",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "一起",
+          "等到",
+          "天亮"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_platform"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_21",
+      "name": "我们回家吧",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "我们",
+          "回家",
+          "吧"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_platform"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_22",
+      "name": "是我送信的",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "是我",
+          "送信的"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_at_door"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "phrase_23",
+      "name": "留盏灯吧",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "留盏",
+          "灯",
+          "吧"
+        ],
+        "match": "exact",
+        "events": [
+          "ask_at_door"
+        ],
+        "locks": {}
+      }
+    },
+    {
+      "kind": "line",
+      "id": "improvise",
+      "name": "请等我",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "请",
+          "等",
+          "我"
+        ],
+        "locks": {},
+        "events": [
+          "respond"
+        ]
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": []
+}

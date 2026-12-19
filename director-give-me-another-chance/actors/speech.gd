@@ -13,12 +13,32 @@ var branches := {}
 var known := {}
 var words: Array[String] = []
 var spoken := 0
+const Lines = preload("res://workshop/core/lines.gd")
+var sources := []
+var memory_clues := {}
+var terminal := false
+var page := 0
+const MORE := "翻页 ›"
+
+func use_script(rows: Array, clues: Dictionary) -> void:
+	sources = rows
+	memory_clues = clues
+	page = 0
+	clear()
+
+func ends_here() -> bool:
+	if spoken!=words.size(): return false
+	return terminal if not sources.is_empty() else not branches.has("".join(words))
+
 
 
 func _init() -> void:
 	build(PATHS)
 
 func build(paths, revealed := false) -> void:
+	sources = []
+	terminal = false
+	page = 0
 	branches.clear()
 	known.clear()
 	for path in paths:
@@ -59,11 +79,29 @@ func remember(memory: Dictionary) -> void:
 
 
 func choices() -> Array:
+	if not sources.is_empty():
+		var options := Lines.options(sources,words,memory_clues)
+		known = options.known
+		terminal = options.terminal
+		var result: Array = options.choices
+		if result.size()>Lines.CAPACITY:
+			known[MORE] = true
+			var start := (page % ceili(result.size()/6.0))*6
+			result = result.slice(start,start+6)
+			result.append(MORE)
+		return result
 	if spoken < words.size(): return branches.get("".join(words),[])
 	return branches.get("".join(words),branches[""])
 
 
 func choose(word: String) -> bool:
+	if not sources.is_empty():
+		if word not in choices() or not known.has(word): return false
+		if word==MORE: page+=1
+		else:
+			words.append(word)
+			page = 0
+		return true
 	if not known.has(word) or not word in choices(): return false
 	if not branches.has("".join(words)):
 		if spoken < words.size(): return false
@@ -73,10 +111,12 @@ func choose(word: String) -> bool:
 
 
 func undo() -> void:
+	page = 0
 	if spoken < words.size(): words.pop_back()
 
 
 func clear() -> void:
+	page = 0
 	words.clear()
 	spoken = 0
 

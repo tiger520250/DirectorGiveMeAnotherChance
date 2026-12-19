@@ -1,0 +1,389 @@
+{
+  "version": 2,
+  "id": "satchel",
+  "title": "挎包里的急信",
+  "revision": 1,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "letter",
+  "roles": [
+    {
+      "id": "lead",
+      "name": "报信人",
+      "control": "player",
+      "substitute": false
+    }
+  ],
+  "acts": [
+    {
+      "id": "letter",
+      "name": "第一幕 · 来信",
+      "entry": "unpack",
+      "scenes": [
+        {
+          "id": "desk",
+          "name": "一封急信"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "kind": "Letter",
+            "id": "note",
+            "name": "急信",
+            "owner": "",
+            "hand": 0,
+            "x": 640,
+            "y": 480,
+            "bag": "lead"
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "events": [
+        {
+          "id": "unpack",
+          "name": "取信",
+          "scene": "desk",
+          "prompt": "手搭上包扣，取出急信",
+          "pos": [
+            32,
+            58
+          ],
+          "seconds": 0,
+          "effects": [],
+          "routes": [
+            {
+              "id": "unpack_note",
+              "when": {
+                "kind": "bag",
+                "role": "lead",
+                "ref": "note",
+                "value": "completed"
+              },
+              "to": "open",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "open",
+          "scene": "desk",
+          "name": "拆信",
+          "prompt": "打开手里的急信",
+          "routes": [
+            {
+              "id": "opened",
+              "when": {
+                "kind": "detail",
+                "ref": "note",
+                "role": "lead",
+                "value": "opened"
+              },
+              "to": "read",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 0,
+          "effects": [],
+          "pos": [
+            425,
+            80
+          ],
+          "timeline": []
+        },
+        {
+          "id": "read",
+          "scene": "desk",
+          "name": "读信",
+          "prompt": "用眼睛读完这封信",
+          "routes": [
+            {
+              "id": "finished",
+              "when": {
+                "kind": "read",
+                "ref": "note",
+                "role": "lead"
+              },
+              "to": "answer",
+              "mode": "jump",
+              "priority": 5,
+              "limit": 1,
+              "cooldown": 0
+            },
+            {
+              "id": "left",
+              "when": {
+                "kind": "detail",
+                "ref": "note",
+                "role": "lead",
+                "value": "cancelled"
+              },
+              "to": "open",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 0,
+          "effects": [],
+          "pos": [
+            845,
+            80
+          ],
+          "timeline": []
+        }
+      ],
+      "rules": [],
+      "synopsis": "包里有封急信。把手搭到包扣上，点它，打开挎包取出信，读完再传话。"
+    },
+    {
+      "id": "reply",
+      "name": "第二幕 · 回话",
+      "entry": "answer",
+      "scenes": [
+        {
+          "id": "front",
+          "name": "站台钟声"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "lead",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [
+        {
+          "field": "words",
+          "role": "lead"
+        }
+      ],
+      "events": [
+        {
+          "id": "answer",
+          "scene": "front",
+          "name": "报信",
+          "prompt": "说「别去车站」或「等我」",
+          "routes": [
+            {
+              "id": "stop",
+              "when": {
+                "kind": "voice",
+                "ref": "warn",
+                "role": "lead"
+              },
+              "to": "stopped",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            },
+            {
+              "id": "wait",
+              "when": {
+                "kind": "voice",
+                "ref": "delay",
+                "role": "lead"
+              },
+              "to": "waited",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            },
+            {
+              "id": "past",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 35,
+          "effects": [],
+          "pos": [
+            50,
+            80
+          ],
+          "timeline": []
+        },
+        {
+          "id": "stopped",
+          "scene": "front",
+          "name": "追上了",
+          "prompt": "她停下了脚步。",
+          "routes": [
+            {
+              "id": "end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 2.5,
+          "effects": [
+            {
+              "kind": "applause"
+            },
+            {
+              "kind": "say",
+              "value": "她在街角停下了脚步。"
+            }
+          ],
+          "pos": [
+            470,
+            30
+          ],
+          "timeline": []
+        },
+        {
+          "id": "waited",
+          "scene": "front",
+          "name": "约定",
+          "prompt": "她还在等你。",
+          "routes": [
+            {
+              "id": "later",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 2.5,
+          "effects": [
+            {
+              "kind": "say",
+              "value": "「好，我就在这里等。」"
+            }
+          ],
+          "pos": [
+            470,
+            250
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss",
+          "scene": "front",
+          "name": "末班车",
+          "prompt": "车开走了。",
+          "routes": [
+            {
+              "id": "late",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "seconds": 2.5,
+          "effects": [
+            {
+              "kind": "sigh"
+            }
+          ],
+          "pos": [
+            470,
+            470
+          ],
+          "timeline": []
+        }
+      ],
+      "rules": [],
+      "synopsis": "把信里的消息告诉等车的人，或请她再等一会儿。"
+    }
+  ],
+  "assets": [
+    {
+      "kind": "line",
+      "id": "warn",
+      "name": "劝她别去",
+      "data": {
+        "role": "lead",
+        "mode": "path",
+        "words": [
+          "别",
+          "去",
+          "车站"
+        ],
+        "match": "exact",
+        "locks": {
+          "车站": {
+            "letter": "note",
+            "clue": "车站"
+          }
+        }
+      }
+    },
+    {
+      "kind": "line",
+      "id": "delay",
+      "name": "请她等一等",
+      "data": {
+        "role": "lead",
+        "mode": "bank",
+        "words": [
+          "请",
+          "等",
+          "我"
+        ],
+        "match": "keywords",
+        "keywords": [
+          "等",
+          "我"
+        ],
+        "locks": {}
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": []
+}

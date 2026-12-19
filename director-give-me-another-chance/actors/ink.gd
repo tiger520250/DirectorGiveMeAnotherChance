@@ -5,6 +5,16 @@ extends RefCounted
 const DOT = preload("res://actors/spot.png")
 const SHADOW = preload("res://actors/shadow.png")
 
+# 门缝、翻盖、进度条都可能缩到不足一像素。此时原生抗锯齿内缩会产生负尺寸。
+# 空区域不画；细条用覆盖率淡出，保持中心位置，避免闪出一条实线。
+static func animated_rect(c: CanvasItem, rect: Rect2, color: Color) -> void:
+	if not rect.has_area(): return
+	var size := rect.size.max(Vector2.ONE)
+	if size != rect.size:
+		color.a *= rect.get_area() / (size.x * size.y)
+		rect = Rect2(rect.get_center() - size * 0.5, size)
+	c.draw_rect(rect, color, true, -1, true)
+
 static func disc(c: CanvasItem, at: Vector2, r: float, color: Color) -> void:
 	if not OS.has_feature("android"):
 		c.draw_circle(at, r, color, true, -1, true)

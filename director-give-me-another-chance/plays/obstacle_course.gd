@@ -16,6 +16,18 @@ const CHECKS := [
 const ITEMS := {"Cup":Vector2(785,652.5)}
 const LINES := ["让路 我 来 了","让路 我 先 走","等等 我 还没 准备好","我 来 报名","追 得 上 我 吗","终点 见","加油 别 掉队"]
 
+# 每场独立持有布置。默认作品仍从常量构造，运行时不改共享数组。
+var start_x:=START
+var finish_x:=FINISH
+var seconds:=SECONDS
+var count_in:=COUNT_IN
+var gates:=CHECKS.duplicate(true)
+var items:=ITEMS.duplicate(true)
+var lines:=LINES.duplicate()
+
+static func beam_size(gate:Dictionary) -> Vector2:
+	return Vector2(gate.get("width",BEAM_WIDTH),gate.get("bottom",BEAM_BOTTOM))
+
 # 返回角色编号，不按主客机编号排位。只有两人都未到终点时才按检查点和最远距离比较。
 static func rank(times:Array,steps:Array,best:Array) -> int:
 	if times[0]>=0 or times[1]>=0:

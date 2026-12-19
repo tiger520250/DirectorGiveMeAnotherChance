@@ -7,7 +7,7 @@ const House = preload("res://theatre/house_motion.gd")
 const TEAR_TIME := 0.43
 var torn := ""
 var tear := 0.0
-const LABELS := {"start":"开始排练", "bill":"正式演出", "skin":"换套戏服", "lan":"局域网", "depart":"离开舞台", "exit":"退出"}
+const LABELS := {"workshop":"剧本工坊", "start":"开始排练", "bill":"正式演出", "skin":"换套戏服", "lan":"局域网", "depart":"离开舞台", "exit":"退出"}
 const INK := Color("111620")
 const CREAM := Color("fff0c7")
 const SUN := Color("ffbe32")
@@ -95,21 +95,11 @@ func advance(dt: float) -> void:
 	tracking = held
 	queue_redraw()
 
-func _star(c: Node2D, at: Vector2, size: float, color: Color, angle := 0.0) -> void:
-	var points := PackedVector2Array()
-	for i in 8:
-		points.append(at+Vector2.UP.rotated(angle+i*PI/4)*(size if i%2==0 else 0.26*size))
-	InkStamp.fill(c, points,color)
+func _star(c:Node2D,at:Vector2,size:float,color:Color,angle:=0.0) -> void:
+	House.star(c,at,size,color,angle)
 
 func _draw() -> void:
-	var center := sun.position+Vector2(0,72)
-	house.scenery(self,stage.time,center)
-	draw_texture_rect(pool.texture,Rect2(pool.position-pool.texture.get_size()*pool.scale*0.5,pool.texture.get_size()*pool.scale),false)
-	for i in 42:
-		var h := fposmod(73*i+age*(12+3*(i%7)),470.0)
-		var p := center + Vector2((i*113)%597-298+sin(age+i)*16,226-h)
-		var fade := sin(PI*h/470.0)*smoothstep(260,340,p.distance_to(center))
-		if fade>0.02: InkStamp.disc(self, p,1.8+i%3,Color(CREAM,fade*0.85))
+	house.scenery(self,stage.time,sun.position+Vector2(0,72),age,sun.scale,sun.modulate,pool.position,pool.scale)
 	if not title.visible: return
 	for i in 2:
 		var end := title.transform*Vector2(-270 if i==0 else 232,-98 if i==0 else 5)
@@ -173,6 +163,9 @@ func ticket(c, key: String, rect: Rect2) -> void:
 		if key=="skin":
 			InkStamp.arc(c, Vector2(-64,-11),5,PI,TAU*1.25,12,INK,3,true)
 			InkStamp.stroke(c, [Vector2(-64,-7),Vector2(-64,-4),Vector2(-83,9),Vector2(-45,9),Vector2(-64,-4)],INK,3,true)
+		elif key=="workshop":
+			c.draw_rect(Rect2(-80,-14,24,28),INK,false,3,true)
+			for i in 3: c.draw_line(Vector2(-75,-7+i*7),Vector2(-62,-7+i*7),INK,2,true)
 		elif key=="lan":
 			for side in [-1,1]:
 				var head := Vector2(-65+side*10,-8)

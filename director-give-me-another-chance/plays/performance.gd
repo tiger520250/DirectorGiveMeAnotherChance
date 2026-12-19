@@ -144,14 +144,15 @@ func begin() -> void:
 
 # 只测量掌心到道具的距离，不修改姿势。场景坐标随舞台卷动。
 func contact_hand(key: String) -> int:
-	if stage.body.fallen: return -1
+	var actor=stage.pointer.body
+	if actor.fallen: return -1
 	var door = stage.get_node("Door")
 	var target: Vector2 = stage.hud.bag_clasp() if key=="bag" else door.KNOCKER+door.position
 	var reach := 44.0 if key=="bag" else 55.0
 	var hand := -1
 	for i in 2:
-		if stage.body.pinned[i] or stage.body.carrying[i] or i in stage.props.bindings: continue
-		var distance: float = (stage.body.controls[i]+stage.body.position).distance_to(target)
+		if actor.pinned[i] or actor.carrying[i] or (actor==stage.body and i in stage.props.bindings): continue
+		var distance: float = (actor.controls[i]+stage.body.position).distance_to(target)
 		if distance <= reach:
 			reach = distance
 			hand = i

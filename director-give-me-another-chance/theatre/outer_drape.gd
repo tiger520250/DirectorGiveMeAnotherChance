@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 ## The proscenium stays at 1600 x 900. Only the fabric outside its trim expands.
 const FRAME = preload("res://theatre/art/proscenium/frame.png")

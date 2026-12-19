@@ -1,0 +1,200 @@
+{
+  "version": 2,
+  "id": "porters",
+  "title": "最后一件行李",
+  "revision": 2,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "left",
+      "name": "左侧搬运工",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "right",
+      "name": "右侧搬运工",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "assets": [],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "赶上末班车",
+      "synopsis": "发车铃快响了。你们一人抓住木箱的一边，合力搬稳，别让它掉下来。",
+      "entry": "serve",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 686,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 1030,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "luggage",
+            "kind": "Crate",
+            "name": "行李箱",
+            "x": 858,
+            "y": 610,
+            "owner": "",
+            "hand": 0
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "serve",
+          "name": "合力搬行李",
+          "scene": "foyer",
+          "prompt": "合抬木箱，保持两秒",
+          "role_prompts": {
+            "left": "抓住左侧箱沿，合抬两秒",
+            "right": "抓住右侧箱沿，合抬两秒"
+          },
+          "seconds": 40,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "accept",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "lift_prop",
+                    "ref": "luggage",
+                    "role": "left",
+                    "seconds": 2
+                  },
+                  {
+                    "kind": "lift_prop",
+                    "ref": "luggage",
+                    "role": "right",
+                    "seconds": 2
+                  }
+                ]
+              },
+              "to": "thanks",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "thanks",
+          "name": "准点发车",
+          "scene": "foyer",
+          "prompt": "行李已装好",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "正好赶上，开车！"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "leave",
+          "name": "迟到一步",
+          "scene": "foyer",
+          "prompt": "错过了末班车",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "车走了，箱子还在站台上。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

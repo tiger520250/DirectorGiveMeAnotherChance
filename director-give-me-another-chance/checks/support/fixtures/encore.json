@@ -1,0 +1,233 @@
+{
+  "version": 2,
+  "id": "encore",
+  "title": "再来一次",
+  "revision": 1,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "left",
+      "name": "指挥",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "right",
+      "name": "报幕员",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "assets": [
+    {
+      "id": "wave",
+      "name": "举起一只手",
+      "kind": "action",
+      "data": {
+        "builtin": "raise"
+      }
+    },
+    {
+      "id": "grin",
+      "kind": "face",
+      "name": "微笑",
+      "data": {
+        "builtin": "smile"
+      }
+    },
+    {
+      "id": "call",
+      "kind": "line",
+      "name": "再来一次",
+      "data": {
+        "role": "right",
+        "mode": "path",
+        "match": "exact",
+        "words": [
+          "再",
+          "来",
+          "一次"
+        ],
+        "locks": {}
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "相见",
+      "synopsis": "报幕员先微笑，连说两遍「再来一次」。指挥听到第二遍再举手。",
+      "entry": "serve",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 680,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 1100,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "serve",
+          "name": "再来一次",
+          "scene": "foyer",
+          "prompt": "微笑，连说两遍「再来一次」，再举手",
+          "role_prompts": {
+            "left": "等报幕员说完两遍，再举手",
+            "right": "先微笑，再说两遍「再来一次」"
+          },
+          "seconds": 35,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "accept",
+              "when": {
+                "kind": "sequence",
+                "children": [
+                  {
+                    "kind": "face",
+                    "role": "right",
+                    "ref": "grin",
+                    "seconds": 0.4
+                  },
+                  {
+                    "kind": "voice",
+                    "role": "right",
+                    "ref": "call"
+                  },
+                  {
+                    "kind": "voice",
+                    "role": "right",
+                    "ref": "call"
+                  },
+                  {
+                    "kind": "action",
+                    "ref": "wave",
+                    "role": "left",
+                    "seconds": 0.5
+                  }
+                ]
+              },
+              "to": "thanks",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "thanks",
+          "name": "默契",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "再来一遍！"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "leave",
+          "name": "错过了",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "舞台上只剩下回声。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

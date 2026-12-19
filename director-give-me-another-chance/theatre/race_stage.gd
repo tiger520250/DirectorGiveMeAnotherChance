@@ -11,6 +11,7 @@ const Sheet=preload("res://theatre/cue_sheet.gd")
 var cue_age:=0.0
 var cue_index:=-1
 var race
+var course:Course
 var layers:={}
 var local_copies:={}
 var replica
@@ -20,6 +21,7 @@ var detail_kind:=""
 
 class Barrier extends Node2D:
 	var kind:String
+	var beam:Vector2
 	var skin
 	var target_face
 	var points:PackedVector2Array
@@ -56,36 +58,7 @@ class Barrier extends Node2D:
 			Door.paint(self,amount,0.0,clock)
 			return
 		var low:=kind=="crawl"
-		var width:=Course.BEAM_WIDTH if low else 92.0
-		var y:=Course.BEAM_BOTTOM-6 if low else 621.0
-		y=lerpf(y,254.0 if low else 228.0,smoothstep(0,1,amount))
-		var x:=Door.KNOCKER.x
-		for side in [-1,1]:
-			var a:=Vector2(x+side*(width/2-15),y-45)
-			draw_line(Vector2(a.x,-16),a,INK,10,true)
-			draw_line(Vector2(a.x,-16),a,GOLD,3,true)
-		var r:=Rect2(x-width/2,y-61,width,61)
-		draw_rect(r.grow(6),INK,true,-1,true)
-		draw_rect(r,RED,true,-1,true)
-		for i in (6 if low else 2):
-			var a:=r.position+Vector2(7+39*i,55)
-			draw_line(a,a+Vector2(24,-49),PAPER,13,true)
-		if low:
-			var top:=Vector2(x,y-113)
-			draw_rect(Rect2(top-Vector2(width/2+6,53),Vector2(width+12,108)),INK,true,-1,true)
-			draw_rect(Rect2(top-Vector2(width/2,47),Vector2(width,96)),GOLD,true,-1,true)
-			# 侧身匍匐的剪影和向下的活动箭头。
-			draw_circle(top+Vector2(39,-10),15,INK,true,-1,true)
-			draw_line(top-Vector2(34,8),top+Vector2(20,-8),INK,21,true)
-			for path in [[-67,24,-44,5,-27,-8,-7,23,-38,24],[14,-9,37,23,67,23]]:
-				var pts:=PackedVector2Array()
-				for j in range(0,path.size(),2): pts.append(top+Vector2(path[j],path[j+1]))
-				draw_polyline(pts,INK,10,true)
-			for side in [-1,1]:
-				var arrow:=top+Vector2(side*89,7+sin(clock*4)*5)
-				draw_line(arrow-Vector2(0,32),arrow,RED,7,true)
-				draw_polyline([arrow-Vector2(13,11),arrow+Vector2(0,3),arrow+Vector2(13,-11)],RED,7,true)
-			return
+		preload("res://theatre/beam_art.gd").paint(self,Door.KNOCKER.x,beam.x if low else 92.0,beam.y if low else 627.0,clock,amount,low)
 
 	func _disc(p:Vector2,r:float,col:Color) -> void:
 		draw_circle(p,r+5,INK,true,-1,true)
@@ -137,12 +110,14 @@ class Barrier extends Node2D:
 
 func build(match_state) -> void:
 	race=match_state
+	course=race.course
 	name="Course"
-	for g in Course.CHECKS:
+	for g in course.gates:
 		var pair:=[]
 		for j in 2:
 			var gate:=Barrier.new()
 			gate.kind=g.kind
+			gate.beam=Course.beam_size(g)
 			match g.kind:
 				"face":
 					gate.skin=race.stage.body.rig.skin
@@ -223,12 +198,12 @@ func refresh() -> void:
 
 func _draw() -> void:
 	if not race: return
-	for i in range(350,int(Course.FINISH)+220,95):
+	for i in range(int(course.start_x)-150,int(course.finish_x)+220,95):
 		var p:=Vector2(i,705)
 		if absf(i-theatre.scroll-800)>825: continue
 		draw_polyline([p+Vector2(-8,-9),p+Vector2(5,0),p+Vector2(-8,9)],Color(PAPER,0.7),5,true)
-	for x in [Course.START,Course.FINISH]:
-		var goal:bool=x==Course.FINISH
+	for x in [course.start_x,course.finish_x]:
+		var goal:bool=x==course.finish_x
 		var pole:=Vector2(x if goal else x+75,164)
 		draw_line(pole-Vector2(0,9),Vector2(x,692),INK,8,true)
 		draw_line(pole-Vector2(0,9),Vector2(x,692),PAPER,3,true)
@@ -323,7 +298,7 @@ func _instruction(c,d,g:Dictionary) -> void:
 	var pose:bool=g.kind in ["pose","face"]
 	Sheet.paper(c,at,swing,239 if pose else 148)
 	c._text("闯 关 单",Vector2(87,32),26,PAPER)
-	c._text("%02d / %02d"%[cue_index+1,Course.CHECKS.size()],Vector2(212,32),21,PAPER)
+	c._text("%02d / %02d"%[cue_index+1,course.gates.size()],Vector2(212,32),21,PAPER)
 	c._text(g.title,Vector2(143,82),29,INK)
 	var msg:String=race.hint if race.hint!="" else g.hint
 	c._text(msg,Vector2(143,119),mini(22,245/maxi(1,msg.length())),BLUE)
@@ -357,14 +332,14 @@ func hud(c,d) -> void:
 		var col:=RED if mine else BLUE
 		c._shape(q.grow(4),INK)
 		c._shape(q,PAPER)
-		var what:String="完赛" if r.times[i]>=0 else "%d / %d"%[r.steps[i],Course.CHECKS.size()]
+		var what:String="完赛" if r.times[i]>=0 else "%d / %d"%[r.steps[i],course.gates.size()]
 		c._text(d.Book.ROLES[i]+(" · 你" if mine else " · 对手"),p+Vector2(-66,-13),25,col)
 		c._text(what,p+Vector2(104,-13),23,INK)
 		c.draw_line(p+Vector2(-142,19),p+Vector2(142,19),INK,6,true)
-		var fraction:=clampf((r.positions[i]-Course.START)/(Course.FINISH-Course.START),0,1)
+		var fraction:=clampf((r.positions[i]-course.start_x)/(course.finish_x-course.start_x),0,1)
 		c.draw_line(p+Vector2(-142,19),p+Vector2(-142+284*fraction,19),col,6,true)
-		for x in Course.CHECKS:
-			c.draw_circle(p+Vector2(-142+284*(x.x-Course.START)/(Course.FINISH-Course.START),19),5,INK,true,-1,true)
+		for x in course.gates:
+			c.draw_circle(p+Vector2(-142+284*(x.x-course.start_x)/(course.finish_x-course.start_x),19),5,INK,true,-1,true)
 		c.draw_circle(p+Vector2(-142+284*fraction,19),10,col,true,-1,true)
 	if r.near() and g.get("kind")=="door" and not r.watching: c._shine(r.door_point(),42,r.ready_hand())
 	var label:=""
@@ -392,7 +367,7 @@ func results(c,d) -> void:
 	c._text(title,Vector2(800,320),52,RED)
 	for i in 2:
 		if d.solo and i!=d.me: continue
-		var text:String="%.2f 秒"%race.times[i] if race.times[i]>=0 else "未完赛  ·  %d 关  ·  %d%%"%[race.steps[i],int(100*clampf((race.best[i]-Course.START)/(Course.FINISH-Course.START),0,1))]
+		var text:String="%.2f 秒"%race.times[i] if race.times[i]>=0 else "未完赛  ·  %d 关  ·  %d%%"%[race.steps[i],int(100*clampf((race.best[i]-course.start_x)/(course.finish_x-course.start_x),0,1))]
 		c._text(d.Book.ROLES[i]+("（你）" if i==d.me else "（对手）")+"    "+text,Vector2(800,395 if d.solo else 395+48*i),27,INK)
 	if d.solo: return
 	c._text("时间到 · 先比过关数，再比最远距离" if race.time_left<=0 else "全员冲线",Vector2(800,503),23,BLUE)

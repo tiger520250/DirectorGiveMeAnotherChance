@@ -1,0 +1,8 @@
+# Local builds, documentation and developer tools
+/Builds/
+/docs/
+/tools/
+
+# IDE and local Godot user data
+/.idea/
+/director-give-me-another-chance/Godot/

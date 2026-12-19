@@ -7,7 +7,7 @@ func _init() -> void:
 	weight = 0.1
 	size = Vector2(58,75)
 
-static func jewel(c: Node2D, center: Vector2, scale_factor: float) -> void:
+static func jewel(c: CanvasItem, center: Vector2, scale_factor: float) -> void:
 	var ink := Color("161a21")
 	var p := center+Vector2.DOWN*8*scale_factor
 	for band in [[27,ink],[23,Color("ffbd31")],[18,ink]]:

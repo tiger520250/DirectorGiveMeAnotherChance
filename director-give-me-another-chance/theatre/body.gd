@@ -4,6 +4,8 @@ const InkStamp = preload("res://actors/ink.gd")
 
 signal landed(side: int, from: Vector2, to: Vector2)
 signal pose_reset
+# Optional observer for the workshop; the solver still owns all motion.
+signal gesture(op: int, slot: int, data: Vector2)
 signal stumbled
 signal hit_floor
 signal obstacle
@@ -108,7 +110,8 @@ var load_weight := 0.0
 var load_moment := Vector2.ZERO
 var mass_center := Vector2.ZERO
 var support_span := Vector2.ZERO
-var _contact_solver := ContactSolver.new(surface_y, level)
+var base_terrain:Callable
+var _contact_solver := ContactSolver.new(surface_y, ground_at)
 var _free_pose := false
 var _pose_hips := Vector2.ZERO
 var _pose_angle := 0.0
@@ -154,8 +157,13 @@ func _ready() -> void:
 
 
 # 只接受从上方靠近的道具台面。舞台和楼梯始终是实体地面。
+# 不包括桌椅等可移动支撑物的台面高度；没指定时沿用排练室。
+func ground_at(x:float) -> float:
+	return base_terrain.call(x) if base_terrain.is_valid() else level(x)
+
+
 func surface_y(x: float, previous_bottom := -INF) -> float:
-	if not terrain.is_valid(): return level(x)
+	if not terrain.is_valid(): return ground_at(x)
 	if _height_only: return terrain.call(x)
 	return terrain.call(x, previous_bottom)
 
@@ -279,7 +287,7 @@ func _read_contacts() -> void:
 			var p := controls[part]
 			bottom = p.y + (55 if part == HEAD else 43)
 			_floor_gap = minf(_floor_gap, surface_y(p.x, bottom) - bottom)
-	if surface_y(rig.position.x, rig.position.y + HIP_DEPTH) < level(rig.position.x):
+	if surface_y(rig.position.x, rig.position.y + HIP_DEPTH) < ground_at(rig.position.x):
 		_contact(HIP, rig.position, HIP_DEPTH)
 	for i in 2:
 		_contact(FOOT+i, _local(legs[i].tip), shoe_depth(i))
@@ -311,6 +319,7 @@ func begin(which: int, pointer: Vector2) -> void:
 	# 着地后短暂失去支点仍可接管；真正的空中摔倒仍由落地动画负责。
 	if fallen and not on_floor() and not (can_grip_fallen_core() and which in [CHEST, HIP]): return
 	held = which
+	gesture.emit(0,which,pointer)
 	_pressing_knee = false
 	_foot_blocked = false
 	_drag = handles[which].pose
@@ -334,6 +343,7 @@ func begin(which: int, pointer: Vector2) -> void:
 # 次级手柄只改变选中关节的角度，沿用同一套撤销、地面和支点约束。
 func adjust(turn: float, dx: float) -> void:
 	if held < 0 or held >= HEAD: return
+	gesture.emit(2,held,Vector2(turn,dx))
 	_adjusting = true
 	var i := held % 2
 	if held >= ELBOW:
@@ -462,6 +472,7 @@ func _swing_palm(i: int, offset: Vector2) -> Vector2:
 # Player input has a target; animation, NPC and scripted poses still use drag directly.
 func aim_drag(pointer: Vector2) -> void:
 	if held < 0: return
+	gesture.emit(1,held,pointer)
 	if not motor.active:
 		motor.start(held, _drag.start)
 		# Head pitch is a requested angle, already filtered by _limbs.
@@ -886,6 +897,7 @@ func _constrain_foot(i: int, goal: Vector2) -> void:
 
 
 func finish(cancelled := false) -> void:
+	if held>=0: gesture.emit(3,int(cancelled),Vector2.ZERO)
 	if held < 0:
 		return
 	# Never teleport to an unconsumed fast target on release. Accept a last tiny correction.
@@ -1190,7 +1202,9 @@ func _weigh_pose() -> void:
 		var half_width: float = SUPPORT_WIDTH[part - part % 2]
 		lo = minf(lo, contacts[part].x - half_width)
 		hi = maxf(hi, contacts[part].x + half_width)
-	if not contacts.is_empty() and not wall.touching.is_empty(): hi=maxf(hi,wall.x)
+	if not contacts.is_empty() and not wall.touching.is_empty():
+		if wall.from_right: lo=minf(lo,wall.x)
+		else: hi=maxf(hi,wall.x)
 	support_span = Vector2(lo, hi) if not contacts.is_empty() else Vector2.ONE * rig.position.x
 
 
@@ -1307,7 +1321,7 @@ func _solve(weight: float, target: Vector2) -> void:
 	var pelvis_y := clampf(lerpf(rig.position.y, y, weight), top, minf(bottom, floor_cap))
 	# 坐下时消除最后几像素的悬空。把支撑高度写回蹲深，下一次上提直接脱离。
 	var lifting_core: bool = held in [HIP, CHEST] and drop < _saved.drop
-	if not lifting_core and floor_cap + HIP_DEPTH < level(pelvis_x) and floor_cap - pelvis_y <= 3.0 and top <= floor_cap:
+	if not lifting_core and floor_cap + HIP_DEPTH < ground_at(pelvis_x) and floor_cap - pelvis_y <= 3.0 and top <= floor_cap:
 		if held in [HIP, CHEST] or contacts.has(HIP):
 			pelvis_y = floor_cap
 			if held < 0: drop += floor_cap - target.y

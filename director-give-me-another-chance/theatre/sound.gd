@@ -48,12 +48,16 @@ func _process(dt: float) -> void:
 	elapsed += dt
 	duck = maxf(0,duck-dt)
 	if not playing or track.is_empty(): return
+	var target := mix_level()
+	volume_db = move_toward(volume_db,target,dt*(85 if target<volume_db else 38))
+
+func mix_level() -> float:
 	var stage = get_parent()
 	var target: float = LEVELS[track]
 	if stage.detail.visible or duck>0: target -= 6.0
 	if not stage._pending.is_empty() and not stage._break and stage._pending in ["start","perform","curtain","menu"]: target -= 26.0
 	if stage.farewell: target -= 62*smoothstep(1.1,5.8,stage.farewell.elapsed)
-	volume_db = move_toward(volume_db,target,dt*(85 if target<volume_db else 38))
+	return target
 
 func cue(key: String, pitch := 1.0, gain := 0.0) -> void:
 	if not enabled or not clips.has(key) or elapsed<next.get(key,0.0): return

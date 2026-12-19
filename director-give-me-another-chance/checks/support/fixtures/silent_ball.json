@@ -1,0 +1,952 @@
+{
+  "version": 2,
+  "id": "silent_ball",
+  "title": "无声舞会 · 工坊版",
+  "revision": 2,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "left",
+      "name": "月亮",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "right",
+      "name": "星星",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "assets": [
+    {
+      "id": "move_salute",
+      "kind": "action",
+      "name": "单臂邀舞",
+      "data": {
+        "builtin": "salute"
+      }
+    },
+    {
+      "id": "move_fan",
+      "kind": "action",
+      "name": "平展双臂",
+      "data": {
+        "builtin": "fan"
+      }
+    },
+    {
+      "id": "move_arc",
+      "kind": "action",
+      "name": "弧形拱门",
+      "data": {
+        "builtin": "arc"
+      }
+    },
+    {
+      "id": "move_diagonal",
+      "kind": "action",
+      "name": "斜展双臂",
+      "data": {
+        "builtin": "diagonal"
+      }
+    },
+    {
+      "id": "move_knight",
+      "kind": "action",
+      "name": "单膝行礼",
+      "data": {
+        "builtin": "knight"
+      }
+    }
+  ],
+  "variables": {
+    "hits": 0,
+    "missed_1": false,
+    "missed_2": false,
+    "missed_3": false,
+    "missed_4": false,
+    "missed_5": false,
+    "missed_6": false
+  },
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "沉默的八音盒",
+      "synopsis": "舞厅的八音盒停了。月亮和星星要合跳六拍，每拍同时定格 0.65 秒。错过一拍也请继续跳完。",
+      "entry": "beat_1",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "舞厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 667,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 990,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "beat_1",
+          "name": "第1拍 · 月亮邀舞，星星展开裙摆",
+          "scene": "foyer",
+          "prompt": "月亮邀舞，星星展开裙摆",
+          "seconds": 24,
+          "pos": [
+            60,
+            50
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_1_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_salute",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_fan",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_1",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_1_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_1",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第1拍 · 单臂邀舞　同步 0.65秒",
+            "right": "第1拍 · 平展双臂　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_1",
+          "name": "合拍 · 1",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            50
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_1_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_2",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_1",
+          "name": "漏拍 · 1",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            50
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_1",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_1_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_2",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "beat_2",
+          "name": "第2拍 · 交换舞步，轮到星星领舞",
+          "scene": "foyer",
+          "prompt": "交换舞步，轮到星星领舞",
+          "seconds": 22,
+          "pos": [
+            60,
+            365
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_2_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_fan",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_salute",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_2",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_2_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_2",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第2拍 · 平展双臂　同步 0.65秒",
+            "right": "第2拍 · 单臂邀舞　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_2",
+          "name": "合拍 · 2",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            365
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_2_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_3",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_2",
+          "name": "漏拍 · 2",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            365
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_2",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_2_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_3",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "beat_3",
+          "name": "第3拍 · 两道月牙合成一轮满月",
+          "scene": "foyer",
+          "prompt": "两道月牙合成一轮满月",
+          "seconds": 24,
+          "pos": [
+            60,
+            680
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_3_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_arc",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_arc",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_3",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_3_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_3",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第3拍 · 弧形拱门　同步 0.65秒",
+            "right": "第3拍 · 弧形拱门　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_3",
+          "name": "合拍 · 3",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            680
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_3_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_4",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_3",
+          "name": "漏拍 · 3",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            680
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_3",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_3_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_4",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "beat_4",
+          "name": "第4拍 · 一束光，从舞池斜斜掠过",
+          "scene": "foyer",
+          "prompt": "一束光，从舞池斜斜掠过",
+          "seconds": 20,
+          "pos": [
+            60,
+            995
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_4_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_diagonal",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_fan",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_4",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_4_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_4",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第4拍 · 斜展双臂　同步 0.65秒",
+            "right": "第4拍 · 平展双臂　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_4",
+          "name": "合拍 · 4",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            995
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_4_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_5",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_4",
+          "name": "漏拍 · 4",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            995
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_4",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_4_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_5",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "beat_5",
+          "name": "第5拍 · 星星行礼，月亮为它搭起拱门",
+          "scene": "foyer",
+          "prompt": "星星行礼，月亮为它搭起拱门",
+          "seconds": 28,
+          "pos": [
+            60,
+            1310
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_5_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_arc",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_knight",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_5",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_5_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_5",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第5拍 · 弧形拱门　同步 0.65秒",
+            "right": "第5拍 · 单膝行礼　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_5",
+          "name": "合拍 · 5",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            1310
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_5_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_6",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_5",
+          "name": "漏拍 · 5",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            1310
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_5",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_5_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "beat_6",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "beat_6",
+          "name": "第6拍 · 听，八音盒又响了！",
+          "scene": "foyer",
+          "prompt": "听，八音盒又响了！",
+          "seconds": 24,
+          "pos": [
+            60,
+            1625
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "beat_6_r0",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "action",
+                    "role": "left",
+                    "ref": "move_fan",
+                    "seconds": 0.65
+                  },
+                  {
+                    "kind": "action",
+                    "role": "right",
+                    "ref": "move_diagonal",
+                    "seconds": 0.65
+                  }
+                ]
+              },
+              "to": "hit_6",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "beat_6_r1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "miss_6",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": [],
+          "role_prompts": {
+            "left": "第6拍 · 平展双臂　同步 0.65秒",
+            "right": "第6拍 · 斜展双臂　同步 0.65秒"
+          }
+        },
+        {
+          "id": "hit_6",
+          "name": "合拍 · 6",
+          "scene": "foyer",
+          "prompt": "合拍",
+          "seconds": 0,
+          "pos": [
+            440,
+            1625
+          ],
+          "effects": [
+            {
+              "kind": "add",
+              "ref": "hits",
+              "value": 1
+            }
+          ],
+          "routes": [
+            {
+              "id": "hit_6_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "review",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "miss_6",
+          "name": "漏拍 · 6",
+          "scene": "foyer",
+          "prompt": "接着跳",
+          "seconds": 0,
+          "pos": [
+            800,
+            1625
+          ],
+          "effects": [
+            {
+              "kind": "set",
+              "ref": "missed_6",
+              "value": true
+            }
+          ],
+          "routes": [
+            {
+              "id": "miss_6_r0",
+              "when": {
+                "kind": "auto"
+              },
+              "to": "review",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "review",
+          "name": "舞曲落幕",
+          "scene": "foyer",
+          "prompt": "最后一拍",
+          "seconds": 0,
+          "pos": [
+            60,
+            1980
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "review_r0",
+              "when": {
+                "kind": "variable",
+                "op": "==",
+                "ref": "hits",
+                "value": 6
+              },
+              "to": "perfect",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "review_r1",
+              "when": {
+                "kind": "variable",
+                "op": "<",
+                "ref": "hits",
+                "value": 6
+              },
+              "to": "curtain",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "perfect",
+          "name": "月下华尔兹",
+          "scene": "foyer",
+          "prompt": "六拍全中",
+          "seconds": 3,
+          "pos": [
+            440,
+            1980
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "八音盒重新奏响，两人跳到了天亮。"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "perfect_r0",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "curtain",
+          "name": "掌灯谢幕",
+          "scene": "foyer",
+          "prompt": "舞曲结束",
+          "seconds": 3,
+          "pos": [
+            800,
+            1980
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "虽然错过了几拍，你们还是一起跳完了整支舞。"
+            }
+          ],
+          "routes": [
+            {
+              "id": "curtain_r0",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ],
+  "report": {
+    "label": "合拍数",
+    "score": "hits",
+    "total": 6,
+    "mark_label": "漏拍",
+    "marks": [
+      "missed_1",
+      "missed_2",
+      "missed_3",
+      "missed_4",
+      "missed_5",
+      "missed_6"
+    ]
+  }
+}

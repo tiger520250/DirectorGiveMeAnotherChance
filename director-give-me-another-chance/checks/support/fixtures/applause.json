@@ -1,0 +1,449 @@
+{
+  "acts": [
+    {
+      "entry": "cue_1",
+      "events": [
+        {
+          "effects": [],
+          "id": "cue_1",
+          "name": "新人举手",
+          "pos": [
+            60,
+            56
+          ],
+          "prompt": "新人，举起一只手",
+          "routes": [
+            {
+              "cooldown": 0,
+              "id": "branch_1",
+              "limit": 1,
+              "mode": "jump",
+              "priority": 0,
+              "to": "cue_2",
+              "when": {
+                "kind": "action",
+                "ref": "action_1",
+                "role": "role_1"
+              }
+            },
+            {
+              "cooldown": 0,
+              "id": "branch_2",
+              "limit": 1,
+              "mode": "jump",
+              "priority": 0,
+              "to": "@fail",
+              "when": {
+                "kind": "timeout"
+              }
+            }
+          ],
+          "scene": "scene_1",
+          "seconds": 45,
+          "timeline": []
+        },
+        {
+          "effects": [],
+          "id": "cue_2",
+          "name": "挑起左眉",
+          "pos": [
+            370,
+            56
+          ],
+          "prompt": "新人，挑起左眉",
+          "routes": [
+            {
+              "cooldown": 0,
+              "id": "branch_3",
+              "limit": 1,
+              "mode": "jump",
+              "priority": 0,
+              "to": "cue_3",
+              "when": {
+                "kind": "face",
+                "ref": "face_1",
+                "role": "role_1"
+              }
+            },
+            {
+              "id": "late_1",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "scene": "scene_1",
+          "seconds": 45,
+          "timeline": []
+        },
+        {
+          "effects": [],
+          "id": "cue_3",
+          "name": "说出让我来",
+          "pos": [
+            60,
+            264
+          ],
+          "prompt": "新人，说「让我来」",
+          "routes": [
+            {
+              "cooldown": 0,
+              "id": "branch_4",
+              "limit": 1,
+              "mode": "jump",
+              "priority": 0,
+              "to": "reply",
+              "when": {
+                "kind": "voice",
+                "ref": "line_1",
+                "role": "role_1"
+              }
+            },
+            {
+              "id": "late_2",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "scene": "scene_1",
+          "seconds": 45,
+          "timeline": []
+        },
+        {
+          "id": "reply",
+          "name": "搭档回应",
+          "scene": "scene_1",
+          "pos": [
+            370,
+            264
+          ],
+          "prompt": "搭档，举手回应",
+          "seconds": 45,
+          "routes": [
+            {
+              "id": "echo",
+              "when": {
+                "kind": "action",
+                "role": "role_2",
+                "ref": "action_1"
+              },
+              "to": "clap",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            },
+            {
+              "id": "late_3",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "effects": [],
+          "timeline": []
+        },
+        {
+          "id": "clap",
+          "name": "掌声响起",
+          "scene": "scene_1",
+          "pos": [
+            680,
+            264
+          ],
+          "prompt": "试镜成功",
+          "seconds": 1.6,
+          "routes": [
+            {
+              "id": "end_show",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "effects": [
+            {
+              "kind": "applause"
+            }
+          ],
+          "timeline": []
+        }
+      ],
+      "id": "act_1",
+      "inherit": [],
+      "name": "第一次上台",
+      "opening": {
+        "actors": [
+          {
+            "action": "",
+            "face": "",
+            "role": "role_1",
+            "skin": "",
+            "x": 605
+          },
+          {
+            "action": "",
+            "face": "",
+            "role": "role_2",
+            "skin": "",
+            "x": 997
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm",
+        "props": [],
+        "scenery": [
+          "hall"
+        ]
+      },
+      "rules": [],
+      "scenes": [
+        {
+          "id": "scene_1",
+          "name": "试镜"
+        }
+      ],
+      "synopsis": "新人举手自荐，挑起左眉，说出「让我来」。搭档听完台词，再举手回应。"
+    }
+  ],
+  "assets": [
+    {
+      "data": {
+        "locks": {},
+        "match": "exact",
+        "mode": "path",
+        "words": [
+          "让",
+          "我",
+          "来"
+        ]
+      },
+      "id": "line_1",
+      "kind": "line",
+      "name": "让我来"
+    },
+    {
+      "data": {
+        "allowed": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          10
+        ],
+        "ends": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "kneeling": -1,
+        "mirror": true,
+        "points": [
+          [
+            -55.00006103516,
+            171.9733276367
+          ],
+          [
+            99.99993896484,
+            500.2926330566
+          ],
+          [
+            -67.00006103516,
+            667
+          ],
+          [
+            66.99993896484,
+            667
+          ],
+          [
+            -50.99273681641,
+            559.0836791992
+          ],
+          [
+            50.99273681641,
+            559.0836791992
+          ],
+          [
+            -23.04400634766,
+            270.9420776367
+          ],
+          [
+            99.68737792969,
+            396.2930908203
+          ],
+          [
+            0.18505859375,
+            268.2928771973
+          ],
+          [
+            0,
+            397
+          ],
+          [
+            0,
+            461
+          ],
+          [
+            -39,
+            347.2926025391
+          ],
+          [
+            39,
+            347.2926025391
+          ],
+          [
+            -23,
+            461
+          ],
+          [
+            23,
+            461
+          ]
+        ],
+        "relations": [
+          {
+            "a": 0,
+            "op": "above",
+            "b": 8,
+            "gap": 24
+          }
+        ],
+        "required": [],
+        "seconds": 0.5,
+        "stable": true,
+        "threshold": 85,
+        "weights": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "id": "action_1",
+      "kind": "action",
+      "name": "举手自荐"
+    },
+    {
+      "data": {
+        "face": {
+          "brows": [
+            [
+              0,
+              -1
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "jaw": 0,
+          "lids": [
+            [
+              0.1,
+              0.9
+            ],
+            [
+              0.1,
+              0.9
+            ]
+          ],
+          "mouth": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ],
+          "pupils": [
+            [
+              0,
+              0
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        },
+        "mirror": false,
+        "parts": [
+          0
+        ],
+        "seconds": 0.46,
+        "threshold": 85
+      },
+      "id": "face_1",
+      "kind": "face",
+      "name": "挑起左眉"
+    }
+  ],
+  "dependencies": [],
+  "entry": "act_1",
+  "id": "applause",
+  "max_players": 2,
+  "min_players": 1,
+  "mode": "coop",
+  "revision": 1,
+  "roles": [
+    {
+      "control": "player",
+      "id": "role_1",
+      "name": "新人",
+      "substitute": true
+    },
+    {
+      "control": "player",
+      "id": "role_2",
+      "name": "搭档",
+      "substitute": true
+    }
+  ],
+  "rules": [],
+  "title": "掌声响起时",
+  "variables": {},
+  "version": 2
+}

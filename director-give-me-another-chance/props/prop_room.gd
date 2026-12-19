@@ -12,7 +12,13 @@ const LABELS := ["拿起水杯", "放回箱顶", "双手搬箱", "踩上绒椅"]
 const HINTS := ["拖手去碰杯把，再松开握住。", "把杯底移到箱顶上方，点「放下」。", "两手分别握住箱顶，金圈满了再松手。", "提脚越过椅面，再把鞋底放实。"]
 const PRAISE := ["接着把杯子放回箱顶。", "好！杯子回到箱子上了。", "两只手一起使劲，抬起来了！", "站稳了！椅子可没买保险。"]
 # 私有道具仍走本地抓取和重力，但不申请排练场共享所有权。
+signal picked_up(item: Prop, part: int)
+var workshop_grab: Callable
+var workshop_lift: RefCounted
 var private_stage := false
+var flat_course := false
+var guest_actors := {}
+var offered_items := {}
 var room := false
 var automatic := false
 var done := [false, false, false, false]
@@ -82,9 +88,13 @@ func has_items() -> bool:
 	return false
 
 
+func base_height(x:float) -> float:
+	return FLOOR_Y if flat_course else Body.level(x)
+
+
 func floor_at(x: float, previous_bottom := -INF) -> float:
 	if stage.room and stage.room.dancing(): return 688.0
-	var y := Body.level(x)
+	var y := base_height(x)
 	for item in items:
 		if item.clearing_actor or not item.supports(x): continue
 		var top := item.top()
@@ -120,11 +130,17 @@ func _bearing(item: Prop, except: int, reserving := false) -> bool:
 
 func _on_top(item: Prop, part: int) -> bool:
 	# 身体解算已把支撑点约束在台面上。掌心到箱沿的半径仅在此处生效。
-	var p := body.controls[part]
+	return palm_on_top(item,body,part)
+
+func palm_on_top(item:Prop,actor:Body,part:int) -> bool:
+	var p:=actor.controls[part]
 	if not item.supports(p.x): return false
-	var depth := Body.HAND_RADIUS if part < 2 else 0.0
-	if part in body.contacts: return absf(body.contacts[part].y - item.top()) <= 1
-	return absf(p.y + depth - item.top()) <= 2
+	var depth:=Body.HAND_RADIUS if part < 2 else 0.0
+	if part in actor.contacts: return absf(actor.contacts[part].y-item.top())<=1
+	# A straight arm idles several pixels above the rim. Only a workshop
+	# box grip uses this tolerance; it does not create a support contact.
+	var margin:=6.0 if part<2 and workshop_lift and workshop_lift.groups.has(item) else 2.0
+	return absf(p.y+depth-item.top())<=margin
 
 
 func nearby(part: int) -> Prop:
@@ -133,7 +149,7 @@ func nearby(part: int) -> Prop:
 	var best := INF
 	var p := body.controls[part]
 	for item in items:
-		if (stage.room and stage.room.coop and item==stage.room.coop.held) or item.fixed or (item.net_taken and part not in [0,1]) or item.occupied or item.guest_hand>=0 or item.lifted() or (item.required_hands > 1 and part >= Body.FOOT): continue
+		if (stage.room and stage.room.coop and item==stage.room.coop.held) or item.fixed or (item.net_taken and part not in [0,1]) or item.occupied or (item.guest_hand>=0 and (not offered_items.has(item) or part>=2 or body.pinned[part] or body.fallen)) or item.lifted() or (item.required_hands > 1 and part >= Body.FOOT): continue
 		if _on_top(item, part): return item
 		if item.touches(p, 9.0):
 			var d := item.distance(p)
@@ -208,13 +224,31 @@ func take() -> void:
 	if item.grips.size() == 1 and body.controls[hand].distance_to(body.controls[item.grips[0]]) < 16:
 		stage.say("两手分开一点，再抓住箱沿。", 2.5)
 		return
+	if workshop_lift and workshop_lift.groups.has(item):
+		workshop_lift.grab(item,hand)
+		return
+	if workshop_grab.is_valid() and workshop_grab.call(item,hand): return
 	if item.net_taken:
 		if stage.room.world: stage.room.world.take_from_player(item,hand)
 		return
+	if guest_actors.has(item):
+		if not offered_items.has(item) or not item.touches(body.controls[hand],9): return
+		var cast=stage.workshop_run.ensemble
+		if cast.jobs.get(cast.owner(item),{}).get("target",cast.player)!=cast.player: return
+		cast.release(item)
 	_attach(item,hand)
 
 
-func _attach(item: Prop, part: int) -> void:
+func restore_grips(item: Prop, parts: Array) -> void:
+	# 开场和换幕先对齐道具，再计算握持偏移，不播放拿取反馈。
+	var center := Vector2.ZERO
+	for part in parts: center += body.attachment(int(part)).origin
+	if parts.is_empty(): return
+	item.position = center / parts.size()
+	for part in parts: _attach(item,int(part),true)
+
+
+func _attach(item: Prop, part: int, restoring := false) -> void:
 	if item.net_taken: return
 	if not private_stage and stage.room and stage.room.world: stage.room.world.grab(item,part)
 	item.clearing_actor = false
@@ -233,16 +267,21 @@ func _attach(item: Prop, part: int) -> void:
 	item.z_index = 2 if item.name==&"Ring" else 1
 	if item.name==&"Ring" and part<2: body.arms[part].middle.z_index = 1
 	clear_offer()
-	stage.sound.cue("tick")
+	if not restoring: stage.sound.cue("tick")
 	if not item.lifted():
 		return
 	item.resting = false
+	if restoring: return
+	picked_up.emit(item,part)
 	if item == $Cup:
 		_cup_released = false
 		_mark(0)
 
 
 func drop(item: Prop) -> void:
+	if workshop_lift and not workshop_lift.releasing and workshop_lift.groups.has(item):
+		workshop_lift.drop(item)
+		return
 	if stage.room and stage.room.coop and stage.room.coop.held==item:
 		stage.room.coop.end()
 		return
@@ -261,12 +300,15 @@ func drop(item: Prop) -> void:
 	item.velocity = item.velocity.limit_length(440)
 	item.z_index = 1 if item.clearing_actor else 0
 	item.resting = false
-	# 让小角度自然回正，倒放的杯子或椅子可侧躺。
-	item.sideways = item.can_turn and absf(wrapf(item.rotation, -PI, PI)) > PI * 0.32
-	item.floor_angle = signf(wrapf(item.rotation, -PI, PI))*PI/2 if item.sideways else 0.0
+	prepare_landing(item)
 	_weigh()
 	if not private_stage and stage.room and stage.room.world: stage.room.world.release(item)
 
+
+func prepare_landing(item: Prop) -> void:
+	# 保留倒放或侧躺姿态；小角度自然回正。房主也用这套规则处理远端松手。
+	item.sideways = item.can_turn and absf(wrapf(item.rotation, -PI, PI)) > PI * 0.32
+	item.floor_angle = signf(wrapf(item.rotation, -PI, PI))*PI/2 if item.sideways else 0.0
 
 func drop_all() -> void:
 	clear_offer()
@@ -317,7 +359,11 @@ func _weigh() -> void:
 	body.load_weight = 0
 	body.load_moment = Vector2.ZERO
 	for item in items:
-		if stage.room and stage.room.coop and item==stage.room.coop.held:
+		if workshop_lift and workshop_lift.groups.has(item):
+			if item.shared:
+				body.load_weight+=item.weight*0.5*item.grips.size()
+				body.load_moment+=item.weight*0.5*item.grips.size()*item.position
+		elif stage.room and stage.room.coop and item==stage.room.coop.held:
 			body.load_weight+=item.weight*0.5
 			body.load_moment+=item.weight*0.5*item.position
 		elif item.lifted():
@@ -467,7 +513,7 @@ func _physics_process(dt: float) -> void:
 	if stage.room and stage.room.dancing() and (not private_stage or not stage.room.dance.race.playing()): return
 	if stage.curtain_call:
 		for prop in items:
-			if prop.guest_hand>=0: prop.position = stage.partner.body.controls[prop.guest_hand]+prop.anchor.origin
+			if prop.guest_hand>=0: prop.position = guest_actors.get(prop,stage.partner.body).controls[prop.guest_hand]+prop.anchor.origin
 			elif prop.lifted(): _carry(prop,dt)
 		queue_redraw()
 		return
@@ -480,6 +526,10 @@ func _physics_process(dt: float) -> void:
 	_last_points.assign(body.controls.slice(0,4))
 	for item in items:
 		if item.fixed: continue
+		if workshop_lift and workshop_lift.groups.has(item) and (not workshop_lift.groups[item].is_empty() or workshop_lift.play.replica):
+			workshop_lift.solve(item,dt)
+			item.self_modulate.a=0.48 if _overlaps_actor(item) else 1.0
+			continue
 		if stage.room and stage.room.coop and item==stage.room.coop.held:
 			stage.room.coop.solve(item,dt)
 			item.self_modulate.a=0.48 if _overlaps_actor(item) else 1.0
@@ -492,10 +542,10 @@ func _physics_process(dt: float) -> void:
 				item.queue_redraw()
 			continue
 		if item.guest_hand>=0:
-			var actor: Body = stage.partner.body
+			var actor: Body = guest_actors.get(item,stage.partner.body)
 			item.rotation = item.anchor.get_rotation()
 			item.position = actor.controls[item.guest_hand]+item.anchor.origin
-			item.position.y = minf(item.position.y, Body.level(item.position.x)-item.extent().y)
+			item.position.y = minf(item.position.y, base_height(item.position.x)-item.extent().y)
 			actor.load_weight = item.weight
 			actor.load_moment = item.position*item.weight
 			item.self_modulate.a = 0.48 if _overlaps_actor(item) else 1.0

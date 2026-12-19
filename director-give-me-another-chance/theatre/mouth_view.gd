@@ -11,6 +11,40 @@ const SLOTS := [Vector2(-300,-147),Vector2(300,-147),Vector2(-412,38),Vector2(41
 const BACKSPACE := Rect2(205,-393,96,84)
 const CLEAR := Rect2(306,-393,92,84)
 const NOISE := ["呜","哇","啊","唔"]
+const CHAT:=Vector2(0,-200)
+var chat:ConfirmationDialog
+var phrase:LineEdit
+
+func _write_short() -> void:
+	if not stage.can_chat(): return
+	if not is_instance_valid(chat):
+		chat=ConfirmationDialog.new()
+		chat.title="即兴说话 · 最多三个字"
+		chat.ok_button_text="说出来"
+		chat.cancel_button_text="取消"
+		chat.theme=preload("res://workshop/ui/workshop_skin.gd").theme_for(true)
+		add_child(chat)
+		phrase=LineEdit.new()
+		phrase.max_length=3
+		phrase.placeholder_text="例如：等一下"
+		phrase.custom_minimum_size=Vector2(340,62)
+		chat.add_child(phrase)
+		phrase.text_changed.connect(func(t): chat.get_ok_button().disabled=not stage.speech_cards.valid(t.strip_edges()))
+		phrase.text_submitted.connect(func(_t): _send_short())
+		chat.confirmed.connect(_send_short)
+	chat.get_ok_button().disabled=phrase.text.strip_edges().is_empty()
+	chat.popup_centered(Vector2i(410,170))
+	phrase.grab_focus.call_deferred()
+
+func _send_short() -> void:
+	var text:=phrase.text.strip_edges()
+	if closing or not stage.can_chat() or not stage.speech_cards.valid(text): return
+	chat.hide()
+	stage.sound.cue("actor")
+	stage.finish_line(text,true)
+	closing=true
+	close_in=0.12
+
 var motion := preload("res://props/closeup_motion.gd").new()
 var line := Speech.new()
 var stage
@@ -39,6 +73,7 @@ func required_lip() -> int:
 var last := ""
 var pulse := 0.0
 var noise_index := 0
+var pending_noise_event := ""
 var notice := ""
 var notice_time := 0.0
 var age := 0.0
@@ -48,11 +83,13 @@ func bind(rig: Node, theatre: Node) -> void:
 	stage = theatre
 	pose = rig.expression
 	original_jaw = pose.jaw
-	if stage.menu:
+	if stage.get("workshop_run"):
+		stage.workshop_run.prepare_speech(line)
+	elif stage.menu:
 		line.build(["导演 再 给我 一次机会","准备 好 了 吗","随时 开始","我 来 了","待会儿 见","加油"],true)
 	elif stage.room.dancing():
 		var dance=stage.room.dance
-		line.build(dance.race.Course.LINES if dance.race else [dance.line(dance.me),"等等 别 走","舞会 结束 了"],true)
+		line.build(dance.race.course.lines if dance.race else [dance.line(dance.me),"等等 别 走","舞会 结束 了"],true)
 	elif stage.show_run.outside() and not stage.show_run.book.doorstep.is_empty():
 		var options: Array = stage.show_run.book.doorstep.keys()
 		options.erase("…")
@@ -83,13 +120,18 @@ func _speak() -> void:
 		line.spoken += 1
 		bubbles = line.choices()
 		var text := "".join(line.words.slice(0,line.spoken))
-		closing = line.spoken==line.words.size() and not line.branches.has(text)
+		closing = line.ends_here()
 		stage.say(text,3.0,true,closing)
-		if closing: close_in = 0.27
+		if closing:
+			stage.finish_line(text)
+			close_in = 0.27
 	else:
 		last = NOISE[noise_index%NOISE.size()]
 		noise_index += 1
 		stage.say(last+"……",2.0,true)
+		if stage.get("workshop_run") and line.words.is_empty():
+			pending_noise_event = stage.workshop_run.runner.event_id
+			stage.workshop_run.accept_noise(stage.workshop_run.input_role())
 	pulse = 1.0
 	notice_time = 0.0
 
@@ -102,6 +144,7 @@ func center(i: int) -> Vector2:
 
 
 func _hit(p: Vector2) -> int:
+	if stage.can_chat() and p.distance_to(CHAT)<72: return 12
 	if BACKSPACE.has_point(p): return 10
 	if CLEAR.has_point(p): return 11
 	for i in bubbles.size():
@@ -141,6 +184,9 @@ func move(p: Vector2) -> void:
 
 func finish(p: Vector2) -> void:
 	if closing or pressed<0 or _hit(p)!=pressed: return
+	if pressed==12:
+		_write_short()
+		return
 	if pressed==10: line.undo()
 	elif pressed==11: line.clear()
 	elif not line.choose(bubbles[pressed]):
@@ -167,6 +213,12 @@ func cancel() -> void:
 
 func _process(dt: float) -> void:
 	motion.advance(dt)
+	if pending_noise_event!="" and stage.get("workshop_run"):
+		var run=stage.workshop_run.runner
+		if run.finished or run.event_id!=pending_noise_event:
+			pending_noise_event=""
+			closing=true
+			close_in=0.12
 	if closing: close_in -= dt
 	if returning_lip:
 		gap = move_toward(gap,0,dt*6.0)
@@ -243,8 +295,9 @@ func _ribbon() -> void:
 	else:
 		var total := 0.0
 		var widths := []
+		var px := mini(44,int((624.0-10*line.words.size())/maxi(1,"".join(line.words).length()))) if not line.sources.is_empty() else 44
 		for w in line.words:
-			var width: float = stage.hud.heavy.get_string_size(w,0,-1,44).x+18
+			var width: float = stage.hud.heavy.get_string_size(w,0,-1,px).x+(10 if not line.sources.is_empty() else 18)
 			widths.append(width)
 			total += width
 		var x := -136-total/2
@@ -253,7 +306,7 @@ func _ribbon() -> void:
 			var color := INK if i<line.spoken else Color("827352")
 			if i==line.spoken-1 and pulse>0:
 				draw_rect(Rect2(x+2,-382,widths[i]-4,62),GOLD,true,-1,true)
-			_text(line.words[i],Vector2(center_x,-351),44,color)
+			_text(line.words[i],Vector2(center_x,-351),px,color)
 			if i==line.spoken: draw_line(Vector2(x+6,-320),Vector2(x+widths[i]-6,-320),Color("ee4829"),5,true)
 			x += widths[i]
 	if line.words.is_empty(): return
@@ -275,6 +328,12 @@ func _draw() -> void:
 	draw_rect(rect.grow(-11),GOLD,false,3,true)
 	motion.rays(self,ANCHOR,Vector2(281,270),44,Color("28565a"))
 	for i in bubbles.size(): _bubble(i)
+	if stage.can_chat() and not closing:
+		draw_circle(CHAT+Vector2(3,6),73,INK,true,-1,true)
+		draw_circle(CHAT,70,GOLD,true,-1,true)
+		draw_circle(CHAT,62,INK,false,2,true)
+		_text("自由说",CHAT-Vector2(0,12),31,INK)
+		_text("最多三字",CHAT+Vector2(0,22),19,BLUE)
 	draw_set_transform(ANCHOR)
 	var active := lip if lip else returning_lip
 	Lips.draw(self,gap if active<0 else 0.0,gap if active>0 else 0.0,active)

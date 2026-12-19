@@ -1,3 +1,4 @@
+@tool
 extends RefCounted
 ## 前排只观察舞台，不写剧本进度、评分或主字幕。房主选定反应，双方按同一时钟播放。
 const Improvisation=preload("res://actions/improvisation.gd")

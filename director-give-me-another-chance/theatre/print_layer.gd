@@ -67,6 +67,9 @@ func _button(key: String, rect: Rect2) -> void:
 		names[key]="确认开演" if d.solo else "取消准备" if d.prepared[d.player] else "确认准备"
 	var props: Props = theatre.props
 	names.merge({"pause_show":"Ⅱ  暂停", "resume_show":"继续演出", "bill":"正式演出", "perform":"再演一次" if theatre.show_run.state=="review" else "确认开演", "restart":"挑选剧本" if theatre.show_run.state=="review" else "重演", "leave_bill":"‹  主菜单", "finish":"谢幕"})
+	if theatre.workshop_run and theatre.workshop_run.formal:
+		names.menu = "‹  退场" if theatre.intermission else "‹  返回选本"
+		names.restart = "重演" if theatre.intermission else "再演一次"
 	names["room"] = "‹  排练室" if props.room else "道具室  ›"
 	if key=="lan" and theatre.room.peer: names["lan"]=theatre.room.attendance()
 	names["training"] = "‹  训练室"

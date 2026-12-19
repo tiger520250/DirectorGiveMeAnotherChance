@@ -203,7 +203,7 @@ func _stride(dt: float) -> void:
 			step_x = other_x+sign_x*clampf(sign_x*(step_x-other_x),62,158)
 			if absf(step_x-ankle.x)<0.5: continue
 			_from = ankle
-			_to = Vector2(step_x,Body.level(step_x)-Body.SOLE)
+			_to = Vector2(step_x,body.ground_at(step_x)-Body.SOLE)
 			_swing = i
 			_next_foot = 1-i
 			_step = 0
@@ -217,8 +217,9 @@ func _stride(dt: float) -> void:
 	if _step>=1: _swing = -1
 
 
-func _pose(dt: float) -> void:
-	var side := signf(player.rig.position.x-body.rig.position.x)
+func _pose(dt: float, focus: Body=null, stagger:float=-1.0) -> void:
+	var partner:Body=focus if focus!=null else player
+	var side := signf(partner.rig.position.x-body.rig.position.x)
 	var close_arm := 0 if side<0 else 1
 	var weight := 1.0-exp(-dt*6.5)
 	var gaze := Vector2.ZERO
@@ -230,7 +231,7 @@ func _pose(dt: float) -> void:
 	var crouch := 0.0
 	var arms := [Vector2(-54,151),Vector2(35,151)]
 	if action in ["look","wave","listen","concern","cheer","sad"]:
-		gaze = body.controls[Body.HEAD].direction_to(player.controls[Body.HEAD])*0.92
+		gaze = body.controls[Body.HEAD].direction_to(partner.controls[Body.HEAD])*0.92
 		tilt = 0.14*side
 	match action:
 		"highfive":
@@ -299,7 +300,7 @@ func _pose(dt: float) -> void:
 			var swing := 30*sin(elapsed*PI/STEP_TIME)
 			arms[0].x += swing
 			arms[1].x -= swing*0.45
-	if activities.phase!="walk" and not activities.task.is_empty():
+	if focus==null and activities.phase!="walk" and not activities.task.is_empty():
 		crouch = activities.dip
 		tilt = activities.tilt
 		gaze = activities.gaze
@@ -310,8 +311,8 @@ func _pose(dt: float) -> void:
 			arms[activities.side] = activities.reach
 			if activities.phase=="sip": jaw = 0.22
 	elif activities.task=="return": arms[activities.side] = activities.reach
-	if stage.show_run.state=="swoon" or stage.show_run.caught:
-		var weakness := 0.8 if stage.show_run.caught else smoothstep(0,4.5,4.5-stage.show_run.left)
+	if stagger>=0 or (focus==null and (stage.show_run.state=="swoon" or stage.show_run.caught)):
+		var weakness := stagger if stagger>=0 else (0.8 if stage.show_run.caught else smoothstep(0,4.5,4.5-stage.show_run.left))
 		bend = side*0.38*weakness
 		crouch = 74*weakness
 		tilt = 0.28
@@ -324,7 +325,8 @@ func _pose(dt: float) -> void:
 	_blink -= dt
 	if _blink<0: _blink = _routine.randf_range(2.4,5.3)
 	for i in 2:
-		body.hands[i] = body.hands[i].lerp(arms[i],weight)
+		if focus==null or (not body.carrying[i] and not body.pinned[i]):
+			body.hands[i] = body.hands[i].lerp(arms[i],weight)
 		face.gaze[i] = face.gaze[i].lerp(gaze,weight)
 		face.corners[i].y = lerpf(face.corners[i].y,-smile,weight)
 		face.brows[i].y = lerpf(face.brows[i].y,-raise,weight)
@@ -378,9 +380,5 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if reply.is_empty() or not visible: return
-	var font: Font = stage.hud.heavy
-	var w := font.get_string_size(reply,0,-1,26).x
-	var at := body.controls[Body.HEAD]+Vector2(0,-126)
-	draw_rect(Rect2(at-Vector2(w/2+15,25),Vector2(w+30,50)),Color("191921"),true,-1,true)
-	draw_string(font,at+Vector2(-w/2,9),reveal.partial(),0,-1,26,Color("fff0c9"))
+	if reply.is_empty() or not visible or stage.detail.visible: return
+	preload("res://theatre/speech_cards.gd").paint(self,stage.hud.heavy,reveal.partial(),body.controls[Body.HEAD],[])

@@ -151,20 +151,36 @@ func label(words: String, at: Vector2, size: int, color: Color) -> void:
 	draw_string(face, (at+offset).round(),words,0,-1,size,color)
 
 
+# 素材台与关卡共用逐笔对位虚影。
+var reference_rule: Resource
+var _face_title := ""
+
 func _process(dt: float) -> void:
 	motion.advance(dt)
 	var race=stage.room.dance.race if not stage.menu and stage.room.dancing() else null
 	var rule:Resource=race.next_gate.rule if race and not race.watching and race.near() and race.next_gate.kind=="face" else null
+	_face_title=""
+	_workshop_score={}
+	if stage.get("workshop_run"):
+		var challenges=stage.workshop_run.entry.challenges
+		var goal:Dictionary=challenges.face_goal()
+		_face_title=challenges.face_label(goal)
+		_workshop_score=challenges.guide(goal)
+		rule=_workshop_score.get("rule")
+	elif rule:
+		_face_title=rule.title
+	if reference_rule: rule=reference_rule
 	if rule!=_guide_rule:
 		_guide_rule=rule
 		_guide_pose=rule.target() if rule else null
 		_strength.resize(Pose.Part.size())
 		_strength.fill(0.0)
+		_cache_outlines()
 	if rule:
-		var result:Dictionary=rule.evaluate(pose)
+		var result:Dictionary=rule.evaluate(pose) if _workshop_score.is_empty() else _workshop_score
 		for part in _strength.size():
 			var diff:float=result.errors.get(part,0.0)
-			var alpha:=0.0 if result.score>=rule.threshold else smoothstep(0.02,0.38,diff)
+			var alpha:=0.0 if result.get("matched",result.score>=rule.threshold) else smoothstep(0.02,0.38,diff)
 			_strength[part]=move_toward(_strength[part],alpha,dt*6.0)
 	verdict_pop = maxf(0,verdict_pop-dt*3.2)
 	var current := pose.expression_name()
@@ -203,7 +219,9 @@ func _mirror() -> void:
 	var dance=stage.room.dance
 	if stage.room.dancing() and dance.phase=="play" and not dance.race and dance.me>=0:
 		target=dance.face(dance.me)
-	label("表 情 排 练" if target=="" else "目标 · "+target,Vector2(-10,-337),38,PAPER)
+	if _face_title!="": target=_face_title
+	var title:="表 情 排 练" if target=="" else "目标 · "+target.left(8)
+	label(title,Vector2(-10,-337),mini(38,int(348.0/title.length())),PAPER)
 
 
 func _verdict() -> void:
@@ -216,38 +234,51 @@ func _verdict() -> void:
 
 
 # 在玩家五官的局部坐标中描目标笔画，沿用当前皮肤的锚点。仅绘制，不参与拾取。
+var _workshop_score:Dictionary={}
 var _guide_rule: Resource
 var _guide_pose: Pose
 var _strength:=PackedFloat32Array()
 
-func _trace(path:PackedVector2Array, strength:float, width:=5.0) -> void:
-	if strength<0.015: return
-	DetailInk.stroke(self, path,Color("115059",0.30*strength),width+4,true)
-	DetailInk.stroke(self, path,Color("67f3da",0.52*strength),width,true)
+# 完整轮廓是摆放参考，只有参与判定且有偏差的部位略微加深。
+# 目标或最佳镜像变化时才重算曲线；移动玩家五官不必重新采样。
+var _outlines:Dictionary={}
+const GUIDE_BLUE:=Color("5ab3ff")
 
-func _guide() -> void:
+func _cache_outlines() -> void:
+	_outlines.clear()
 	var goal:=_guide_pose
+	if not goal: return
+	var zoom:=Transform2D.IDENTITY.scaled(Vector2.ONE*ZOOM)
 	for i in 2:
-		var center:=paint.anchor(goal,P.BROW_L+i)*ZOOM
-		var arm:=Vector2.from_angle(paint.brow_angle(goal,i))*13*ZOOM
-		_trace([center-arm,center+arm],_strength[P.BROW_L+i],7)
-		for part: int in [P.UPPER_L+i,P.LOWER_L+i]:
-			if _strength[part]<0.015: continue
+		var brow:=paint.brow_outline(goal,i)
+		brow.append(brow[0])
+		_outlines[P.BROW_L+i]=zoom*brow
+		var closed:=goal.opening(i)<=0.06
+		for part:int in [P.UPPER_L+i,P.LOWER_L+i]:
+			if closed and part==P.LOWER_L+i: continue
 			var lid:=PackedVector2Array()
 			for j in 33: lid.append(paint.eyelid(goal,part,(j-16)/16.0)*ZOOM)
-			_trace(lid,_strength[part])
-		if _strength[P.EYE_L+i]>0.015 and goal.opening(i)>=0.1:
+			_outlines[part]=lid
+		if not closed:
 			var ring:=PackedVector2Array()
 			var pupil:=paint.anchor(goal,P.EYE_L+i)
 			for j in 33: ring.append((pupil+Vector2.from_angle(j*TAU/32)*4.5)*ZOOM)
-			_trace(ring,_strength[P.EYE_L+i],4)
-	var lip_alpha:=maxf(_strength[P.LIP_MID],maxf(_strength[P.LIP_L],_strength[P.LIP_R]))
-	for lower in [false,true]:
-		var alpha:=_strength[P.JAW] if lower else lip_alpha
-		if alpha<0.015: continue
+			_outlines[P.EYE_L+i]=ring
+	for part:int in [P.LIP_MID,P.JAW]:
 		var lip:=PackedVector2Array()
-		for j in 49: lip.append(paint.lip(goal,(j-24)/24.0,lower)*ZOOM)
-		_trace(lip,alpha,6.0)
+		for j in 33: lip.append(paint.lip(goal,(j-16)/16.0,part==P.JAW)*ZOOM)
+		_outlines[part]=lip
+
+func _guide() -> void:
+	for part:int in _outlines:
+		var strength:=_strength[part]
+		var width:=4.0
+		if part in [P.LIP_MID,P.JAW]:
+			strength=maxf(strength,maxf(_strength[P.LIP_MID],maxf(_strength[P.LIP_L],_strength[P.LIP_R])))
+			width=5.0
+		elif part in [P.UPPER_L,P.UPPER_R] and not _outlines.has(P.LOWER_L+part%2):
+			strength=maxf(strength,_strength[P.LOWER_L+part%2])
+		DetailInk.stroke(self,_outlines[part],Color(GUIDE_BLUE,lerpf(0.22,0.38,strength)),width,true)
 
 func _draw() -> void:
 	if not actor: return
@@ -259,9 +290,9 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	motion.sparks(self)
 	_verdict()
-	if _guide_rule:
+	if _guide_rule and not reference_rule:
 		var rule=_guide_rule
-		var result:Dictionary=rule.evaluate(pose)
+		var result:Dictionary=rule.evaluate(pose) if _workshop_score.is_empty() else _workshop_score
 		var icon:=Vector2(-460,-115)
 		DetailInk.circle(self, icon,107,INK,true,-1,true)
 		DetailInk.circle(self, icon,101,GOLD,true,-1,true)

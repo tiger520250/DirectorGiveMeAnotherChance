@@ -1,0 +1,136 @@
+{
+  "version": 2,
+  "id": "doorstep",
+  "title": "门外的客人",
+  "revision": 1,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "guest",
+      "name": "客人",
+      "control": "player",
+      "substitute": false
+    }
+  ],
+  "assets": [],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "来访",
+      "synopsis": "把手搭上铜环，点击进入特写。用手套向下压住铜环，再向右推门。进屋后走到舞台右侧。",
+      "entry": "knock",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "guest",
+            "x": 798,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [],
+        "backdrop": "stage",
+        "light": "warm",
+        "doors": [
+          {
+            "id": "front",
+            "name": "木门",
+            "x": 949,
+            "open": false
+          }
+        ],
+        "areas": [
+          {
+            "id": "inside",
+            "name": "屋内",
+            "x": 1210,
+            "y": 430,
+            "w": 340,
+            "h": 500,
+            "part": "hips"
+          }
+        ]
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "knock",
+          "name": "推开门",
+          "prompt": "手搭上铜环，再点门环",
+          "scene": "foyer",
+          "seconds": 0,
+          "pos": [
+            45,
+            50
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "knock_go",
+              "when": {
+                "kind": "door",
+                "role": "guest",
+                "ref": "front",
+                "value": "completed"
+              },
+              "to": "walk",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "walk",
+          "name": "进屋",
+          "prompt": "向右走进屋内",
+          "scene": "foyer",
+          "seconds": 0,
+          "pos": [
+            420,
+            50
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "进来吧，大家都在等你。"
+            }
+          ],
+          "routes": [
+            {
+              "id": "walk_go",
+              "when": {
+                "kind": "area",
+                "role": "guest",
+                "ref": "inside",
+                "seconds": 0.2
+              },
+              "to": "@end",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+{
+  "version": 2,
+  "id": "welcome",
+  "title": "迟到的客人",
+  "revision": 1,
+  "mode": "story",
+  "min_players": 1,
+  "max_players": 1,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "visitor",
+      "name": "客人",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "host",
+      "name": "侍者",
+      "control": "npc",
+      "substitute": true
+    }
+  ],
+  "assets": [],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "迎客",
+      "synopsis": "舞会快散了，你才赶到。侍者端来了最后一杯水。伸手接住，或让她把杯子收回去。",
+      "entry": "serve",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "visitor",
+            "x": 545,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "host",
+            "x": 1100,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "glass",
+            "name": "水杯",
+            "kind": "Cup",
+            "x": 1050,
+            "y": 580,
+            "owner": "host",
+            "hand": 0
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "serve",
+          "name": "迎客",
+          "scene": "foyer",
+          "prompt": "伸手接过侍者的水杯",
+          "seconds": 15,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [
+            {
+              "kind": "npc",
+              "role": "host",
+              "value": "give",
+              "target_role": "visitor",
+              "ref": "glass"
+            }
+          ],
+          "routes": [
+            {
+              "id": "accept",
+              "when": {
+                "kind": "result",
+                "role": "host",
+                "value": "success",
+                "ref": "glass"
+              },
+              "to": "thanks",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "lost",
+              "when": {
+                "kind": "result",
+                "role": "host",
+                "value": "interrupted"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "empty",
+              "when": {
+                "kind": "result",
+                "role": "host",
+                "value": "unavailable"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "thanks",
+          "name": "赶上了",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "您来得正好，还剩最后一支舞。"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "leave",
+          "name": "错过了",
+          "scene": "foyer",
+          "prompt": "",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "钟声响了。我们明年再见吧。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,396 @@
+{
+  "version": 2,
+  "id": "toast",
+  "title": "隔空碰杯",
+  "revision": 2,
+  "mode": "coop",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "arrival",
+  "roles": [
+    {
+      "id": "left",
+      "name": "送行人",
+      "control": "player",
+      "substitute": true
+    },
+    {
+      "id": "right",
+      "name": "远行人",
+      "control": "player",
+      "substitute": true
+    }
+  ],
+  "assets": [],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "arrival",
+      "name": "临行前",
+      "synopsis": "临行前，先拿起桌上的水杯。你们各有一只，淡色的是对方的杯子。下一幕一起举杯道别。",
+      "entry": "serve",
+      "scenes": [
+        {
+          "id": "foyer",
+          "name": "前厅"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 1014,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "water",
+            "name": "水杯",
+            "kind": "Cup",
+            "x": 883,
+            "y": 466.5,
+            "owner": "",
+            "hand": 0,
+            "personal": true
+          },
+          {
+            "id": "table",
+            "name": "书桌",
+            "kind": "Desk",
+            "x": 950,
+            "y": 595,
+            "owner": "",
+            "hand": 0
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "serve",
+          "name": "各拿一杯",
+          "scene": "foyer",
+          "prompt": "拿起自己的杯子",
+          "role_prompts": {
+            "left": "用左手拿起桌上的杯子",
+            "right": "用右手拿起桌上的杯子"
+          },
+          "seconds": 30,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "accept",
+              "when": {
+                "kind": "each",
+                "children": [
+                  {
+                    "kind": "hold_prop",
+                    "ref": "water",
+                    "role": "left",
+                    "seconds": 0.3
+                  },
+                  {
+                    "kind": "hold_prop",
+                    "ref": "water",
+                    "role": "right",
+                    "seconds": 0.3
+                  }
+                ]
+              },
+              "to": "thanks",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "leave",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "thanks",
+          "name": "准备出发",
+          "scene": "foyer",
+          "prompt": "拿好杯子，准备举杯",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "火车就快到了。再喝一杯吧。"
+            }
+          ],
+          "routes": [
+            {
+              "id": "finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "raise_both",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "leave",
+          "name": "错过告别",
+          "scene": "foyer",
+          "prompt": "来不及了",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "汽笛响了。那杯水还留在桌上。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    },
+    {
+      "id": "farewell",
+      "name": "举杯道别",
+      "synopsis": "一起把杯子举离桌面，保持一秒。",
+      "entry": "raise_both",
+      "scenes": [
+        {
+          "id": "platform",
+          "name": "站台"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 752,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 1014,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "water",
+            "name": "水杯",
+            "kind": "Cup",
+            "x": 883,
+            "y": 466.5,
+            "owner": "",
+            "hand": 0,
+            "personal": true
+          },
+          {
+            "id": "table",
+            "name": "书桌",
+            "kind": "Desk",
+            "x": 950,
+            "y": 595,
+            "owner": "",
+            "hand": 0
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm"
+      },
+      "inherit": [
+        {
+          "role": "left",
+          "field": "props"
+        },
+        {
+          "role": "right",
+          "field": "props"
+        }
+      ],
+      "rules": [],
+      "events": [
+        {
+          "id": "raise_both",
+          "name": "最后的祝酒",
+          "scene": "platform",
+          "prompt": "一起举杯一秒",
+          "role_prompts": {
+            "left": "抬起杯子，等同伴一起举杯",
+            "right": "和同伴一起举杯一秒"
+          },
+          "seconds": 20,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "final_accept",
+              "when": {
+                "kind": "all",
+                "children": [
+                  {
+                    "kind": "lift_prop",
+                    "ref": "water",
+                    "role": "left",
+                    "seconds": 1
+                  },
+                  {
+                    "kind": "lift_prop",
+                    "ref": "water",
+                    "role": "right",
+                    "seconds": 1
+                  }
+                ]
+              },
+              "to": "safe_trip",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            },
+            {
+              "id": "final_miss",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "left_early",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "safe_trip",
+          "name": "一路平安",
+          "scene": "platform",
+          "prompt": "举杯成功",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            52
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "一路平安。等你回来，我们再碰一杯。"
+            },
+            {
+              "kind": "applause"
+            }
+          ],
+          "routes": [
+            {
+              "id": "final_finish",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@end",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        },
+        {
+          "id": "left_early",
+          "name": "未尽的祝福",
+          "scene": "platform",
+          "prompt": "列车已出发",
+          "seconds": 2.5,
+          "pos": [
+            390,
+            345
+          ],
+          "effects": [
+            {
+              "kind": "say",
+              "value": "没能碰杯。把这句祝福留到下次吧。"
+            },
+            {
+              "kind": "sigh"
+            }
+          ],
+          "routes": [
+            {
+              "id": "final_empty_end",
+              "when": {
+                "kind": "timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "limit": 1,
+              "priority": 0,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ]
+}

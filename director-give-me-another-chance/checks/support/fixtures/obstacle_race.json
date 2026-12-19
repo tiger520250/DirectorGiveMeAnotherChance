@@ -1,0 +1,265 @@
+{
+  "version": 2,
+  "id": "obstacle_race",
+  "title": "障碍赛 · 工坊版",
+  "revision": 1,
+  "mode": "race",
+  "min_players": 1,
+  "max_players": 2,
+  "entry": "race",
+  "roles": [
+    {
+      "id": "left",
+      "name": "红方选手",
+      "control": "player",
+      "substitute": false
+    },
+    {
+      "id": "right",
+      "name": "蓝方选手",
+      "control": "player",
+      "substitute": false
+    }
+  ],
+  "assets": [
+    {
+      "id": "smile",
+      "kind": "face",
+      "name": "微笑",
+      "data": {
+        "builtin": "smile"
+      }
+    },
+    {
+      "id": "wings",
+      "kind": "action",
+      "name": "平展双臂",
+      "data": {
+        "builtin": "fan"
+      }
+    },
+    {
+      "id": "call",
+      "kind": "line",
+      "name": "让路我来了",
+      "data": {
+        "words": [
+          "让路",
+          "我",
+          "来",
+          "了"
+        ]
+      }
+    },
+    {
+      "id": "talk_1",
+      "kind": "line",
+      "name": "让路我先走",
+      "data": {
+        "words": [
+          "让路",
+          "我",
+          "先",
+          "走"
+        ]
+      }
+    },
+    {
+      "id": "talk_2",
+      "kind": "line",
+      "name": "等等我还没准备好",
+      "data": {
+        "words": [
+          "等等",
+          "我",
+          "还没",
+          "准备好"
+        ]
+      }
+    },
+    {
+      "id": "talk_3",
+      "kind": "line",
+      "name": "我来报名",
+      "data": {
+        "words": [
+          "我",
+          "来",
+          "报名"
+        ]
+      }
+    },
+    {
+      "id": "talk_4",
+      "kind": "line",
+      "name": "追得上我吗",
+      "data": {
+        "words": [
+          "追",
+          "得",
+          "上",
+          "我",
+          "吗"
+        ]
+      }
+    },
+    {
+      "id": "talk_5",
+      "kind": "line",
+      "name": "终点见",
+      "data": {
+        "words": [
+          "终点",
+          "见"
+        ]
+      }
+    },
+    {
+      "id": "talk_6",
+      "kind": "line",
+      "name": "加油别掉队",
+      "data": {
+        "words": [
+          "加油",
+          "别",
+          "掉队"
+        ]
+      }
+    }
+  ],
+  "variables": {},
+  "rules": [],
+  "dependencies": [],
+  "acts": [
+    {
+      "id": "race",
+      "name": "五关竞速",
+      "synopsis": "向右跑！先微笑，再平展双臂，喊出「让路，我来了」，推开铜环门，最后贴地爬过低梁。每个人都要自己过关。三分钟内先到终点的人获胜。",
+      "entry": "sprint",
+      "scenes": [
+        {
+          "id": "track",
+          "name": "长赛道"
+        }
+      ],
+      "opening": {
+        "actors": [
+          {
+            "role": "left",
+            "x": 500,
+            "skin": "",
+            "face": "",
+            "action": ""
+          },
+          {
+            "role": "right",
+            "x": 500,
+            "skin": "",
+            "face": "",
+            "action": ""
+          }
+        ],
+        "props": [
+          {
+            "id": "water",
+            "kind": "Cup",
+            "name": "水杯",
+            "x": 785,
+            "y": 652.5,
+            "owner": "",
+            "hand": 0,
+            "personal": true
+          }
+        ],
+        "backdrop": "stage",
+        "light": "warm",
+        "pages": 3,
+        "areas": [
+          {
+            "id": "finish",
+            "name": "冲线",
+            "x": 4320,
+            "y": 344,
+            "w": 220,
+            "h": 688,
+            "part": "hips",
+            "finish": true,
+            "count_in": 3
+          }
+        ],
+        "doors": [
+          {
+            "id": "ring",
+            "name": "铜环门",
+            "x": 3240,
+            "open": false,
+            "personal": true
+          }
+        ],
+        "beams": [
+          {
+            "id": "low",
+            "name": "贴地爬行",
+            "x": 3960,
+            "width": 232,
+            "bottom": 432
+          }
+        ],
+        "gates": [
+          {
+            "id": "smile_gate",
+            "name": "微笑",
+            "x": 1020,
+            "ref": "smile",
+            "personal": true
+          },
+          {
+            "id": "pose_gate",
+            "name": "平展双臂",
+            "x": 1760,
+            "ref": "wings",
+            "personal": true
+          },
+          {
+            "id": "call_gate",
+            "name": "喊出口令",
+            "x": 2500,
+            "ref": "call",
+            "personal": true
+          }
+        ]
+      },
+      "inherit": [],
+      "rules": [],
+      "events": [
+        {
+          "id": "sprint",
+          "name": "冲过终点",
+          "scene": "track",
+          "prompt": "向右跑，穿过五道关卡",
+          "seconds": 0,
+          "pos": [
+            42,
+            64
+          ],
+          "effects": [],
+          "routes": [
+            {
+              "id": "deadline",
+              "when": {
+                "kind": "show_timeout"
+              },
+              "to": "@fail",
+              "mode": "jump",
+              "priority": 0,
+              "limit": 1,
+              "cooldown": 0
+            }
+          ],
+          "timeline": []
+        }
+      ]
+    }
+  ],
+  "show_seconds": 180
+}
