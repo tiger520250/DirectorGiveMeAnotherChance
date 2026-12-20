@@ -1,0 +1,15 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://theatre/art/crate.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = "Crate"
+title = "木箱"
+category = 1
+size = Vector2(176, 156)
+weight = 16.0
+platform = 156.0
+required_hands = 2
+artwork = ExtResource("2")

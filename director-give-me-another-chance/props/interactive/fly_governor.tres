@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://theatre/art/proscenium/fly_valve.png" id="2"]
+[ext_resource type="PackedScene" path="res://props/interactive/fly_governor_view.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://props/interactive/fly_brake_view.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+kind = "FlyGovernor"
+title = "紧急刹车"
+category = 2
+size = Vector2(226, 226)
+fixed = true
+action_label = "点刹车"
+cue_only = true
+artwork = ExtResource("2")
+closeup_scene = ExtResource("3")
+alternatives = Dictionary[String, PackedScene]({"锁红轮": ExtResource("4")})

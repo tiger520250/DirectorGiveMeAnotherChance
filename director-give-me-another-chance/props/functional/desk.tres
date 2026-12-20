@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://props/desk.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = "Desk"
+title = "书桌"
+category = 1
+size = Vector2(270, 186)
+platform = 186.0
+fixed = true
+extra_bounds = Rect2(5, -264, 114, 171)
+painter = ExtResource("2")
+instance_script = ExtResource("2")

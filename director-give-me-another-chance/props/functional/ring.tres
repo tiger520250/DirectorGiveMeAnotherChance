@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://props/ring.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = "Ring"
+title = "戒指"
+category = 1
+size = Vector2(58, 75)
+weight = 0.1
+fits_bag = true
+in_front_of_hand = true
+painter = ExtResource("2")
+instance_script = ExtResource("2")

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://theatre/art/cup.png" id="2"]
+[ext_resource type="PackedScene" path="res://props/interactive/moon_cup_view.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://props/interactive/pour_cup_view.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://props/interactive/polish_view.tscn" id="5"]
+
+[resource]
+script = ExtResource("1")
+kind = "MoonCup"
+title = "接月杯"
+category = 2
+size = Vector2(84, 71)
+can_turn = true
+in_front_of_hand = true
+action_label = "接月影"
+cue_only = true
+artwork = ExtResource("2")
+closeup_scene = ExtResource("3")
+alternatives = Dictionary[String, PackedScene]({"倒月影": ExtResource("4"), "擦月亮": ExtResource("5")})

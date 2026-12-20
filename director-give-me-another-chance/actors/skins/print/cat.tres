@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="ActorSkin" format=3]
+
+[ext_resource type="Script" path="res://actors/actor_skin.gd" id="skin"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_head.svg" id="head"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_torso.svg" id="torso"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_sleeve.svg" id="upper_arm"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_cuff.svg" id="forearm"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_paw.svg" id="hand"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/trouser.svg" id="thigh"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/leg.svg" id="shin"]
+[ext_resource type="Texture2D" path="res://actors/skins/print/shoe.svg" id="shoe"]
+
+[ext_resource type="Texture2D" path="res://actors/skins/print/cat_tail.svg" id="tail"]
+[ext_resource type="Script" path="res://actors/skins/print/cat_face.gd" id="paint"]
+
+[sub_resource type="Resource" id="makeup"]
+script = ExtResource("paint")
+eye_center = Vector2(72, 77)
+half_spacing = 24.0
+mouth = Vector2(72, 109)
+
+[resource]
+script = ExtResource("skin")
+face = SubResource("makeup")
+back_piece = ExtResource("tail")
+head = ExtResource("head")
+torso = ExtResource("torso")
+upper_arm = ExtResource("upper_arm")
+forearm = ExtResource("forearm")
+hand = ExtResource("hand")
+thigh = ExtResource("thigh")
+shin = ExtResource("shin")
+shoe = ExtResource("shoe")

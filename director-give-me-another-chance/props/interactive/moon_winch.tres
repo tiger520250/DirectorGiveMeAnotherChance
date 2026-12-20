@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://props/interactive/moon_winch.gd" id="2"]
+[ext_resource type="PackedScene" path="res://props/interactive/moon_winch_view.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://props/interactive/thread_view.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+kind = "MoonWinch"
+title = "摇月机"
+category = 2
+size = Vector2(132, 100)
+weight = 1.1
+action_label = "摇月亮"
+in_front_of_hand = true
+painter = ExtResource("2")
+closeup_scene = ExtResource("3")
+alternatives = Dictionary[String, PackedScene]({"穿吊绳": ExtResource("4")})

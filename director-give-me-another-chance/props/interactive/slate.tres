@@ -1,0 +1,19 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://props/interactive/slate.gd" id="2"]
+[ext_resource type="PackedScene" path="res://props/interactive/slate_view.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://props/interactive/beat_slate_view.tscn" id="4"]
+
+[resource]
+script = ExtResource("1")
+kind = "Slate"
+title = "场记板"
+category = 2
+size = Vector2(132, 110)
+weight = 1.1
+action_label = "打板"
+in_front_of_hand = true
+painter = ExtResource("2")
+closeup_scene = ExtResource("3")
+alternatives = Dictionary[String, PackedScene]({"打节拍": ExtResource("4")})

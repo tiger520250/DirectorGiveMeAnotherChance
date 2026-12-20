@@ -1,0 +1,13 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Script" path="res://props/decoration/poster.gd" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = "Poster"
+title = "月夜画"
+category = 0
+size = Vector2(172, 212)
+fixed = true
+painter = ExtResource("2")

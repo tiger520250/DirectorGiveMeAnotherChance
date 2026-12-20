@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://props/core/prop_definition.gd" id="1"]
+[ext_resource type="Texture2D" path="res://theatre/art/cup.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+kind = "Cup"
+title = "水杯"
+category = 1
+size = Vector2(84, 71)
+can_turn = true
+in_front_of_hand = true
+artwork = ExtResource("2")
