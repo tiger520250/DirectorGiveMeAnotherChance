@@ -1,4 +1,5 @@
 extends RefCounted
+const Letter = preload("res://props/letter.gd")
 ## One authoritative owner per portable item. Requests are bound to one opening.
 var session:Node
 var play
@@ -9,11 +10,17 @@ var last:={}
 var latest:={}
 var angles:={}
 var next_id:=0
+var detail_serial := 0
+var last_detail := 0
+var open_detail := ""
 
 func reset(show:Node) -> void:
 	session=show
 	play=show.play
 	pending.clear()
+	detail_serial = 0
+	last_detail = 0
+	open_detail = ""
 	revision.clear()
 	owners.clear()
 	last.clear()
@@ -33,6 +40,8 @@ func request(item,hand:int) -> bool:
 	if pending.has(id) or owners[id]==play.role: return true
 	next_id+=1
 	pending[id]=next_id
+	# 握住时先按顺序送达手的位置，房主仍按实际接触距离和道具归属判定。
+	session.send_contact_pose()
 	session._send("grasp",[id,hand,revision[id],next_id])
 	play.stage.props.clear_offer()
 	return true
@@ -46,10 +55,14 @@ func _publish(id:String,ack:=0,force:=false) -> void:
 		revision[id]+=1
 		angles.erase(id)
 	owners[id]=current
-	var state:=[current,hand,item.position,item.rotation,item.resting,_offered_to_guest(item)]
-	if not force and not changed and last.get(id)==state and session.seq%25!=0: return
+	var offered := _offered_to_guest(item)
+	# 交接的开始和撤回决定客机能否接取，不能跟随普通位置快照丢弃。
+	var offer_changed: bool = (last[id].back() if last.has(id) else false) != offered
+	var refresh_offer: bool = offered and session.seq%10==0
+	var state:=[current,hand,item.position,item.rotation,item.resting,offered]
+	if not force and not changed and not refresh_offer and last.get(id)==state and session.seq%25!=0: return
 	last[id]=state
-	session._send("object",[id,revision[id],ack,session.seq]+state,changed or force)
+	session._send("object",[id,revision[id],ack,session.seq]+state,changed or offer_changed or refresh_offer or force)
 
 func _offered_to_guest(item) -> bool:
 	if not play.stage.props.offered_items.has(item): return false
@@ -140,11 +153,34 @@ func _replicate(id:String,item,msg:Array) -> void:
 		item.velocity=Vector2.ZERO
 	item.z_index=0 if holder=="" else 2
 	if holder!="" and hand in [0,1]:
-		var actor=play.ensemble.actors[holder]
-		play.ensemble.holders[item]=holder
-		room.guest_actors[item]=actor
-		item.guest_hand=hand
-		actor.carrying[hand]=true
-		item.anchor=Transform2D(item.rotation,item.position-actor.controls[hand])
+		play.ensemble.bind_guest(item,holder,hand)
+		item.resting=msg[12]
 		if msg[13]: room.offered_items[item]=true
 		else: room.offered_items.erase(item)
+
+# 信件有独立的共读协议，其余特写只需要提交本次操作结果。
+func send_detail(moment: Dictionary) -> void:
+	var item = play.items.get(moment.ref)
+	if not item or item is Letter: return
+	detail_serial += 1
+	session._send("prop_detail",[moment.ref, detail_serial, moment.status])
+
+func receive_detail(msg: Array) -> void:
+	if msg.size()!=7 or not msg[4] is String or not msg[5] is int or msg[5]<=last_detail: return
+	var id: String = msg[4]
+	var item = play.items.get(id)
+	if not item or not item.closeup_scene or item is Letter: return
+	var status = msg[6]
+	if status not in ["opened","completed","cancelled"]: return
+	if status!="opened" and open_detail!=id: return
+	if status!="cancelled":
+		if item.definition.cue_only and not play.directed_props.detail_targets(play.remote_role,play.runner.active_events()).has(id): return
+		if play.personal.has(id):
+			var sample: Dictionary = play.copies.samples.get(id,{})
+			var actor = play.ensemble.actors.get(play.remote_role)
+			if not actor or sample.is_empty() or not play.copies._valid_grips(actor,item,sample,{}): return
+		elif not item.fixed and play.ensemble.owner(item)!=play.remote_role:
+			return
+	last_detail = msg[5]
+	open_detail = id if status=="opened" else ""
+	play.moments.append({"kind":"detail","ref":id,"role":play.remote_role,"status":status,"act_epoch":session.epoch})

@@ -30,16 +30,20 @@ static func binding() -> StyleBoxTexture:
 	return cut(BINDING,26,26,26,13)
 
 static func tab(b:Button,selected:bool) -> void:
+	var skin=preload("res://workshop/ui/workshop_skin.gd")
 	for state in ["normal","hover","pressed","hover_pressed","disabled"]:
-		var paper:=cut(VERMILION if selected else (GOLD if state=="hover" else PAPER),33,10,12,6)
-		paper.content_margin_bottom=10
-		paper.content_margin_left=26
-		paper.content_margin_right=26
-		b.add_theme_stylebox_override(state,paper)
-	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:
-		b.add_theme_color_override(state,CREAM if selected else INK)
+		var bg:=Color("183839") if state=="normal" else Color("24504c")
+		var stock:StyleBox=skin.plate(bg,Color.TRANSPARENT,5)
+		if selected: stock=cut(VERMILION,33,10,12,5)
+		stock.content_margin_bottom=8 if selected else 5
+		stock.content_margin_left=12
+		stock.content_margin_right=12
+		b.add_theme_stylebox_override(state,stock)
+	b.add_theme_color_override("font_color",CREAM if selected else Color("cadac6"))
+	b.add_theme_color_override("font_hover_color",Color("ffda88"))
 	b.add_theme_font_size_override("font_size",20)
-	b.custom_minimum_size.y=50
+	b.custom_minimum_size.y=46
+	b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
 
 static func masthead(label:Label) -> void:
 	var strip:=cut(CLOTH,33,10,12,6)

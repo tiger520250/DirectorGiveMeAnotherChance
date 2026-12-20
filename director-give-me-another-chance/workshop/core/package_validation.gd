@@ -225,9 +225,9 @@ func _act(part: Dictionary, props: Dictionary) -> String:
 		if not item.get("grips",[]) is Array: return "握持点格式无效"
 		for grip in item.get("grips",[]):
 			if not _only(grip,["role","hand"]) or not grip.get("role") is String or grip.get("hand") not in [0,1]: return "握持点无效"
-		if not Opening.TITLES.has(item.kind) or props.get(item.id,item.kind) != item.kind: return "未知道具或同一道具跨幕类型冲突"
+		if not item.get("kind") is String or not Opening.Registry.lookup(item.kind) or props.get(item.id,item.kind) != item.kind: return "未知道具或同一道具跨幕类型冲突"
 		props[item.id] = item.kind
-		_builtin("prop", item.kind, Opening.TITLES[item.kind])
+		_builtin("prop", item.kind, Opening.Registry.lookup(item.kind).title)
 	for rule in part.inherit:
 		if not _only(rule,["field","role","from","key"]) or rule.get("field") not in ["variable","props","face","action","words","patience"]: return "继承项无效"
 		for key in ["role","from","key"]:
@@ -279,7 +279,8 @@ static func _routes(rows: Array, global_scope:=false) -> bool:
 	return true
 
 static func _condition(c: Variant) -> bool:
-	if not _only(c,["kind","role","target_role","ref","value","seconds","children","op","early","mistakes","retry"]) or not c.get("kind") is String: return false
+	if not _only(c,["kind","role","target_role","ref","game","value","seconds","children","op","early","mistakes","retry"]) or not c.get("kind") is String: return false
+	if c.has("game") and (c.kind!="detail" or not c.game is String): return false
 	if c.has("target_role") and (c.kind not in ["support","close_to"] or not _id(c.target_role)): return false
 	if not c.get("role","") is String or not _scalar(c.get("value","")): return false
 	if not c.get("ref","") is String or (c.kind != "variable" and c.get("ref","") != "" and not _id(c.ref)): return false

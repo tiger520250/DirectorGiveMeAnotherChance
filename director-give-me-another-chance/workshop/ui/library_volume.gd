@@ -40,6 +40,13 @@ func _init(data:Dictionary,index:int) -> void:
 	title.custom_minimum_size.y=54
 	var players:="%d 人" % data.min if data.min==data.max else "%d–%d 人" % [data.min,data.max]
 	_line(column,"%s   ·   %d 幕   ·   %s" % [data.mode,data.acts,players],19,Print.CREAM)
+	if not builtin:
+		var version:="草稿" if data.revision<1 else "第 %d 版"%data.revision
+		if data.get("modified",0)>0:
+			var offset:int=Time.get_time_zone_from_system().bias
+			var date:=Time.get_datetime_dict_from_unix_time(int(data.modified)+offset*60)
+			version+="    %02d/%02d  %02d:%02d"%[date.month,date.day,date.hour,date.minute]
+		_line(column,version,16,Color("eed9a7"))
 	column.add_spacer(false)
 	var open_hint:=_line(column,"翻 阅  ›",20,GOLD)
 	open_hint.custom_minimum_size.y=39
@@ -77,6 +84,7 @@ func _draw() -> void:
 	draw_rect(Rect2(6,9,w-6,h-9),Print.INK)
 	for i in 3: draw_rect(Rect2(6,h-11+i*2,w-10,2),Color("ffdf9a") if i!=1 else Color("b47041"))
 	draw_rect(paper,shade)
+	if lift>0.01: draw_rect(paper,Color(1.0,0.8,0.43,0.075*lift))
 	draw_texture_rect_region(Print.STUB,paper,Rect2(28,25,198,70),Color(1,0.93,0.76,0.10))
 	draw_rect(paper.grow(-7),GOLD.lerp(Color.WHITE,lift),false,1.6,true)
 	draw_rect(Rect2(0,0,20,h-11),Color("120f1c88"))

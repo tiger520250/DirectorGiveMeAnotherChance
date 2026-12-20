@@ -86,6 +86,11 @@ func _describe(c:Dictionary,act:Dictionary,cue:Dictionary,nested:bool) -> String
 		var item:=Schema.find(rows,ref)
 		if not item.is_empty():
 			target=item.name
+			if kind=="detail":
+				var data := preload("res://props/core/prop_registry.gd").lookup(item.get("kind",""))
+				if data:
+					var result: String = {"completed":"完成","opened":"打开","cancelled":"退出"}.get(c.get("value","completed"),"互动")
+					return actor+result+"「"+target+" · "+str(c.get("game",data.action_label))+"」"
 			if kind=="voice" and not item.get("data",{}).get("words",[]).is_empty(): target="".join(item.data.words)
 			break
 	return actor+verb+"「"+target+"」"
@@ -123,13 +128,15 @@ func display(w,act:Dictionary,scene:Dictionary) -> void:
 	for part in desk.doc.book.acts:
 		for event in part.events:
 			var prefix:=""
-			if part.id!=act.id: prefix=part.name+" · "
-			elif event.scene!=scene.id: prefix=Schema.find(part.scenes,event.scene).get("name","其他场")+" · "
+			if part.id!=act.id: prefix="转幕 · "+part.name+" · "
+			elif event.scene!=scene.id: prefix="转场 · "+Schema.find(part.scenes,event.scene).get("name","其他场")+" · "
 			locations[event.id]=prefix+event.name
 	var heading:HBoxContainer=desk._row(pages)
 	_text(heading,act.name+"   /   "+scene.name,PaperSkin.PAPER,23)
 	desk._button(heading,"场次设置",desk.open_panel.bind("scene"))
-	for cue in scene_order(act,scene.id): _page(act,cue)
+	var ordered:=scene_order(act,scene.id)
+	for i in ordered.size(): numbers[ordered[i].id]=i+1
+	for cue in ordered: _page(act,cue)
 	if cards.is_empty():
 		_text(pages,"这一场还没有剧情。",PaperSkin.PAPER,22)
 		desk._button(pages,"＋ 写第一段",desk._new_event,true)
@@ -176,7 +183,9 @@ func _note(parent:Control,caption:String,body:String,ink:Color) -> void:
 	var label:Label=desk._label(line,caption,ink,16)
 	label.size_flags_horizontal=SIZE_SHRINK_BEGIN
 	label.size_flags_vertical=SIZE_SHRINK_BEGIN
-	label.custom_minimum_size=Vector2(70,26)
+	label.custom_minimum_size=Vector2(86,28)
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_stylebox_override("normal",PaperSkin.plate(Color(ink,0.09),Color.TRANSPARENT,3,0))
 	_text(line,body,Ink,19)
 
 func reveal(id:String) -> void:
@@ -189,9 +198,8 @@ func _page(act:Dictionary,cue:Dictionary) -> void:
 	var panel:=PanelContainer.new()
 	pages.add_child(panel)
 	cards[cue.id]=panel
-	numbers[cue.id]=cards.size()
 	var paper:=PanelContainer.new()
-	paper.add_theme_stylebox_override("panel",PaperSkin.stock(14))
+	paper.add_theme_stylebox_override("panel",PaperSkin.stock(18))
 	panel.add_child(paper)
 	var content:=VBoxContainer.new()
 	content.add_theme_constant_override("separation",10)
@@ -230,9 +238,17 @@ func _page(act:Dictionary,cue:Dictionary) -> void:
 			if pair[1]!="auto": PaperSkin.button(action,false,8)
 	else:
 		for route in cue.routes:
+			var strip:=PanelContainer.new()
+			var timeout:bool=route.when.kind in ["timeout","show_timeout"] or route.to=="@fail"
+			var hue:=Red if timeout else Teal
+			var edge:=PaperSkin.plate(Color(hue,0.055),hue,6,0)
+			edge.set_border_width_all(0)
+			edge.border_width_left=4
+			strip.add_theme_stylebox_override("panel",edge)
+			content.add_child(strip)
 			var path:=BoxContainer.new()
 			path.add_theme_constant_override("separation",8)
-			content.add_child(path)
+			strip.add_child(path)
 			var result:=HBoxContainer.new()
 			result.size_flags_horizontal=SIZE_EXPAND_FILL
 			result.add_theme_constant_override("separation",8)
@@ -259,7 +275,7 @@ func _page(act:Dictionary,cue:Dictionary) -> void:
 				var left:=_link(path,("如果  " if route.when.kind not in ["auto","timeout","show_timeout"] else "")+test,change,Red if route.when.kind in ["timeout","show_timeout"] else Teal)
 				_long(left)
 			path.add_child(result)
-			var mode:String={"insert":"插入","parallel":"同时"}.get(route.mode,"→" if route.when.kind not in ["auto","timeout","show_timeout"] else "→")
+			var mode:String={"insert":"插入","parallel":"同时"}.get(route.mode,"→")
 			var arrow:Label=desk._label(result,mode,Red,20)
 			arrow.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
 			arrow.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -270,7 +286,8 @@ func _page(act:Dictionary,cue:Dictionary) -> void:
 			if route.to=="" and not cue.has("link"):
 				target="＋ 接着写"
 				go=desk.continue_story.bind(cue.id,route.id)
-			_long(_link(result,target,go,Red))
+			if numbers.has(route.to): target="%02d   %s"%[numbers[route.to],target]
+			_long(_link(result,target,go,Red if timeout or route.to=="" else Teal))
 			if not cue.has("link"): _link(result,"换去向",desk.route_words.open.bind(desk,cue.id,route.id,"next"),Red,16)
 	if cue.has("link"): return
 	_rule(content)

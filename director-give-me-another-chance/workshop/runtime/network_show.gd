@@ -101,6 +101,10 @@ func _request_final(destination:Dictionary) -> bool:
 	_send("seal",[])
 	return true
 
+func send_contact_pose() -> void:
+	seq+=1
+	_send("pose",_sample_pose(play.role))
+
 func _sample_pose(key:String) -> Array:
 	var body=play.ensemble.actors[key]
 	return [seq,key,Remote.capture(body.rig,Vector2.ZERO),PackedVector2Array(body.controls),body.kneeling,body.drop,body.danger,body.held,body.fallen,play.stage.skin_index if key==play.role else -1]
@@ -205,7 +209,10 @@ func _word(key:String,text:String) -> void:
 	_send("cast_word",[key,text])
 
 func _effect(row:Dictionary) -> void:
-	if row.kind in FX: _send("fx",[row.kind,row.get("value","")])
+	if row.kind not in FX: return
+	var args := [row.kind,row.get("value","")]
+	if row.kind=="say" and row.get("role","")!="": args.append(row.role)
+	_send("fx",args)
 
 func _state() -> void:
 	var note:String="" if run.finished else play.actor_note(play._events.get(run.event_id,{}),play.remote_role)
@@ -261,6 +268,7 @@ func _physics_process(dt:float) -> void:
 	if room.guest:
 		for moment in play.moments:
 			if moment.kind=="aside": _send("utterance",[run.event_id,moment.tokens])
+			elif moment.kind=="detail": props.send_detail(moment)
 			elif moment.kind=="noise": _send("noise",[run.event_id])
 		play.moments.clear()
 
@@ -337,6 +345,8 @@ func receive(msg:Array) -> void:
 			play.entry.challenges.grant(msg[4],msg[5])
 		"door_input","door_result":
 			if peer_ready: play.entry.receive(msg)
+		"prop_detail":
+			if peer_ready and not room.guest and not run.finished and not play.race_start.waiting: props.receive_detail(msg)
 		"reading_result":
 			if peer_ready and not room.guest and not run.finished: play.reading.receive_result(msg)
 		"page":
@@ -397,7 +407,9 @@ func receive(msg:Array) -> void:
 			if not msg[5] is String or msg[5].length()>play.Lines.MAX_LENGTH: return
 			play.perform_word(msg[4],msg[5])
 		"fx":
-			if room.guest and msg.size()==6 and msg[4] in FX and msg[5] is String: play._effect({"kind":msg[4],"value":msg[5]})
+			if not room.guest or msg.size() not in [6,7] or msg[4] not in FX or not msg[5] is String: return
+			if msg.size()==7 and (msg[4]!="say" or not msg[6] is String or not play.ensemble.actors.has(msg[6])): return
+			play._effect({"kind":msg[4],"value":msg[5],"role":msg[6] if msg.size()==7 else ""})
 		"noise","utterance":
 			if room.guest or not peer_ready or run.finished or play.race_start.waiting or msg.size()<5 or msg[4]!=run.event_id: return
 			if kind=="noise":
@@ -416,7 +428,7 @@ func receive(msg:Array) -> void:
 	age=0
 
 func _pose(msg:Array) -> void:
-	if msg.size()!=14 or not msg[13] is int or msg[13] not in [-1,0,1] or not msg[4] is int or not msg[5] is String: return
+	if msg.size()!=14 or not msg[13] is int or msg[13] < -1 or msg[13]>=play.stage.SKINS.size() or not msg[4] is int or not msg[5] is String: return
 	var key:String=msg[5]
 	if key==play.role or (not room.guest and key!=play.remote_role) or not play.ensemble.puppets.has(key) or msg[4]<=last.get(key,-1): return
 	if not msg[6] is PackedFloat32Array or not Remote.valid_pose(msg[6]) or not msg[7] is PackedVector2Array or msg[7].size()!=11: return

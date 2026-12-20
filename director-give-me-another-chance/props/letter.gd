@@ -77,3 +77,6 @@ func _draw() -> void:
 			if y < 30*unfold: draw_line(Vector2(-40,y),Vector2(21-j*5,y),INK,3,true)
 		seal(self,Vector2(34,10),13)
 	super._draw()
+
+static func paint_prop(c: CanvasItem) -> void:
+	envelope(c, Rect2(-54,-33,108,66))

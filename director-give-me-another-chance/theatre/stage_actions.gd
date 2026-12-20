@@ -63,6 +63,8 @@ static func label(key: String,stage) -> String:
 	if key=="assist": return "合抬"
 	if key=="take" and stage.props.candidate and stage.props.candidate.net_taken: return "接过"
 	if key=="exchange": return stage.partner.activities.button_text()
-	if key.begins_with("inspect_"): return "读信"
+	if key.begins_with("inspect_"):
+		var prop = stage.props.get_node_or_null(key.trim_prefix("inspect_"))
+		return prop.action_label() if prop else "特写"
 	if key.begins_with("turn_"): return "翻转"
 	return LABELS.get(key,"松手")

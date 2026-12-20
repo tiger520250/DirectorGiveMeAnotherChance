@@ -117,7 +117,7 @@ func tap(stage, key: String) -> void:
 			stage.audience_speaking = true
 			cheers += 1
 
-static func star(c: Node2D, at: Vector2, size: float, color: Color, angle := 0.0) -> void:
+static func star(c: CanvasItem, at: Vector2, size: float, color: Color, angle := 0.0) -> void:
 	var points := PackedVector2Array()
 	for i in 8:
 		points.append(at+Vector2.UP.rotated(angle+i*PI/4)*(size if i%2==0 else 0.26*size))

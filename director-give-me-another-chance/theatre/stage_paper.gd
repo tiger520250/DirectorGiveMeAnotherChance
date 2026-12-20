@@ -211,8 +211,9 @@ func _workshop_page(local) -> void:
 	else: _text("工 坊 剧 本",Vector2(747,257),22,Color("994327"))
 	if part.get("custom",false):
 		preload("res://workshop/ui/program_leaf.gd").print_body(self,part,font,heavy,reading.count)
-		var footer:String=local.title+"   /   "+part.name
-		if part.seconds>0: footer+="   ·   %.1f 秒"%part.seconds
+		var title:String=local.title
+		if title.length()>12: title=title.left(11)+"…"
+		var footer:String=title+"   /   "+part.name
 		if local.problem!="": footer=local.problem
 		draw_string(heavy,Vector2(312,554),footer,HORIZONTAL_ALIGNMENT_LEFT,526,19,BLUE if local.problem=="" else RED)
 		draw_line(Vector2(274,571),Vector2(838,571),INK,3,true)

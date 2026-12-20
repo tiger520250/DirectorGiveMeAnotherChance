@@ -129,7 +129,7 @@ func run():
 				var prior:=d.doc.book.duplicate(true)
 				var words:="抬起左脚，向观众挥手。".repeat(6)
 				program.fields[1].text=words
-				program.fields[1].text_changed.emit(words)
+				program.fields[1].text_changed.emit()
 				await settle()
 				var restored:=""
 				for page in program.pages: restored+=page.lines[2]+page.lines[3]
@@ -137,6 +137,15 @@ func run():
 				d.doc.undo()
 				await settle()
 				expect(d.doc.book==prior and program.fields[1].text.is_empty(),"undo opening copy")
+				var multi:TextEdit=program.fields[1]
+				multi.text="拿起杯子。\n举过头顶。\n放回去。"
+				multi.set_caret_line(2)
+				multi.set_caret_column(4)
+				multi.text_changed.emit()
+				await settle()
+				expect(program.page==1 and program.preview.proof.lines[2]=="放回去。" and d.doc.book.acts[0].bill_action==multi.text,"multiline typing follows proof page")
+				d.doc.undo()
+				await settle()
 				d._switch_view(true)
 				await settle()
 				expect(d.size.x<=extent.x+1 and d.size.y<=extent.y+1 and d.tray.get_global_rect().end.y<=extent.y+1,"stage overflow "+str([extent,d.size,d.tray.get_global_rect()]))

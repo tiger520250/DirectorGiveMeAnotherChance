@@ -144,6 +144,43 @@ func run():
 	expect(h.play.ensemble.owner(mirror)=="host" and g.play.ensemble.owner(cup)=="host" and not body.carrying[1] and not room.bindings.has(1),"returned cup has one owner on both stages")
 	h.house.leave()
 	await frames(16)
+	# 客机操作专属道具，房主只接受本幕已持有道具的合法操作顺序。
+	book = S.decode(FileAccess.get_file_as_string("res://checks/support/fixtures/duet.json")).book
+	var board := preload("res://workshop/core/opening.gd").default_item("Slate","board",1100)
+	board.owner = "right"
+	book.acts[0].opening.props = [board]
+	book.acts[0].events[0].routes[0].when = {"kind":"detail","role":"right","ref":"board","value":"completed"}
+	err = host.invite(book)
+	if err!="": push_error(err);quit(1);return
+	await frames(12)
+	guest.accept(book)
+	await frames(15)
+	host.choose("left")
+	guest.choose("right")
+	await frames(12)
+	host.confirm(true)
+	guest.confirm(true)
+	await frames(12)
+	host.begin()
+	await frames(28)
+	h = a.room.workshop.live
+	g = b.room.workshop.live
+	h.props.receive_detail([null,null,null,null,"board",1,"completed"])
+	await frames(5)
+	expect(h.run.event_id=="serve","拒绝未打开就发来的完成结果")
+	var stage = g.play.stage
+	stage.activate("inspect_"+str(g.play.items.board.name))
+	await frames(25)
+	var detail = stage.detail
+	expect(h.props.open_detail=="board" and detail.visible,"房主收到客机打板特写")
+	if detail.visible:
+		var at: Vector2 = detail.view.position+detail.view.handle()
+		detail.press(1,at)
+		detail.release(1,at+Vector2.DOWN*230,false)
+	await frames(20)
+	expect(h.run.event_id=="thanks" and g.run.event_id=="thanks","打板后双方同时进入下一段")
+	h.house.leave()
+	await frames(16)
 	b.room.leave(false)
 	a.room.leave(false)
 	b.queue_free()

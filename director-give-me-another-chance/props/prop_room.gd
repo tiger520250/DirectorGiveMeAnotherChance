@@ -1,12 +1,13 @@
 extends Node2D
 const StageBrush = preload("res://actors/ink.gd")
 ## 所有道具常驻同一舞台。每件道具独立记录抓点，同一部位一次只能绑定一件。
+const Physics = preload("res://props/runtime/prop_physics.gd")
 const Prop = preload("res://props/prop.gd")
 const Body = preload("res://theatre/body.gd")
 const SPAN := Body.Motion.EXTENSION
 const SEAM := 752.0 + SPAN / 2
 const DESK_MARK := 2305.0
-const FLOOR_Y := 688.0
+const FLOOR_Y := Physics.FLOOR_Y
 const HOLD_TIME := 0.35
 const LABELS := ["拿起水杯", "放回箱顶", "双手搬箱", "踩上绒椅"]
 const HINTS := ["拖手去碰杯把，再松开握住。", "把杯底移到箱顶上方，点「放下」。", "两手分别握住箱顶，金圈满了再松手。", "提脚越过椅面，再把鞋底放实。"]
@@ -205,12 +206,7 @@ func _resolve_offer() -> void:
 
 
 func grip_frame(item: Prop) -> Transform2D:
-	var first := body.attachment(item.grips[0])
-	if item.grips.size() == 1: return first
-	var second := body.attachment(item.grips[1])
-	# 双手以两掌连线为轴。拖任一掌时共享位移，不受掌心在箱沿上的偏置影响。
-	var axis := second.origin - first.origin
-	return Transform2D(axis.angle(), (first.origin + second.origin) * 0.5)
+	return item.grip.frame(body)
 
 
 func take() -> void:
@@ -249,23 +245,16 @@ func restore_grips(item: Prop, parts: Array) -> void:
 
 
 func _attach(item: Prop, part: int, restoring := false) -> void:
-	if item.net_taken: return
+	if item.net_taken or bindings.has(part) or item.grips.size()>=item.required_hands: return
 	if not private_stage and stage.room and stage.room.world: stage.room.world.grab(item,part)
 	item.clearing_actor = false
-	item.grips.append(part)
+	item.grip.bind_local(body,part,item.in_front_of_hand())
 	bindings[part] = item
-	if part < 2:
-		body.carrying[part] = true
-		body.pinned[part] = false
-		body.contacts.erase(part)
-		body.arms[part].middle.z_index = 2
-	body.shared_grip = item.grips.size() > 1 or body.shared_grip
 	item.anchor = grip_frame(item).affine_inverse() * item.transform
 	item.manual_angle = 0
 	item.lift_start = item.position.y
 	item.drag_offset = item.position.x - grip_frame(item).origin.x
-	item.z_index = 2 if item.name==&"Ring" else 1
-	if item.name==&"Ring" and part<2: body.arms[part].middle.z_index = 1
+	item.z_index = 2 if item.in_front_of_hand() else 1
 	clear_offer()
 	if not restoring: stage.sound.cue("tick")
 	if not item.lifted():
@@ -289,13 +278,9 @@ func drop(item: Prop) -> void:
 	if item == $Cup: _cup_released = true
 	for part in item.grips:
 		bindings.erase(part)
-		if part < 2:
-			body.carrying[part] = false
-			body.arms[part].middle.z_index = 0
-	if item.grips.size() > 1: body.shared_grip = false
 	# 摔倒时脱手的家具须先离开演员，不能在落地瞬间从下面托起正在摔倒的腿。
 	item.clearing_actor = body.fallen and item.platform > 0 and item.lifted()
-	item.grips.clear()
+	item.grip.release_local(body)
 	item.released.emit()
 	item.velocity = item.velocity.limit_length(440)
 	item.z_index = 1 if item.clearing_actor else 0
@@ -306,9 +291,8 @@ func drop(item: Prop) -> void:
 
 
 func prepare_landing(item: Prop) -> void:
-	# 保留倒放或侧躺姿态；小角度自然回正。房主也用这套规则处理远端松手。
-	item.sideways = item.can_turn and absf(wrapf(item.rotation, -PI, PI)) > PI * 0.32
-	item.floor_angle = signf(wrapf(item.rotation, -PI, PI))*PI/2 if item.sideways else 0.0
+	Physics.prepare_landing(item)
+
 
 func drop_all() -> void:
 	clear_offer()
@@ -323,35 +307,20 @@ func turn(item: Prop) -> void:
 
 
 func _bed(item: Prop, bottom: float) -> float:
-	var y := FLOOR_Y if private_stage else Body.level(item.position.x)
-	for base in items:
-		if base == item or not base.supports(item.position.x): continue
-		if bottom <= base.top() + 4: y = minf(y, base.top())
-	return y
+	return Physics.bed(item,bottom,items,private_stage)
 
 
 func _carry(item: Prop, dt: float) -> void:
-	var before := item.position
-	var old_bottom := before.y + item.extent().y
 	var frame := grip_frame(item)
-	var aim := frame * Transform2D(item.manual_angle, Vector2.ZERO) * item.anchor
-	if item.lifted():
-		item.rotation = aim.get_rotation()
-	else:
-		# 握住箱顶时固定水平方向的抓点；另一只手握住后才解除重力约束。
+	if not item.lifted():
 		if _bearing(item, item.grips[0]):
 			item.velocity = Vector2.ZERO
 			return
 		if item.distance(frame.origin) > Body.HAND_RADIUS + 20:
 			drop(item)
-			stage.say("一只手提不动。先贴着箱沿横拉。", 2.5)
+			stage.say("一只手提不动。先贴着边缘横拉。", 2.5)
 			return
-		aim.origin = Vector2(frame.origin.x + item.drag_offset, before.y)
-	var half := item.extent()
-	item.position.x = clampf(aim.origin.x, 162 + body.extension_left + half.x, 1438 + body.extension_right - half.x)
-	var floor_y := _bed(item, old_bottom) - half.y
-	item.position.y = clampf(aim.origin.y, 100 + half.y, floor_y) if item.lifted() else floor_y
-	item.velocity = (item.position - before) / dt
+	Physics.carry(item,dt,frame,body,items,private_stage)
 	if item == $Crate and item.lifted() and item.position.y < item.lift_start - 28: _mark(2)
 
 
@@ -372,22 +341,10 @@ func _weigh() -> void:
 
 
 func _fall(item: Prop, dt: float) -> void:
-	var old_bottom := item.position.y + item.extent().y
-	item.rotation = rotate_toward(item.rotation, item.floor_angle, dt * 5.5)
-	if absf(angle_difference(item.rotation, item.floor_angle)) < 0.001: item.rotation = item.floor_angle
-	var half := item.extent()
-	item.velocity.y += 1550 * dt
-	item.position += item.velocity * dt
-	item.position.x = clampf(item.position.x, 162 + body.extension_left + half.x, 1438 + body.extension_right - half.x)
-	var base := _bed(item, old_bottom)
-	item.resting = item.position.y + half.y >= base - 0.01
+	if Physics.fall(item,dt,body,items,private_stage):
+		stage.sound.cue("thud" if item.weight > 5 else "tap")
 	if not item.resting: return
-	if absf(item.velocity.x) < 55: item.velocity.x = 0
-	if item.velocity.y > 180: stage.sound.cue("thud" if item.weight > 5 else "tap")
-	item.position.y = base - half.y
-	item.velocity.y = 0
-	item.velocity.x = move_toward(item.velocity.x, 0, dt * 1350)
-	if item == $Cup and _cup_released and not item.sideways and absf(item.velocity.x) < 1 and $Crate.supports(item.position.x) and is_equal_approx(base, $Crate.top()):
+	if item == $Cup and _cup_released and not item.sideways and absf(item.velocity.x) < 1 and $Crate.supports(item.position.x) and is_equal_approx(item.position.y + item.extent().y, $Crate.top()):
 		_mark(1)
 
 
@@ -472,15 +429,9 @@ func guest_take(item: Prop, actor: Body, side: int, handoff := false) -> bool:
 		drop(item)
 	elif item!=$Cup or not available(item): return false
 	if item==$Cup: _cup_released = false
-	item.guest_hand = side
-	actor.carrying[side] = true
-	actor.arms[side].middle.z_index = 1
+	item.bind_guest(actor,side)
 	item.highlighted = false
 	item.queue_redraw()
-	item.anchor = Transform2D(item.rotation,item.position-actor.controls[side])
-	item.velocity = Vector2.ZERO
-	item.resting = false
-	item.z_index = 2
 	return true
 
 
@@ -495,13 +446,7 @@ func return_letter(actor: Body, part: int) -> bool:
 
 
 func guest_release(item: Prop, actor: Body) -> void:
-	var side := item.guest_hand
-	if side<0: return
-	actor.carrying[side] = false
-	actor.arms[side].middle.z_index = 0
-	actor.load_weight = 0
-	actor.load_moment = Vector2.ZERO
-	item.guest_hand = -1
+	item.grip.release_guest(actor)
 	item.z_index = 0
 	item.velocity = Vector2.ZERO
 	item.floor_angle = 0
@@ -534,7 +479,9 @@ func _physics_process(dt: float) -> void:
 			stage.room.coop.solve(item,dt)
 			item.self_modulate.a=0.48 if _overlaps_actor(item) else 1.0
 			continue
-		if item.net_taken or (not private_stage and stage.room and stage.room.admitted and stage.room.guest and item.grips.is_empty()):
+		# 客机能抓递出的道具，但位置仍由房主同步。不能把新手腕位置叠到旧道具快照上。
+		var remote_offer := workshop_grab.is_valid() and offered_items.has(item)
+		if remote_offer or item.net_taken or (not private_stage and stage.room and stage.room.admitted and stage.room.guest and item.grips.is_empty()):
 			item.self_modulate.a=0.48 if item.z_index>0 and _overlaps_actor(item) else 1.0
 			var lit := item==focus or item==candidate
 			if item.highlighted!=lit:
@@ -548,12 +495,12 @@ func _physics_process(dt: float) -> void:
 			item.position.y = minf(item.position.y, base_height(item.position.x)-item.extent().y)
 			actor.load_weight = item.weight
 			actor.load_moment = item.position*item.weight
-			item.self_modulate.a = 0.48 if _overlaps_actor(item) else 1.0
+			item.self_modulate.a = 0.48 if not item.in_front_of_hand() and _overlaps_actor(item) else 1.0
 			continue
 		if item.grips.is_empty(): _fall(item, dt)
 		else: _carry(item, dt)
 		if not item.lifted(): _platform_layer(item)
-		item.self_modulate.a = move_toward(item.self_modulate.a, 0.38 if item.z_index > 0 and item.name!=&"Ring" and _overlaps_actor(item) else 1.0, dt * 6)
+		item.self_modulate.a = move_toward(item.self_modulate.a, 0.38 if item.z_index > 0 and not item.in_front_of_hand() and _overlaps_actor(item) else 1.0, dt * 6)
 		var highlight := item == focus or item == candidate
 		if item.highlighted != highlight:
 			item.highlighted = highlight

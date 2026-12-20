@@ -29,6 +29,20 @@ func run() -> void:
 	panel._show_problem(rows[0])
 	await process_frame
 	expect(panel.act_id=="cheers" and panel.key=="toast" and panel.panel=="event","jump to a different act and card")
+	expect(panel.section==book.acts[1].events[0].routes[0].id,"focus the broken nested branch")
+	var script:=Schema.blank()
+	var cue:Dictionary=script.acts[0].events[0]
+	cue.effects=[{"kind":"recording","role":script.roles[0].id,"ref":"missing"}]
+	cue.timeline=[{"at":1.0,"effect":{"kind":"light","value":"invalid"}}]
+	panel.doc._adopt(script,"",false)
+	await process_frame
+	var issues:=checks.scan(script).filter(func(row): return not row.warning)
+	expect(issues.size()==2,"an issue for effects and timeline each")
+	if issues.size()==2:
+		panel._show_problem(issues[0])
+		expect(panel.section=="effects" and panel.panel=="event","focus broken performance instruction")
+		panel._show_problem(issues[1])
+		expect(panel.panel=="timeline","focus broken timeline")
 	var broken:=Schema.blank()
 	var actor_id:String=broken.roles[0].id
 	var later:=Schema.act("交接",broken.roles)

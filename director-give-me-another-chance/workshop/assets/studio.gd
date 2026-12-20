@@ -173,21 +173,34 @@ func _resize() -> void:
 
 func _draw_target() -> void:
 	if not _has_target or _bad!="": return
-	var center := _sample.size*0.5
-	var height := _sample.size.y-10
-	if stage.face_mode and stage.face_rule:
-		var scale_by := height/146.0
-		_stamp.draw_set_transform(center-Vector2(72,73)*scale_by,0,Vector2.ONE*scale_by)
-		_stamp.draw_texture_rect(stage.body.rig.skin.head,Rect2(0,0,144,146),false)
-		stage.mirror.paint.draw_face(_stamp,stage.face_rule.target())
-	elif stage.model.size()>=15:
-		var bounds := Rect2(stage.model[0],Vector2.ZERO)
-		for point in stage.model: bounds = bounds.expand(point)
-		bounds = bounds.grow(60)
-		var ratio := minf(height/bounds.size.y,_sample.size.x/bounds.size.x)
-		_stamp.draw_set_transform(center-bounds.get_center()*ratio,0,Vector2.ONE*ratio)
-		Stage.Icon.draw(_stamp,stage.model,7,GOLD)
-		Stage.Icon.draw(_stamp,stage.model,0,INK)
+	var paired:bool=draft.data.get("mirror",false)
+	var width:=_sample.size.x/(2 if paired else 1)
+	var height:=_sample.size.y-32
+	if width<10 or height<10: return
+	if paired:
+		_stamp.draw_line(Vector2(width,10),Vector2(width,height+18),Color(GOLD,0.35),1)
+	for i in (2 if paired else 1):
+		var flip:bool=i==1 if paired else stage.mirrored
+		var center:=Vector2(width*(i+0.5),height*0.5+5)
+		var tint:=JADE if flip else GOLD
+		var caption:="左右镜像" if flip else "原始目标"
+		if not paired and flip: caption+=" · 仅预览"
+		_stamp.draw_string(get_theme_default_font(),Vector2(i*width,height+25),caption,HORIZONTAL_ALIGNMENT_CENTER,width,16,tint)
+		if stage.face_mode and stage.face_rule:
+			var scale_by:=minf(height/146.0,width/144.0)
+			_stamp.draw_set_transform(center-Vector2(72,73)*scale_by,0,Vector2.ONE*scale_by)
+			_stamp.draw_texture_rect(stage.body.rig.skin.head,Rect2(0,0,144,146),false)
+			stage.mirror.paint.draw_face(_stamp,Catalog.face_rule(draft.data.face,flip).target())
+		elif stage.model.size()>=15:
+			var pose=stage.model if flip==stage.mirrored else Catalog.Session.Eval.mirror(stage.model)
+			var bounds:=Rect2(pose[0],Vector2.ZERO)
+			for point in pose: bounds=bounds.expand(point)
+			bounds=bounds.grow(60)
+			var ratio:=minf(height/bounds.size.y,width/bounds.size.x)
+			_stamp.draw_set_transform(center-bounds.get_center()*ratio,0,Vector2.ONE*ratio)
+			Stage.Icon.draw(_stamp,pose,7,tint)
+			Stage.Icon.draw(_stamp,pose,0,INK)
+		_stamp.draw_set_transform(Vector2.ZERO)
 
 func edit(asset: Dictionary) -> void:
 	_pending = asset.duplicate(true)
@@ -281,6 +294,7 @@ func _number(row: Control, value: float, hi: float, step: float, write: Callable
 	n.step = step
 	n.value = value
 	n.custom_minimum_size = Vector2(108,48)
+	n.alignment=HORIZONTAL_ALIGNMENT_CENTER
 	n.value_changed.connect(func(v):
 		write.call(v)
 		held = 0)
@@ -358,8 +372,14 @@ func _rebuild() -> void:
 		return
 	_flag(settings,"接受左右镜像",d.mirror,func(v):
 		d.mirror=v
+		_stamp.queue_redraw()
 		if draft.kind=="action": _describe_feet(d))
 	if draft.kind=="action":
+		_foot_note=_label(settings,"",JADE)
+		_foot_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		_foot_note.add_theme_font_size_override("font_size",17)
+		_foot_note.add_theme_stylebox_override("normal",StudioSkin.plate(StudioSkin.PANEL,StudioSkin.EDGE,8,1))
+		_describe_feet(d)
 		_flag(settings,"重心须在支撑范围内",d.stable,func(v): d.stable=v)
 	var advanced := VBoxContainer.new()
 	var fold := _button(settings,"",func():
@@ -453,10 +473,6 @@ func _joints(d: Dictionary, holder: Control) -> void:
 					for i in [2,3,4,5,13,14]: d.weights[i]=0.0
 				_rebuild())
 		_label(holder,"权重为 0 不计姿势分，着地要求仍须满足。",PAPER).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	_foot_note=_label(holder,"",JADE)
-	_foot_note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	_foot_note.add_theme_stylebox_override("normal",StudioSkin.plate(StudioSkin.PANEL,StudioSkin.EDGE,8,1))
-	_describe_feet(d)
 	var header:=_row(holder)
 	_label(header,"部位",GOLD).custom_minimum_size.x=86
 	if not training: _label(header,"权重",GOLD).custom_minimum_size.x=108

@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://props/core/prop_interaction.gd"
 const DetailInk = preload("res://actors/ink.gd")
 const Letter = preload("res://props/letter.gd")
 const Art = preload("res://props/closeup_art.gd")

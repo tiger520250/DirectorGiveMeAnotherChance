@@ -109,16 +109,8 @@ func enter_house(stay_in_letter := false) -> void:
 	await shot("swing")
 	await wait(21)
 	check(stage.show_run.state=="walking" and absf(stage.body.rig.position.x-752)<3 and stage._travel==0,"no auto walk")
-	for i in 12:
-		var p: Vector2 = stage.body.controls[stage.body.KNEE+i%2]
-		pointer.press(-1,p)
-		for j in 15:
-			pointer.move(-1,p+Vector2(8*(j+1),0))
-			await physics_frame
-		pointer.release(-1,p+Vector2(120,0))
-		await wait(12)
-		if i==5: await shot("threshold")
-		if stage.show_run.state=="scene": break
+	# 用实际脚掌控制器走过门槛，保留进门后滚屏和挎包接触的断言。
+	check(await preload("res://checks/workshop_walk.gd").enter(self,stage.body,500),"cross the threshold")
 	await wait(24)
 	check(stage.show_run.state=="scene" and stage.scroll>0 and not letter.visible,"manual entrance")
 	await shot("inside")

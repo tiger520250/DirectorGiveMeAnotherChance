@@ -45,6 +45,8 @@ var unavailable_peer := ""
 var time := 0.0
 var notices := []
 var last_status := {}
+var speaking_until := {}
+var partners := {}
 
 func clear() -> void:
 	manual=""
@@ -65,6 +67,8 @@ func clear() -> void:
 	recovering.clear()
 	notices.clear()
 	last_status.clear()
+	speaking_until.clear()
+	partners.clear()
 	time=0
 
 func populate(stage, local: String, entries: Array) -> void:
@@ -97,7 +101,7 @@ func populate(stage, local: String, entries: Array) -> void:
 func _stumbled(key: String) -> void:
 	posed.erase(key)
 	notices.append({"kind":"fall","role":key})
-	if jobs.has(key): _finish(key,"interrupted")
+	if jobs.has(key) and jobs[key].effect.value!="follow": _finish(key,"interrupted")
 	for item in holders.keys():
 		if holders[item]==key: release(item)
 
@@ -117,16 +121,14 @@ func hold(item: Prop, key: String, hand: int, opening := false) -> bool:
 	if not item.touches(actor.controls[hand],12): return false
 	if holders.has(item): release(item)
 	elif not item.grips.is_empty(): room.drop(item)
-	item.guest_hand=hand
-	actor.carrying[hand]=true
-	actor.arms[hand].middle.z_index=1
-	item.anchor=Transform2D(item.rotation,item.position-actor.controls[hand])
-	item.resting=false
-	item.velocity=Vector2.ZERO
-	item.z_index=2
-	holders[item]=key
-	room.guest_actors[item]=actor
+	bind_guest(item,key,hand)
 	return true
+
+func bind_guest(item: Prop, key: String, hand: int) -> void:
+	var actor: Body = actors[key]
+	item.bind_guest(actor,hand)
+	holders[item] = key
+	room.guest_actors[item] = actor
 
 func owner(item: Prop) -> String:
 	if item.lifted() and not item.grips.is_empty(): return player
@@ -152,7 +154,7 @@ func command(effect: Dictionary, items: Dictionary) -> void:
 	if manual==key or jobs.has(key) or performances.has(key) or (item and requests.has(item)):
 		_report(effect,"busy")
 		return
-	if actors[key].fallen:
+	if actors[key].fallen and verb!="follow":
 		_report(effect,"interrupted")
 		return
 	var source:=target if verb=="receive" else key
@@ -161,6 +163,7 @@ func command(effect: Dictionary, items: Dictionary) -> void:
 		return
 	posed.erase(key)
 	if item: requests[item]=key
+	if verb=="follow": partners[key]=target
 	jobs[key]={"effect":effect,"target":target,"item":item,"state":"walk","age":0.0}
 
 func _finish(key: String, status: String) -> void:
@@ -253,7 +256,15 @@ func _pursue(key: String, dt: float) -> void:
 		if hand>=0:
 			var relative:=clampf(dir*(other-target.controls[hand].x),-38,145)
 			destination=other-dir*clampf(relative+128.0,175,268)
-	npc.target_x=clampf(destination,Body.LIMIT_L+55,Body.LIMIT_R-55)
+	# 大舞台每幕屏数不同，使用演员当前的边界。跟随保持到事件退出，不抢其他任务。
+	npc.target_x=clampf(destination,body.limit_left+55,body.limit_right-55)
+	if verb=="follow":
+		var moving := absf(npc.target_x-x)>(30 if job.state=="walk" else 78) or npc._swing>=0
+		job.state="walk" if moving else "watch"
+		npc.action="walk" if moving else ("concern" if target.fallen else "look")
+		npc.elapsed=job.age
+		npc._pose(dt,target)
+		return
 	if absf(npc.target_x-x)>24 or npc._swing>=0:
 		npc.action="walk"
 		job.state="walk"
@@ -346,6 +357,20 @@ func tick(dt: float) -> void:
 			var target:=Vector2(2*i-1,0)*65+Vector2(0,96 if body.carrying[i] else 150)
 			target.x+=sin(time*2.0+float(i))*4
 			body.hands[i]=body.hands[i].lerp(target,1.0-exp(-dt*3.2))
-		if jobs.has(key): _pursue(key,dt)
+		if jobs.has(key):
+			_pursue(key,dt)
+		elif partners.has(key):
+			# 停步后仍留意搭档和跌倒状态；手动接管、录制和指定动作优先。
+			var target: Body = actors[partners[key]]
+			npc.action="concern" if target.fallen else "look"
+			npc._pose(dt,target)
+		if speaking_until.has(key):
+			var face := body.rig.expression
+			if time>=speaking_until[key]:
+				speaking_until.erase(key)
+				face.jaw = 0
+			else:
+				face.jaw = 0.35+0.27*sin(time*19)
+			face.notify_animated()
 		npc._stride(dt)
 		npc.modulate.a=lerpf(0.38,1.0,smoothstep(45,175,absf(room.body.rig.position.x-body.rig.position.x)))

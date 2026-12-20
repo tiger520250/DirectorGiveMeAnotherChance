@@ -93,7 +93,8 @@ func launch(book: Dictionary, preview: bool, act := "", cue := "", options := {}
 	if preview:
 		pause_button = _button(toolbar,"暂停",_pause)
 		_button(toolbar,"重试片段" if not options.get("local_ids",[]).is_empty() else "重试本幕",_retry)
-		_button(toolbar,"查看判定",func(): debug_panel.visible = not debug_panel.visible; next_update = 0)
+		var inspect:=_button(toolbar,"查看判定",func(): debug_panel.visible = not debug_panel.visible; next_update = 0)
+		debug_panel.visibility_changed.connect(func(): inspect.text="收起判定" if debug_panel.visible else "查看判定")
 		_setup_debug()
 		_setup_writeback()
 	else:
@@ -174,8 +175,12 @@ func _setup_debug() -> void:
 		dock_row.add_child(caption)
 	dock_button=_button(dock_row,"移到左侧",_swap_inspector)
 	dock_button.name="SwapInspector"
+	_button(dock_row,"收起",debug_panel.hide)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(389,235)
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	info.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	info.add_theme_color_override("font_color",Color("ffebc6"))
 	box.add_child(scroll)
 	info.custom_minimum_size.x = 362
 	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -271,7 +276,8 @@ func change_scene(command: String) -> void:
 	stage.pointer.cancel()
 	stage.process_mode = PROCESS_MODE_DISABLED
 	stage.sound.stream_paused = true
-	if command == "open": stage.hide()
+	if command == "open":
+		stage.hide()
 	outgoing.sound.cue("curtain")
 	var tween := create_tween()
 	tween.tween_method(_curtain.bind(outgoing), 0.0, 0.5, 0.37)
@@ -312,6 +318,9 @@ func _describe(test: Dictionary, indent := "", cue:Dictionary={}) -> String:
 		return line
 	var asset := Schema.find(play.book.assets,item)
 	var label: String = asset.get("name",Schema.find(play.opening.stage.props,item).get("name",item))
+	if spec.kind=="detail" and play.items.has(item):
+		var data = play.items[item].definition
+		label+=" · "+str(spec.get("game",data.action_label))
 	if spec.kind=="bag": label+=" · "+str({"opened":"打开特写","completed":"取出道具","cancelled":"中途退出"}.get(spec.get("value","completed"),""))
 	if spec.kind=="door": label=Schema.find(play.act.opening.get("doors",[]),item).get("name","未绑定")+" · "+str({"opened":"进入特写","completed":"推开门","cancelled":"中途退出"}.get(spec.get("value","completed"),""))
 	if spec.kind=="area":

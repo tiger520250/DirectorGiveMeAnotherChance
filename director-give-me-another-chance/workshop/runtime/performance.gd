@@ -29,6 +29,7 @@ func direct_actor(key:String) -> bool:
 	ensemble.direct(key if key!=role else "")
 	satchel.select_actor(key)
 	understudy.props.refresh_view(self)
+	directed_props.cue_details()
 	runner.assisted=true
 	follow_performer(ensemble.manual)
 	return true
@@ -77,8 +78,9 @@ var received_progress:=Vector2i.ZERO
 var act := {}
 var opening := {}
 var peer_opening:=PackedByteArray()
-var items := {}
-var personal := {}
+var prop_manager := preload("res://props/runtime/prop_manager.gd").new()
+var items := prop_manager.physical
+var personal := prop_manager.personal
 var copies:=preload("res://workshop/runtime/personal_props.gd").new()
 var race_start:=preload("res://workshop/runtime/race_start.gd").new()
 var finish_line:=preload("res://workshop/runtime/finish_line.gd").new()
@@ -95,8 +97,10 @@ var _clue_index := {}
 var _lines := []
 var moments := []
 var preview := false
+var caption_source := ""
 # 本地戏单开演使用剧场自己的控件，联机和编辑器由各自的宿主管理。
 var formal := false
+const Bow = preload("res://theatre/curtain_call.gd")
 signal formal_command(key: String)
 var controls: Control
 var inspector: Control
@@ -104,7 +108,6 @@ var _retry := false
 var _checks := {}
 var _story_checks:={}
 var _events := {}
-var _clones: Array[Prop] = []
 
 func over_tools(point: Vector2) -> bool:
 	for tool in [controls,inspector]:
@@ -172,6 +175,8 @@ func begin(source: Dictionary, testing := false, start_act := "", start_event :=
 	Scorer.watch(stage.body)
 	runner = Runner.new(testing)
 	runner.act_changed.connect(_open)
+	if not preview and not replica and remote_seat=="":
+		runner.before_transition = _lower_curtain
 	runner.effect_requested.connect(_effect)
 	runner.ended.connect(_end)
 	runner.start(Prompts.public_copy(book) if replica else book,start_act,start_event)
@@ -195,19 +200,12 @@ func _capture() -> Dictionary:
 	for key in ensemble.actors:
 		previous.actors.append({"role":key,"action":Catalog.capture("action",ensemble.actors[key]),"face":Catalog.face_data(ensemble.actors[key].rig.expression),"words":clues.duplicate(true) if key==role else (partner_clues.duplicate(true) if key==remote_role else understudy.voice.memories.get(key,{}).duplicate(true))})
 	for entry in opening.stage.props:
+		if not items.has(entry.id): continue
 		var item: Prop = items[entry.id]
 		if not item.lifted() and not ensemble.holders.has(item): continue
 		var record := Opening.default_item(entry.kind,entry.id,item.position.x)
 		if personal.has(entry.id): record.personal=true
-		var points := []
-		if lift.groups.has(item):
-			if lift.groups[item].size()==2:
-				Opening._set_grips(record,lift.groups[item])
-				previous.props.append(record)
-			continue
-		if ensemble.holders.has(item): points.append({"role":ensemble.owner(item),"hand":item.guest_hand})
-		for slot in item.grips:
-			if slot<2: points.append({"role":role,"hand":slot})
+		var points := item.grip.snapshot(role, ensemble.owner(item))
 		if points.size() == item.required_hands:
 			Opening._set_grips(record,points)
 			if personal.has(entry.id): previous.private_items[role].append(record)
@@ -215,18 +213,7 @@ func _capture() -> Dictionary:
 	return previous
 
 func _clear_items() -> void:
-	stage.props.drop_all()
-	stage.props.items.clear()
-	items.clear()
-	for node in _clones:
-		stage.props.remove_child(node)
-		node.queue_free()
-	_clones.clear()
-	for item in stage.props.get_children():
-		if item is Prop:
-			item.reset()
-			item.hide()
-	stage.props._last_points.clear()
+	prop_manager.clear(stage.props)
 
 func refresh_lines() -> void:
 	_lines.clear()
@@ -260,6 +247,7 @@ func _open(key: String, received:Dictionary={}) -> void:
 	if replica and not act.is_empty():
 		book.assets=Prompts.public_copy(book).assets
 	act = next
+	stage.curtain_call = null
 	refresh_lines()
 	stage.detail.close()
 	if ensemble.manual!="":
@@ -276,27 +264,7 @@ func _open(key: String, received:Dictionary={}) -> void:
 	moments.clear()
 	pose_card.reset()
 	scores.clear()
-	var used := {}
-	for entry in opening.stage.props:
-		var prop:Prop
-		if entry.kind=="Ring":
-			prop=preload("res://props/ring.gd").new()
-			prop.name="WorkshopRing%d"%_clones.size()
-			stage.props.add_child(prop)
-			_clones.append(prop)
-		else: prop=stage.props.get_node(entry.kind)
-		if entry.kind!="Ring" and used.has(entry.kind):
-			prop = prop.duplicate(Node.DUPLICATE_SCRIPTS) as Prop
-			prop.name = "WorkshopProp%d" % _clones.size()
-			stage.props.add_child(prop)
-			_clones.append(prop)
-		used[entry.kind] = true
-		prop.reset()
-		prop.position = Vector2(entry.x,entry.y)
-		prop.show()
-		items[entry.id] = prop
-		if entry.get("personal",false): personal[entry.id]=true
-		stage.props.items.append(prop)
+	prop_manager.populate(stage.props, opening.stage.props)
 	var actor := Opening._actors(opening.stage).get(role,{}) as Dictionary
 	stage.skin_index=Wardrobe.resolve(opening.stage.actors,role,preferred_skin)
 	stage.body.rig.skin=stage.SKINS[stage.skin_index]
@@ -343,6 +311,7 @@ func _open(key: String, received:Dictionary={}) -> void:
 	partner_clues = Opening._actors(opening.stage).get(remote_role,{}).get("words",{}).duplicate(true)
 	lift.reset(self)
 	for entry in opening.stage.props:
+		if not items.has(entry.id): continue
 		if lift.groups.has(items[entry.id]):
 			lift.restore(items[entry.id],Opening.grips(entry))
 			continue
@@ -352,6 +321,7 @@ func _open(key: String, received:Dictionary={}) -> void:
 			elif not personal.has(entry.id): ensemble.hold(items[entry.id],point.role,int(point.hand),true)
 		if slots.size()==items[entry.id].required_hands: stage.props.restore_grips(items[entry.id],slots)
 	understudy.props.populate(self)
+	directed_props.reset_cues()
 	_light(opening.stage.get("light","warm"))
 	stage.sound.music("score" if formal else "practice")
 
@@ -373,11 +343,13 @@ func retry() -> void:
 	runner.retry_act()
 
 func _taken(item: Prop, _slot: int) -> void:
-	var key = items.find_key(item)
-	if key!=null: copies.taken(key)
-	if key != null: moments.append({"kind":"take_prop","role":role,"ref":key})
+	var key := item.placement_id
+	if items.get(key) != item: return
+	copies.taken(key)
+	moments.append({"kind":"take_prop","role":role,"ref":key})
 
 func _fell() -> void:
+	if runner.finished: return
 	moments.append({"kind":"fall","role":role})
 
 func _watch_clue(key: String, clue: String) -> void:
@@ -507,13 +479,56 @@ func _ordered_moments() -> Array:
 		else: ready.append(row)
 	return ready
 
+# 和节目单共用内幕。合拢时才装下一幕，开到位再让判定和倒计时继续。
+# 联机仍由房主的交接屏障接管，试演跳转保持即时。
+var changing_act := false
+
+func _lower_curtain(next: Dictionary) -> bool:
+	if changing_act: return false
+	# 原地接戏不打断连贯的持物和动作，只为跨幕换景落幕。
+	if act.opening.get("scenery",[])==next.opening.get("scenery",[]) and act.opening.get("backdrop","stage")==next.opening.get("backdrop","stage") and act.opening.get("pages",1)==next.opening.get("pages",1):
+		return false
+	changing_act = true
+	stage.pointer.cancel()
+	stage.detail.close()
+	stage.body.set_physics_process(false)
+	stage.sound.cue("curtain")
+	var motion := create_tween()
+	motion.tween_method(_wipe,0.0,0.5,0.47)
+	motion.tween_interval(0.12)
+	motion.tween_callback(_swap_act)
+	motion.tween_method(_wipe,0.5,1.0,0.5)
+	motion.tween_callback(_resume_act)
+	return true
+
+func _wipe(t: float) -> void:
+	stage.wipe = t
+	stage._refresh_curtain()
+
+func _swap_act() -> void:
+	runner.resume_transition()
+	directed_props.cue_details()
+	stage.body.set_physics_process(false)
+	stage.sound.cue("hoist",1.16,-4.0)
+
+func _resume_act() -> void:
+	changing_act = false
+	stage.body.set_physics_process(stage.body.visible and stage.can_perform())
+
 func _physics_process(dt: float) -> void:
+	if changing_act or stage.curtain_call: return
+	if runner and not runner.paused: directed_props.cue_details()
 	if is_instance_valid(scenery) and not runner.paused:
 		var current_scene_id:String=_events.get(runner.event_id,{}).get("scene","")
 		if current_scene_id!="" and current_scene_id!=scenery.scene_key:
 			var selected:=Schema.find(act.scenes,current_scene_id)
-			if not selected.is_empty(): scenery.select_scene(opening.stage,selected)
+			if not selected.is_empty():
+				scenery.select_scene(opening.stage,selected)
+				if scenery.moving_moon: stage.sound.cue("hoist",1.25,-3)
 		scenery.advance_fly(dt*stage.stage_rate)
+		if scenery.show_controls():
+			var goal:String=runner.directions(role).get("area",{}).get("id","")
+			scenery.operate(stage.body,Schema.find(act.opening.get("areas",[]),goal),stage.sound)
 	if not runner or runner.paused or not stage.can_perform(): return
 	race_view.tick()
 	if race_start.tick(dt):
@@ -586,7 +601,26 @@ func _effect(effect: Dictionary) -> void:
 		"recording": ensemble.play_clip(effect,Schema.find(book.assets,effect.get("ref","")).get("data",{}))
 		"applause": audience.play(stage,"small",false)
 		"sigh": audience.play(stage,"miss",false)
-		"say": stage.say(str(effect.get("value","")),3.0)
+		"say":
+			var speaker: String = effect.get("role","")
+			var line: String = effect.get("value","")
+			if ensemble.actors.has(speaker):
+				# 舞台提示只负责表演，不能替演员通过台词判定。
+				stage.speech_cards.put(ensemble.actors[speaker],line,stage.time)
+				stage.sound.cue("actor",1.14 if line.ends_with("？") else 1.0)
+				ensemble.speaking_until[speaker] = ensemble.time + clampf(line.length()*0.14,0.7,3.2)
+			else:
+				var who := line.get_slice("：",0)
+				var named := who in ["导演","前排","观众","后排","后台","猫师傅"] and line.contains("：")
+				stage.say(line.trim_prefix(who+"：") if named else line,3.0)
+				caption_source = who if named else ""
+				stage.audience_speaking = caption_source in ["前排","观众","后排"]
+				if stage.audience_speaking:
+					stage.sound.cue("gasp" if line.ends_with("？") else "laugh",1.0,-5.0)
+				elif caption_source in ["猫师傅","后台"]:
+					stage.sound.cue("actor",1.2,-3.0)
+				else:
+					stage.sound.cue("director",1.0,-5.0)
 		"light": _light(str(effect.get("value","warm")))
 		"music":
 			var key: String = effect.get("value","")
@@ -617,9 +651,19 @@ func _end(result: String) -> void:
 	if formal:
 		stage.pointer.cancel()
 		stage.detail.close()
+		stage.pointer.reset_selection()
+		stage.props.clear_offer()
 		stage.ticket_x = 1148.0
 		stage.body.set_physics_process(false)
-		stage.sound.cue("bow" if result == "end" else "hush")
+		if result=="end":
+			var cast := ensemble.actors.values().filter(func(actor): return actor.visible)
+			if not cast.is_empty(): stage.curtain_call = Bow.new(stage,false,cast)
+			for item in items.values():
+				if item.fixed and item.definition.cue_only: item.hide()
+			stage.sound.cue("bow")
+			stage.sound.cue("scattered_claps")
+		else:
+			stage.sound.cue("hush")
 	concluded.emit(result)
 
 var local_exits: Dictionary = {}
@@ -675,8 +719,12 @@ func actor_note(cue:Dictionary,viewer:String) -> String:
 			"door": activity="正在开门"
 			"bag": activity="正在打开挎包"
 			"detail","read":
-				if not items.get(guard.get("ref","")) is LetterProp: return ""
-				activity="正在读信" if guard.kind=="read" or activity=="正在读信" else "正在拆信"
+				var target = items.get(guard.get("ref",""))
+				if not target or not target.closeup_scene: return ""
+				if target is LetterProp:
+					activity="正在读信" if guard.kind=="read" or activity=="正在读信" else "正在拆信"
+				else:
+					activity = "正在" + target.action_label()
 			_: return ""
 		owner=who
 	if owner=="": return ""
@@ -720,20 +768,19 @@ func paint(hud) -> void:
 		if not race_start.waiting and not race_view.watching: entry.paint(hud)
 		if not race_view.watching:
 			if satchel.packed.has(satchel.key): hud._shine(hud.bag_clasp(),43,satchel.available())
+			if is_instance_valid(scenery): scenery.paint_pedal(hud)
 			pose_card.draw(hud)
-	var x: float = stage.ticket_x
-	if formal and runner.finished: x = 1148.0
-	if x>=1600: return
-	var caption:=task_caption()
 	var slip:Transform2D=hud.ticket_transform()
 	if formal and runner.finished:
-		slip.origin.x = 1148.0
 		inset_result(hud)
+		if not stage.can_pose(): slip.origin.x = 1148.0
+	if slip.origin.x>=1600: return
+	var caption:=task_caption()
 	var inset:=1.0 if not runner.finished and not pose_card.points.is_empty() else slip_clearance
 	slip.origin+=Vector2(151,20)*inset
 	slip=slip.scaled_local(Vector2.ONE.lerp(Vector2(0.82,0.84),inset))
 	hud.draw_set_transform_matrix(slip)
-	x = 0
+	var x := 0
 	hud.draw_texture(hud.SLIP,Vector2(0,-100))
 	# Cover only the printed title, keeping the rehearsal ticket and cut edges.
 	hud.draw_rect(Rect2(66,34,168,44),Color("e13822"))

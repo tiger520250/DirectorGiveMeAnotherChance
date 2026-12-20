@@ -1,5 +1,6 @@
 @tool
 extends RefCounted
+const Registry = preload("res://props/core/prop_registry.gd")
 ## Uses the same document history and form controls as the host workbench.
 const Schema = preload("res://workshop/core/schema.gd")
 const EFFECTS := {"recording":"播放录制","npc":"演员任务","applause":"零星掌声","sigh":"导演叹气","say":"舞台台词","light":"调整灯光","music":"切换配乐","set":"设置变量","add":"增减数值"}
@@ -125,7 +126,13 @@ static func effect(w,b: Dictionary,fx: Dictionary,cue:Dictionary,list:String,ind
 			w._button(w.props,"录制表演",w._record_here.bind(w.act_id,cue.id,list,index,guard))
 		"npc": task(w,b,fx)
 		"set","add": variable_ref(w,b,fx,false)
-		"say": w._field("台词",b,fx,"value")
+		"say":
+			var speakers := {"":"台下提示"}
+			var on_stage := preload("res://workshop/core/opening.gd")._actors(w._act(b).opening)
+			for actor in b.roles:
+				if on_stage.has(actor.id): speakers[actor.id]=actor.name
+			w._option("说话人",speakers,fx.get("role",""),func(v): fx.role=v; w.doc.commit(b))
+			w._field("台词",b,fx,"value")
 		"music": w._option("曲目",MUSIC,fx.get("value","practice"),func(v): fx.value=v; w.doc.commit(b))
 		"light": w._option("灯色",LABELS,fx.get("value","warm"),func(v): fx.value=v; w.doc.commit(b))
 
@@ -169,13 +176,13 @@ static func task(w,b: Dictionary,fx: Dictionary) -> void:
 	var tasks:Dictionary=preload("res://workshop/core/gestures.gd").TASKS.duplicate()
 	tasks.merge(preload("res://workshop/core/gestures.gd").LABELS)
 	w._option("任务",tasks,fx.value,func(v): fx.value=v; fx.erase("ref"); w.doc.commit(b))
-	w._option({"give":"交给谁","receive":"从谁手中接过"}.get(fx.value,"面向谁" if fx.value!="approach" else "走向谁"),recipients,fx.get("target_role",""),func(v): fx.target_role=v; w.doc.commit(b))
+	w._option({"give":"交给谁","receive":"从谁手中接过","follow":"跟着谁"}.get(fx.value,"面向谁" if fx.value!="approach" else "走向谁"),recipients,fx.get("target_role",""),func(v): fx.target_role=v; w.doc.commit(b))
 	if fx.value in ["give","receive"]:
 		var props := {"":"请选择手持道具"}
 		for item in w._act(b).opening.props:
-			if item.kind not in ["Crate","Desk"] and not item.get("personal",false): props[item.id]=item.name+" · %d"%item.x
+			if Registry.lookup(item.kind).one_hand() and not item.get("personal",false): props[item.id]=item.name+" · %d"%item.x
 		w._option("接过" if fx.value=="receive" else "递出",props,fx.get("ref",""),func(v): fx.ref=v; w.doc.commit(b))
-	w._label(w.props,"分支可选择「任务结果」",w.MINT)
+	w._label(w.props,"持续跟随到本段结束，用「走近演员」判断距离" if fx.value=="follow" else "分支可选择「任务结果」",w.MINT)
 
 static func report_config(w,b: Dictionary) -> void:
 	w._button(w.props,"‹ 剧本变量",w._inspect.bind("variables"))

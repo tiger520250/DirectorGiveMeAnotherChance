@@ -5,7 +5,8 @@ extends Node2D
 const Span=preload("res://workshop/core/stage_span.gd")
 const LEVELS:={"-2":"地下二层","-1":"地下一层","0":"地面","1":"楼上 · 一层","2":"楼上 · 二层","3":"楼上 · 三层"}
 const CHOICES:={"stage":"原舞台","town":"沿街屋顶","hall":"拱窗厅","pines":"月下松林",
-	"moon_bell":"升降金铃","moon_pump":"水房红阀","moon_cat":"屋顶猫匠","moon_lit":"纸月剧场"}
+	"moon_bell":"升降金铃","moon_pump":"水房红阀","moon_cat":"屋顶猫匠","moon_lit":"纸月剧场",
+	"moon_show":"月下拉铃","moon_empty":"空台拉铃","moon_rig":"吊绳后台","moon_brake":"双手刹车台","moon_wings":"月亮退场"}
 var panels:Array=[]
 
 static func problem(layout:Dictionary) -> String:
@@ -62,8 +63,11 @@ var level:=0
 var level_direction:=0
 var _wheel:Sprite2D
 var _wheel_visible:=false
+var _flies: Node2D
 
 func _restore_wheel() -> void:
+	if is_instance_valid(_flies): _flies.custom_sky=false
+	_flies=null
 	if is_instance_valid(_wheel): _wheel.visible=_wheel_visible
 	_wheel=null
 
@@ -77,6 +81,7 @@ var progress:=1.0
 var offsets:Array[float]=[]
 var start_offsets:Array[float]=[]
 var previous:Array=[]
+var moving_moon:=false
 
 func select_scene(layout:Dictionary,scene:Dictionary,immediate:=false) -> void:
 	scene_key=scene.get("id","")
@@ -88,11 +93,22 @@ func select_scene(layout:Dictionary,scene:Dictionary,immediate:=false) -> void:
 	target=desired
 	# Large central cutouts need the space normally occupied by the gold wheel.
 	_restore_wheel()
-	if desired.any(func(k):return k in ["moon_bell","moon_pump","moon_cat","moon_lit"]):
+	if custom_sky(desired):
+		_flies=get_parent().get_node_or_null("Flies")
+		if _flies: _flies.custom_sky=true
 		_wheel=get_parent().get_node_or_null("Sun") as Sprite2D
 		if _wheel:
 			_wheel_visible=_wheel.visible
 			_wheel.hide()
+	if immediate or "moon_brake" in desired or "moon_brake" in panels:
+		cable=0.0
+		rotor=0.0
+		last_palm=-1
+		last_turn=-1
+	hint_point=Vector2.ZERO
+	pedal=Vector2.ZERO
+	# 同一座舞台收放纸月亮时，云、铃和拉绳留在原地。
+	moving_moon=level_direction==0 and panels.size()==1 and desired.size()==1 and panels[0] in NIGHT_SETS and desired[0] in NIGHT_SETS
 	duration=0.0 if immediate else float(scene.get("fly_seconds",1.2))
 	if duration<=0.0:
 		_settle()
@@ -114,6 +130,7 @@ func _settle() -> void:
 	previous.clear()
 	start_offsets.clear()
 	progress=1.0
+	moving_moon=false
 	visible=not panels.is_empty()
 	get_parent().get_node("Wings").visible=not visible
 	queue_redraw()
@@ -123,6 +140,9 @@ func advance_fly(delta:float) -> void:
 	progress=minf(1.0,progress+delta/duration)
 	if progress>=1.0:
 		_settle()
+		return
+	if moving_moon:
+		queue_redraw()
 		return
 	for i in previous.size():
 		var old:String=previous[i]
@@ -157,7 +177,23 @@ func install(stage,layout:Dictionary,scene:Dictionary={}) -> void:
 	select_scene(layout,scene,true)
 
 func _draw() -> void:
-	paint(self,panels,offsets)
+	if not moving_moon:
+		paint(self,panels,offsets,cable,rotor,hint_point)
+		return
+	var t:=smoothstep(0,1,progress)
+	_night(self,0,false)
+	var from_y:float=0 if panels[0] in LIT else -365
+	var to_y:float=0 if target[0] in LIT else -365
+	if from_y!=to_y or to_y==0:
+		draw_set_transform(Vector2(0,lerpf(from_y,to_y,t)))
+		_moon(self,441)
+		draw_set_transform(Vector2.ZERO)
+	var from_bell:float=0 if panels[0] in CONSOLES else -560
+	var to_bell:float=0 if target[0] in CONSOLES else -560
+	if from_bell!=to_bell or to_bell==0:
+		draw_set_transform(Vector2(0,lerpf(from_bell,to_bell,t)))
+		_booth(self,0,"moon_empty",cable,0,Vector2.ZERO)
+		draw_set_transform(Vector2.ZERO)
 
 static func rect(c:CanvasItem,x:float,y:float,w:float,h:float,ink:String) -> void:
 	c.draw_rect(Rect2(x,y,w,h),Color(ink))
@@ -165,7 +201,7 @@ static func rect(c:CanvasItem,x:float,y:float,w:float,h:float,ink:String) -> voi
 static func cut(c:CanvasItem,points:Array,ink:String) -> void:
 	c.draw_colored_polygon(PackedVector2Array(points),Color(ink))
 
-static func paint(c:CanvasItem,items:Array,shifts:Array=[]) -> void:
+static func paint(c:CanvasItem,items:Array,shifts:Array=[],pull:=0.0,turn:=0.0,aim:=Vector2.ZERO) -> void:
 	for i in items.size():
 		if not shifts.is_empty(): c.draw_set_transform(Vector2(0,shifts[i]))
 		var x:=i*Span.PAGE
@@ -177,12 +213,22 @@ static func paint(c:CanvasItem,items:Array,shifts:Array=[]) -> void:
 				_hall(c,x)
 				_bell(c,x+Span.PAGE/2)
 			"moon_pump": _waterworks(c,x+Span.PAGE/2)
+			"moon_rig":
+				_waterworks(c,x+Span.PAGE/2,false)
+				# 只有吊绳和挂住的纸月亮，红轮由互动道具独立负责。
+				_rope(c,x+302,0,236)
+				c.draw_set_transform(Vector2(x+334,320),-0.32)
+				c.draw_texture_rect(Motion.MOON,Rect2(-106,-106,212,212),false)
+				c.draw_set_transform(Vector2.ZERO)
 			"moon_cat":
 				_town(c,x)
 				_cat(c,x+Span.PAGE/2-354)
-			"moon_lit":
-				_pines(c,x)
-				_moon(c,x+Span.PAGE/2+258)
+			"moon_lit","moon_wings","moon_show","moon_empty","moon_brake":
+				if items[i]=="moon_brake":
+					_waterworks(c,x+Span.PAGE/2,false)
+				else:
+					_night(c,x,items[i] in LIT)
+				if items[i] in CONSOLES: _booth(c,x,items[i],pull,turn,aim)
 	for i in range(1,items.size()):
 		if items[i-1]==items[i]: continue
 		if not shifts.is_empty():
@@ -261,47 +307,147 @@ static func _hall(c:CanvasItem,x:float) -> void:
 	rect(c,x,574,Span.PAGE,78,"302037")
 	rect(c,x,574,Span.PAGE,5,"9b6447")
 
-# Each hanging flat shares the stage's camera and fly system. The bell and
-# valve align with hand zones at page centre; the tread spans the floor.
-static func _bell(c:CanvasItem,x:float) -> void:
-	for side in [-1,1]:
-		rect(c,x+side*137-5,0,10,646,"261f35")
-		rect(c,x+side*137-3,0,3,646,"d29956")
-		for y in [112,322,589]:
-			rect(c,x+side*137-12,y,24,9,"d49a54")
-	rect(c,x-5,0,10,182,"e1b268")
-	c.draw_circle(Vector2(x,143),21,Color("ffe394"),false,9,true)
-	c.draw_circle(Vector2(x,264),19,Color("de6333"))
-	for i in 3:
-		var r:=70-i*6
-		var ink:=Color(["321d32","f4af42","ffd676"][i])
-		c.draw_circle(Vector2(x,209),r,ink,true,-1,true)
-		cut(c,[Vector2(x-r,205),Vector2(x+r,205),Vector2(x+r+17,253),Vector2(x-r-17,253)],ink.to_html(false))
-	rect(c,x-86,247,172,12,"9e452c")
-	rect(c,x-84,246,168,5,"fff1aa")
-	c.draw_arc(Vector2(x,208),45,3.4,4.45,14,Color("fff5bf"),10,true)
-	for side in [-1,1]:
-		for j in 2: c.draw_line(Vector2(x+side*88,180+j*26),Vector2(x+side*111,164+j*41),Color("ffdd85"),6,true)
+const Motion=preload("res://theatre/house_motion.gd")
+const Stamp=preload("res://actors/ink.gd")
+const BELL=preload("res://theatre/art/proscenium/fly_bell.png")
+const VALVE=preload("res://theatre/art/proscenium/fly_valve.png")
+const LOOP=preload("res://theatre/art/proscenium/fly_grip.png")
+const INK:=Color("191524")
+const GOLD:=Color("ffbd31")
+const CREAM:=Color("fff0bb")
+const NIGHT_SETS:=["moon_wings","moon_lit","moon_show","moon_empty"]
+const LIT:=["moon_lit","moon_show"]
+const CONSOLES:=["moon_show","moon_empty","moon_brake"]
+const PULL_X:=860.0
+const WHEEL_X:=540.0
+const HIGH:=275.0
+const LOW:=453.0
+var cable:=0.0
+var rotor:=0.0
+var hint_point:=Vector2.ZERO
+var last_palm:=-1
+var last_turn:=-1
+var pedal:=Vector2.ZERO
 
-static func _waterworks(c:CanvasItem,x:float) -> void:
+func show_controls() -> bool:
+	return panels.size()==1 and (panels[0] in CONSOLES or panels[0]=="moon_rig") and progress>=1
+
+func paint_pedal(hud) -> void:
+	if pedal==Vector2.ZERO: return
+	var at:=pedal+position
+	hud.draw_rect(Rect2(at-Vector2(47,18),Vector2(94,39)),INK)
+	hud.draw_rect(Rect2(at-Vector2(42,13),Vector2(84,24)),Color("cc301b"))
+	for side in [-1,1]:
+		for i in 2:
+			var tip:=at+Vector2((17+i*12)*side,-1)
+			hud.draw_line(tip-Vector2(4,-8),tip+Vector2(4,-8),GOLD,6,true)
+	Motion.star(hud,at,16,CREAM)
+	hud._shine(at,42,true)
+	var body = hud.theatre.pointer.body
+	var shoe: Vector2 = body.controls[body.FOOT+1]+body.position
+	hud._shine(shoe,32,true)
+	var guide := shoe.lerp(at,0.5)+Vector2(0,-69)
+	var tag := Rect2(guide-Vector2(100,21),Vector2(200,42))
+	hud.draw_rect(tag.grow(3),INK)
+	hud.draw_rect(tag,GOLD)
+	hud._text("拖鞋子踩红板 →",guide,23,INK)
+
+static func custom_sky(items:Array) -> bool:
+	return items.any(func(k):return k.begins_with("moon_"))
+
+# 只跟踪实际手掌。演出是否达标仍由剧本里的手掌区域和保持时间决定。
+func operate(body,area:Dictionary,sound) -> void:
+	var next_pedal := Vector2(area.x,area.y) if area.get("part")=="foot" else Vector2.ZERO
+	if next_pedal!=pedal:
+		if next_pedal!=Vector2.ZERO: sound.cue("pop")
+		elif body.controls[body.FOOT+1].distance_to(pedal)<60: sound.cue("latch")
+	pedal=next_pedal
+	if panels[0]=="moon_rig": return
+	var aim:=Vector2.ZERO
+	if area.get("part")=="hand": aim=Vector2(area.x,area.y)
+	var changed:=aim!=hint_point
+	hint_point=aim
+	for index in (2 if panels[0]=="moon_brake" else 1):
+		var x:=PULL_X if index==0 else WHEEL_X
+		var hand:=last_palm if index==0 else last_turn
+		var at:=cable if index==0 else rotor
+		if hand>=0 and (absf(body.controls[hand].x-x)>103 or body.fallen): hand=-1
+		if hand<0 and not body.fallen:
+			for i in 2:
+				var p:Vector2=body.controls[i]
+				if absf(p.x-x)<76 and (absf(p.y-lerpf(HIGH,LOW,at))<72 or (aim.x==x and absf(p.y-aim.y)<52)):
+					hand=i
+					break
+		var next:=at
+		if hand>=0:
+			next=snappedf(clampf(inverse_lerp(HIGH,LOW,body.controls[hand].y),0,1),0.025)
+			if at<0.72 and next>=0.72: sound.cue("chime" if index==0 else "latch")
+			if at>0.28 and next<=0.28: sound.cue("tap")
+		if index==0:
+			cable=next
+			last_palm=hand
+		else:
+			rotor=next
+			last_turn=hand
+		changed=changed or next!=at
+	if changed: queue_redraw()
+
+static func _rope(c:CanvasItem,x:float,top:float,end:float) -> void:
+	c.draw_line(Vector2(x,top),Vector2(x,end),INK,8,true)
+	c.draw_line(Vector2(x,top),Vector2(x,end),GOLD,2.5,true)
+
+static func _bell(c:CanvasItem,x:float,y:=207.0,size:=156.0) -> void:
+	_rope(c,x,0,y-size*0.43)
+	c.draw_texture_rect(BELL,Rect2(x-size*0.5,y-size*0.51,size,size*1.02),false)
+
+static func _moon(c:CanvasItem,x:float) -> void:
+	_rope(c,x,0,150)
+	c.draw_texture_rect(Motion.MOON,Rect2(x-130,88,260,260),false)
+
+static func _night(c:CanvasItem,x:float,lit:bool) -> void:
+	for i in 2:
+		c.draw_texture_rect(Motion.CLOUD,Rect2(x+165+i*608,232+102*i,470,254),false,Color(1.28,1.25,1.21))
+	for p:Vector2 in [Vector2(304,258),Vector2(584,171),Vector2(1045,319),Vector2(950,440),Vector2(425,485)]:
+		Motion.star(c,p+Vector2(x,0),14,GOLD)
+	if lit: _moon(c,x+441)
+
+static func _booth(c:CanvasItem,x:float,key:String,pull:float,turn:float,aim:Vector2) -> void:
+	var bell_x:=x+PULL_X
+	var grip_y:=lerpf(HIGH,LOW,pull)
+	_rope(c,bell_x,172,grip_y-20)
+	_bell(c,bell_x,164+pull*19,124)
+	c.draw_texture_rect(LOOP,Rect2(bell_x-32,grip_y-32,64,64),false)
+	if key=="moon_brake":
+		var center:=Vector2(x+WHEEL_X,364)
+		var uv:=PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
+		var corners:=PackedVector2Array()
+		for v in uv: corners.append(center+((v-Vector2.ONE*0.5)*218).rotated(-PI*turn))
+		Stamp.fill(c,corners,Color.WHITE,uv,VALVE)
+		var peg:=center+Vector2.UP.rotated(-PI*turn)*89
+		Stamp.disc(c,peg,25,INK)
+		Stamp.disc(c,peg,19,CREAM)
+		Stamp.disc(c,peg,12,Color("ed3922"))
+	if aim!=Vector2.ZERO:
+		for side in [-1,1]:
+			var point:=aim+Vector2(54*side,0)
+			Stamp.fill(c,[point+Vector2(0,-13),point+Vector2(-17*side,0),point+Vector2(0,13)],INK)
+			Stamp.fill(c,[point+Vector2(0,-9),point+Vector2(-12*side,0),point+Vector2(0,9)],CREAM)
+
+static func _waterworks(c:CanvasItem,x:float,legacy:=true) -> void:
 	rect(c,x-752,0,1504,652,"18313d")
 	for j in 8:
 		var left:=x-752+j*188
 		rect(c,left,0,5,645,"102331")
 		for y in [167,352,583]: c.draw_circle(Vector2(left+17,y),5,Color("526668"))
-	for y in [240,553]:
+	for y in ([240,553] if legacy else [166,365]):
 		for i in 3: rect(c,x-752,y-43+i*6,1504,86-12*i,["101e2d","997049","704431"][i])
 		rect(c,x-752,y-28,1504,8,"dd9855")
 		for j in 5:
 			var k:=x-610+305*j
 			rect(c,k-18,y-50,36,100,"372332")
 			rect(c,k-11,y-48,10,96,"c38a54")
-	var hub:=Vector2(x,553)
-	c.draw_circle(hub,94,Color("122436"))
-	c.draw_circle(hub,78,Color("fa5634"),false,20,true)
-	c.draw_circle(hub,86,Color("ffb665"),false,4,true)
-	for i in 6: c.draw_line(hub,hub+Vector2.from_angle(i*TAU/6)*74,Color("ea462e"),13,true)
-	c.draw_circle(hub,23,Color("ffcb65"))
+	if not legacy: return
+	c.draw_texture_rect(VALVE,Rect2(x-87,466,174,174),false)
 	for side in [-1,1]:
 		var dx:float=x+side*147
 		cut(c,[Vector2(dx-26,548),Vector2(dx+26,548),Vector2(dx,581)],"ffdb72")
@@ -334,13 +480,3 @@ static func _cat(c:CanvasItem,x:float) -> void:
 	rect(c,x-57,309,114,17,"dd442e")
 	c.draw_circle(Vector2(x,334),16,gold)
 	c.draw_line(Vector2(x,333),Vector2(x,350),ink,3,true)
-
-static func _moon(c:CanvasItem,x:float) -> void:
-	var center:=Vector2(x,230)
-	for side in [-1,1]: rect(c,x+side*72,0,4,130,"c2844d")
-	for i in 24:
-		var ray:=Vector2.from_angle(i*TAU/24)
-		c.draw_line(center+ray*146,center+ray*(172 if i%2 else 190),Color("f4bd58"),5,true)
-	for i in 4: c.draw_circle(center,[139,133,124,119][i],Color(["462136","ed9840","93452a","ffe295"][i]),true,-1,true)
-	for side in [-1,1]: c.draw_arc(center+Vector2(side*47,-9),18,PI,TAU,20,Color("854134"),6,true)
-	c.draw_arc(center+Vector2(0,15),40,0.35,PI-0.35,30,Color("854134"),6,true)

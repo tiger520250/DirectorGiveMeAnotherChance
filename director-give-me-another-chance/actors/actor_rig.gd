@@ -37,6 +37,7 @@ func _ready() -> void:
 	var head: Sprite2D = $Chest/Neck/Art
 	head.draw.connect(_draw_expression.bind(head))
 	expression.changed.connect(head.queue_redraw)
+	expression.changed.connect(_refresh_back)
 	for side in SIDES:
 		var arm: Limb = get_node("Chest/%sShoulder" % side)
 		var leg: Limb = get_node("%sHip" % side)
@@ -46,6 +47,12 @@ func _ready() -> void:
 		legs.append(leg)
 	_refresh_art()
 
+
+func _draw() -> void:
+	if skin: skin.paint_back(self,expression,Transform2D.IDENTITY)
+
+func _refresh_back() -> void:
+	if skin and skin.back_piece: queue_redraw()
 
 func _draw_expression(head: Sprite2D) -> void:
 	if not skin or not skin.face or not head.texture: return
@@ -66,6 +73,7 @@ func release_poses() -> void:
 func _refresh_art() -> void:
 	if not is_node_ready():
 		return
+	queue_redraw()
 	chest.dress(skin, &"torso", Rect2(-62, -150, 124, 178))
 	neck.dress(skin, &"head", Rect2(-72, -130, 144, 146))
 	$Chest/Neck/Art.queue_redraw()

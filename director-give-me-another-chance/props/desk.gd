@@ -45,3 +45,6 @@ static func paint(c: CanvasItem) -> void:
 	c.draw_line(Vector2(9,-225),Vector2(115,-225),GOLD,5,true)
 	c.draw_line(Vector2(107,-218),Vector2(107,-164),INK,4,true)
 	DetailInk.circle(c, Vector2(107,-164),6,GOLD,true,-1,true)
+
+static func paint_prop(c: CanvasItem) -> void:
+	paint(c)

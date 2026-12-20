@@ -1,6 +1,6 @@
 extends Node2D
 
-const SKINS := [preload("res://actors/skins/print/mime.tres"), preload("res://actors/skins/print/velvet.tres")]
+const SKINS := preload("res://workshop/core/wardrobe.gd").SKINS
 const Body = preload("res://theatre/body.gd")
 const Props = preload("res://props/prop_room.gd")
 const TaskSheet = preload("res://theatre/tasks.gd")
@@ -278,13 +278,15 @@ func menu_active() -> bool:
 	return menu and show_run.state in ["", "bill"] and _pending.is_empty()
 
 func can_pose() -> bool:
+	if room and room.locked(): return false
+	if curtain_call: return curtain_call.released and _pending.is_empty()
 	if workshop_run and (workshop_run.race_start.waiting or workshop_run.race_view.watching): return false
 	if workshop_run and workshop_run.ensemble.manual=="" and workshop_run.ensemble.performances.has(workshop_run.role): return false
-	if room and room.locked(): return false
 	if room and room.dancing(): return room.dance.can_pose() and _pending==""
-	return menu_active() or can_perform() or (curtain_call!=null and curtain_call.released and _pending.is_empty())
+	return menu_active() or can_perform()
 
 func can_perform() -> bool:
+	if workshop_run and workshop_run.changing_act: return false
 	if workshop_run and workshop_run.formal and workshop_run.runner and workshop_run.runner.finished: return false
 	return not menu and not intermission and not room.departing() and show_run.state!="review" and _pending.is_empty() and _travel == 0
 
@@ -294,6 +296,7 @@ func add_performer_buttons(out:Dictionary) -> void:
 	out.talk=Rect2(34,535,156,129)
 
 func buttons() -> Dictionary:
+	if workshop_run and workshop_run.changing_act: return {}
 	if room and room.exit_cue and room.exit_cue.can_leave(self): return {"depart":Room.ExitCue.BUTTON}
 	if detail.visible: return {}
 	if workshop_run and workshop_run.formal and workshop_run.runner.finished:
@@ -344,7 +347,7 @@ func buttons() -> Dictionary:
 		var held_items := props.items.filter(func(item): return not item.grips.is_empty())
 		held_items.sort_custom(func(a,b): return a.can_turn and not b.can_turn)
 		for item in held_items:
-			if item.closeup_scene and item.lifted():
+			if item.inspectable():
 				targets["inspect_" + str(item.name)] = Rect2(33,218 + badges * 152,162,132)
 				badges += 1
 			var y := 45 if slot == 0 else 123
@@ -371,7 +374,7 @@ func buttons() -> Dictionary:
 	if room.coop and room.coop.may_read(): targets["read_together"]=Rect2(34,219,162,66)
 	Nearby.layout(self,targets)
 	if workshop_run and workshop_run.reading.offered():
-		targets["read_together"]=Rect2(34,219,162,66) if not targets.has("inspect_Letter") else Rect2(207,219,162,66)
+		targets["read_together"]=Rect2(34,219,162,66) if not targets.keys().any(func(button):return str(button).begins_with("inspect_")) else Rect2(207,219,162,66)
 	if workshop_run:
 		if workshop_run.formal:
 			targets.erase("mode")
@@ -394,9 +397,12 @@ func command_at(p: Vector2) -> String:
 	var targets := buttons()
 	if can_perform() and not body.fallen:
 		for item in props.items:
-			if item.closeup_scene and item.lifted() and item.visible and item.touches(p-body.position,3.0):
-				var inspect := "inspect_"+str(item.name)
-				if targets.has(inspect): return inspect
+			if not item.inspectable() or not item.visible: continue
+			var inspect := "inspect_"+str(item.name)
+			if item.fixed:
+				if item.distance(p-body.position)<12 or item.detail_tag(to_local(item.global_position),time).grow(6).has_point(p):
+					return inspect
+			elif targets.has(inspect) and item.touches(p-body.position,3.0): return inspect
 	for key in targets:
 		if targets.has("near:"+key): continue
 		if key in ["enter","bag"] and p.distance_to(targets[key].get_center()) > targets[key].size.x*0.5: continue
@@ -570,7 +576,7 @@ func activate(key: String) -> void:
 			elif room.coop and room.coop.may_read(): detail.open(props.get_node("Letter"))
 		"take": props.take()
 		"skin":
-			skin_index = 1 - skin_index
+			skin_index = 1 if skin_index == 0 else 0
 			body.rig.skin = SKINS[skin_index]
 			say("今天演白脸默剧。" if skin_index == 0 else "就穿这身红黑菱格吧。", 2)
 		"exit": _exit_show()
@@ -616,6 +622,7 @@ func say(line: String, seconds: float, actor := false, deliver := true) -> void:
 		else:
 			sound.cue("actor")
 			partner.hear(line)
+	if workshop_run: workshop_run.caption_source = ""
 	reveal.start(line,seconds,actor and actor_speaking)
 	audience_speaking = false
 	offstage = false
@@ -749,9 +756,13 @@ func _process(dt: float) -> void:
 			$Sun.position.x=800
 			$Pool.position.x=800
 		else:
-			if can_perform() and pointer.owner_id == Pointer.NONE and show_run.state not in ["door","invited"]:
+			var follow_bow: bool = curtain_call != null and workshop_run != null and workshop_run.long_stage and can_pose()
+			if (can_perform() or follow_bow) and pointer.owner_id == Pointer.NONE and show_run.state not in ["door","invited"]:
 				var goal := _camera_goal(body.rig.position.x)
 				_scroll_to(lerpf(scroll, goal, 1-exp(-10*dt)))
+				# 谢幕后不再推进剧本，搭档只跟随镜头平移。
+				if follow_bow:
+					for npc in workshop_run.ensemble.drivers.values(): npc.position.x = body.position.x
 			flies.advance()
 			$Sun.rotation = time*0.087
 			var focus_body=body
@@ -821,7 +832,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _formal_back() -> void:
-	if not can_process(): return
+	if not can_process() or workshop_run.changing_act: return
 	pointer.cancel()
 	if workshop_run.runner.finished: activate("menu")
 	else: _intermit(not intermission)

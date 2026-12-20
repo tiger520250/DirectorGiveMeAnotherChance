@@ -20,6 +20,7 @@ var has_end := false
 var timed_show := false
 var errors := 0
 var scope_rule:=""
+var _editor:=""
 var global_rule:=false
 var rule_targets:={}
 
@@ -27,6 +28,7 @@ func issue(text: String, warning := false) -> void:
 	if not warning: errors+=1
 	if rows.size()>=256: return
 	var row:={"act":here,"event":cue,"warning":warning,"text":text}
+	if _editor!="": row.editor=_editor
 	if scope_rule!="":
 		row.rule=scope_rule
 		row.global_rule=global_rule
@@ -64,7 +66,7 @@ func _check_inheritance(part:Dictionary) -> void:
 			_inherit_issue(part,target,"请重新选择上幕角色")
 			continue
 		if rule.field!="props": continue
-		if key!="" and (not items.has(key) or items[key].kind=="Desk"):
+		if key!="" and (not items.has(key) or not Opening.Registry.lookup(items[key].kind) or not Opening.Registry.lookup(items[key].kind).portable()):
 			_inherit_issue(part,target,"请重新选择接续的道具："+key)
 			continue
 		var chosen:Dictionary=assigned.get(target,{})
@@ -192,11 +194,17 @@ func scan(book: Dictionary) -> Array:
 			variables = book.variables.duplicate()
 			variables.merge(event.get("locals",{}),true)
 			if event.routes.is_empty(): issue("没有后续分支，演出可能停在这里",true)
-			for branch in event.routes: _branch(branch,event.seconds)
+			_games.clear()
+			for branch in event.routes:
+				_editor=str(branch.get("id","")) if branch is Dictionary else ""
+				_branch(branch,event.seconds)
+			_editor="effects"
 			for effect in event.effects: _effect(effect)
+			_editor="timeline"
 			for track in event.timeline:
 				if not track is Dictionary or not Schema.numeric(track.get("at")) or track.at<0: issue("时间轴缺少有效时间")
 				else: _effect(track.get("effect",track))
+			_editor=""
 		variables = book.variables
 		cue = ""
 	for record in book.get("pieces",{}).values():
@@ -228,6 +236,7 @@ func scan(book: Dictionary) -> Array:
 	return rows
 
 func _rule(route:Variant,whole:bool) -> void:
+	_games.clear()
 	var saved:=here
 	global_rule=whole
 	scope_rule=str(route.get("id","")) if route is Dictionary else ""
@@ -308,6 +317,8 @@ func _check_clue(clue: Variant) -> void:
 	letter.free()
 	if not found: issue("信件正文没有「"+clue+"」")
 
+var _games := {}
+
 func _condition(test: Variant, limit: float, depth: int) -> void:
 	if depth>31 or not test is Dictionary or not test.get("kind") is String:
 		issue("条件格式不完整或嵌套太深")
@@ -343,10 +354,19 @@ func _condition(test: Variant, limit: float, depth: int) -> void:
 			elif here=="" and not acts.values().any(func(part): return not Schema.find(part.opening.get("areas",[]),ref).is_empty()): issue("全剧找不到目标区域")
 		"hand_prop":
 			if not preload("res://workshop/core/hand_pose.gd").NAMES.has(test.get("value")): issue("请选择持物手势")
-			if not items.has(ref) or items[ref].kind in ["Crate","Desk"] or (here!="" and Schema.find(acts[here].opening.props,ref).is_empty()): issue("本幕未布置对应的单手道具")
+			if not items.has(ref) or not Opening.Registry.lookup(items[ref].kind) or not Opening.Registry.lookup(items[ref].kind).one_hand() or (here!="" and Schema.find(acts[here].opening.props,ref).is_empty()): issue("本幕未布置对应的单手道具")
 		"take_prop","hold_prop","lift_prop","read","detail":
 			if test.kind=="read" and test.get("value","")!="": _check_clue(test.value)
-			if test.kind in ["read","detail"] and items.get(ref,{}).get("kind")!="Letter": issue("目标道具没有读信特写")
+			if test.kind=="read" and items.get(ref,{}).get("kind")!="Letter": issue("目标道具没有读信特写")
+			if items.has(ref):
+				var data := Opening.Registry.lookup(items[ref].kind)
+				if test.kind=="detail":
+					var game = test.get("game","")
+					if not data or not data.closeup_scene: issue("目标道具没有特写")
+					elif not game is String or not data.scene_for(game): issue("这个道具不支持所选的特写玩法")
+					elif _games.has(ref) and _games[ref]!=game: issue("同一事件的同一道具只能选一种玩法。请分成两个事件。")
+					else: _games[ref] = game
+				if test.kind in ["take_prop","hold_prop","lift_prop"] and data and not data.portable(): issue("目标道具不能拿起")
 			if not items.has(ref): issue("请选择存在的道具")
 			elif here!="" and Schema.find(acts[here].opening.props,ref).is_empty(): issue("本幕未布置目标道具，请检查继承或添加缺少道具的分支",true)
 		"action","face","voice":
@@ -390,7 +410,7 @@ func _effect(effect: Variant) -> void:
 		if effect.get("value") in ["give","receive"]:
 			var source:String=target if effect.value=="receive" else actor
 			var prop := Schema.find(acts[here].opening.props,effect.get("ref",""))
-			if prop.is_empty() or prop.kind in ["Desk","Crate"]: issue("请指定本幕的一件单手道具")
+			if prop.is_empty() or not Opening.Registry.lookup(prop.kind) or not Opening.Registry.lookup(prop.kind).one_hand(): issue("请指定本幕的一件单手道具")
 			elif prop.get("personal",false): issue("NPC 交接需要全场共用的道具")
 			elif prop.get("bag","")!=source and not Opening.grips(prop).any(func(p): return p.role==source): issue("开场未持有这件道具，记得先安排交接或无法交付的分支",true)
 	if effect.kind=="recording":

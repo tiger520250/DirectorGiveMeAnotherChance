@@ -124,10 +124,11 @@ func _badge(key: String, rect: Rect2) -> void:
 			draw_set_transform(center,0.06+sin(phase)*0.08,Vector2.ONE*zoom*0.32)
 			preload("res://theatre/lips.gd").draw(self,(0.38 if hot else 0.12)+0.32*chatter,0.46*chatter,0)
 		_:
-			title = "读信"
 			var item = theatre.props.get_node(key.trim_prefix("inspect_"))
-			draw_set_transform(center,-0.07+0.13*sin(phase),Vector2.ONE*zoom)
-			item.draw_badge(self, Rect2(-68,-42,136,84))
+			title = item.action_label()
+			var unit: float = minf(136.0/item.size.x, 84.0/item.size.y)
+			draw_set_transform(center,-0.07+0.13*sin(phase),Vector2.ONE*zoom*unit)
+			item.definition.paint(self)
 	draw_set_transform(Vector2.ZERO)
 	if hot:
 		var tag := Rect2(rect.get_center()+Vector2(-42,38),Vector2(84,37))

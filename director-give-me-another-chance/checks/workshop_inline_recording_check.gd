@@ -47,6 +47,12 @@ func run():
 	await settle()
 	desk._locate(event.id)
 	await settle()
+	for btn in desk.props.find_children("*","Button",true,false):
+		if btn.text=="灯光与演出效果":
+			btn.pressed.emit()
+			break
+	await settle()
+	check(desk.section=="effects","open performance effects from the story inspector")
 	var original=desk.doc.book.duplicate(true)
 	await save_take(await open_take(1))
 	var now=desk.doc.book

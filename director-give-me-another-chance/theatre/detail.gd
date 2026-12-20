@@ -72,14 +72,18 @@ var point := Vector2.ZERO
 
 func open(prop: Prop) -> void:
 	if visible or not stage.can_perform() or not prop.closeup_scene: return
-	if stage.workshop_run and stage.workshop_run.ensemble.manual!="":
+	if prop.definition.cue_only and not prop.detail_cued: return
+	if prop.fixed:
+		if not prop.visible or stage.pointer.body.fallen: return
+	elif stage.workshop_run and stage.workshop_run.ensemble.manual!="":
 		if not stage.workshop_run.directed_props.held().values().has(prop): return
 	elif not prop.lifted():
 		if stage.workshop_run:
 			if stage.workshop_run.reading.offered()!=prop: return
 		elif not (stage.room.coop and prop.net_taken and stage.room.coop.may_read()): return
 	item = prop
-	item.released.connect(close)
+	if item.fixed: stage.pointer.body.stumbled.connect(close)
+	else: item.released.connect(close)
 	_show_view(item.closeup_scene.instantiate(),item)
 
 
@@ -202,8 +206,7 @@ func _detach(switching := false) -> void:
 	if not view: return
 	cancel()
 	if item and item.name==&"Letter" and stage.room.coop: stage.room.coop.capture_page(view)
-	if item: item.released.disconnect(close)
-	elif view is Mirror or view is Mouth: stage.pointer.body.stumbled.disconnect(close)
+	if item and not item.fixed: item.released.disconnect(close)
 	else: stage.pointer.body.stumbled.disconnect(close)
 	hint_left = 0.0
 	if switching:
@@ -318,7 +321,10 @@ func _process(dt: float) -> void:
 	if not visible: return
 	hint_left = maxf(0.0,hint_left-dt)
 	self_modulate.a = minf(1.0,self_modulate.a+dt*5.5)
-	if item and not _in_hand(item) and not (stage.room.coop and item.net_taken):
+	if item and item.definition.cue_only and not item.detail_cued:
+		close()
+		return
+	if item and not item.fixed and not _in_hand(item) and not (stage.room.coop and item.net_taken):
 		if not stage.workshop_run or not stage.workshop_run.reading.joined(item):
 			close()
 			return

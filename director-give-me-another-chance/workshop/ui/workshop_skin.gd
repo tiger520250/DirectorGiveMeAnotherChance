@@ -40,8 +40,8 @@ static func surface(padding:int=10) -> StyleBoxFlat:
 static func button_style(state:String,accent:bool,padding:int) -> StyleBoxFlat:
 	var active:=state in ["pressed","hover_pressed"]
 	var hover:=state=="hover"
-	var bg:=Color("22494b") if not accent else TAB
-	var edge:=Color("51706a") if not accent else Color("ffad52")
+	var bg:=Color("1c3d40") if not accent else TAB
+	var edge:=Color("355659") if not accent else Color("ffad52")
 	if active:
 		bg=Color("64302c") if accent else Color("1b4041")
 		edge=AMBER if accent else MINT
@@ -58,11 +58,11 @@ static func button_style(state:String,accent:bool,padding:int) -> StyleBoxFlat:
 		return ring
 	var result:=plate(bg,edge,padding,1)
 	if accent: result.border_color=AMBER if hover or active else Color("ec8741")
-	result.border_width_bottom=1 if active else 3
+	result.border_width_bottom=2 if accent and not active else 1
 	result.content_margin_left=padding+4
 	result.content_margin_right=padding+4
 	result.shadow_offset=Vector2(1,2)
-	result.shadow_size=0 if active else 2
+	result.shadow_size=2 if accent and not active else 0
 	result.shadow_color=Color("0b101766")
 	return result
 
@@ -107,8 +107,26 @@ static func theme_for(game:bool) -> Theme:
 		skin.set_stylebox("scroll",type,rail)
 		for state in ["grabber","grabber_highlight","grabber_pressed"]:
 			skin.set_stylebox(state,type,plate(Color("cf9654") if state=="grabber" else AMBER,INK,5))
+	var border:=surface(5)
+	border.expand_margin_top=36
+	border.border_width_top=2
+	skin.set_stylebox("embedded_border","Window",border)
+	skin.set_color("title_color","Window",PAPER)
+	skin.set_constant("title_height","Window",34)
 	skin.set_color("font_color","Label",PAPER)
 	skin.set_color("font_color","CheckBox",PAPER)
+	skin.set_constant("v_separation","PopupMenu",13 if game else 9)
+	for type in ["CheckButton","CheckBox","OptionButton","Button"]:
+		skin.set_color("font_pressed_color",type,FOCUS)
+		skin.set_color("font_focus_color",type,PAPER)
+		skin.set_color("font_disabled_color",type,Color("9eb4ad"))
+		skin.set_stylebox("focus",type,button_style("focus",false,0))
+	for type in ["HSeparator","VSeparator"]:
+		skin.set_stylebox("separator",type,plate(Color("41605b"),Color("41605b"),0,0))
+		skin.set_constant("separation",type,2)
+	for type in ["HSplitContainer","VSplitContainer"]: skin.set_constant("separation",type,12)
+	skin.set_color("font_color","TooltipLabel",PAPER)
+	skin.set_stylebox("panel","TooltipPanel",plate(INK,AMBER,9))
 	return skin
 
 static func graph(canvas:GraphEdit) -> void:

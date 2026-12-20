@@ -12,6 +12,22 @@ var bold:=SystemFont.new()
 var proof:Dictionary
 var actor:String
 
+# On Android the fallback selected for a Latin run may lack its closing CJK
+# punctuation. Reuse the device's Chinese face for input and both printed bills.
+static var _cjk:FontFile
+static var _checked:=false
+
+static func prepare_font(face:Font) -> void:
+	if not OS.has_feature("android") or not face.fallbacks.is_empty(): return
+	if not _checked:
+		_checked=true
+		for path in OS.get_system_font_path_for_text("sans-serif","剧本」？","zh_CN","Hani"):
+			var font:=FontFile.new()
+			if font.load_dynamic_font(path)==OK and font.has_char(0x300d):
+				_cjk=font
+				break
+	if _cjk: face.fallbacks=[_cjk]
+
 func _init() -> void:
 	regular.font_names=PackedStringArray(["Microsoft YaHei","Noto Sans CJK SC","Droid Sans Fallback","SimHei"])
 	bold.font_names=regular.font_names
@@ -20,6 +36,8 @@ func _init() -> void:
 	resized.connect(queue_redraw)
 
 static func pages_for(part:Dictionary,opening:Dictionary,font:Font,heavy:Font) -> Array[Dictionary]:
+	prepare_font(font)
+	prepare_font(heavy)
 	var columns:=[]
 	var count:=1
 	for i in KEYS.size():
@@ -85,22 +103,26 @@ static func print_body(canvas:CanvasItem,page:Dictionary,font:Font,heavy:Font,le
 func _draw() -> void:
 	if proof.is_empty(): return
 	var ratio:=minf(size.x/648.0,size.y/386.0)
+	if ratio<=0: return
+	var inset:=(size/ratio-Vector2(632,368))*0.5
 	draw_set_transform((size-Vector2(648,386)*ratio)*0.5-Vector2(226,195)*ratio,0,Vector2.ONE*ratio)
-	var sheet:=Rect2(232,201,632,368)
-	draw_rect(Rect2(sheet.position+Vector2(9,11),sheet.size),Ink.INK)
-	draw_rect(sheet.grow(5),Ink.INK)
-	draw_rect(sheet.grow(3),Ink.GOLD)
+	var sheet:=Rect2(Vector2(232,201)-inset,size/ratio)
 	draw_rect(sheet,Ink.PAPER)
 	draw_texture_rect(preload("res://props/letter_stock.png"),sheet,false,Color(1,1,1,0.66))
-	draw_rect(Rect2(232,201,33,368),Color("97262a"))
+	draw_rect(Rect2(sheet.position,Vector2(14,sheet.size.y)),Color("97262a"))
+	draw_rect(Rect2(sheet.end.x-9,sheet.position.y,9,sheet.size.y),Color("5a36133b"))
+	draw_rect(sheet.grow(-16),Color("b1794280"),false,1.6)
+	if inset.y>60:
+		draw_string(bold,Vector2(270,sheet.position.y+58),"开  演  戏  单",HORIZONTAL_ALIGNMENT_CENTER,555,24,Color("994327"))
+		draw_line(Vector2(444,sheet.position.y+76),Vector2(652,sheet.position.y+76),Color("b17942"),2)
 	for j in 5:
-		var hole:=Vector2(279,255+j*60)
+		var hole:=Vector2(sheet.position.x+39,255+j*60)
 		draw_circle(hole,9,Ink.INK)
-		draw_line(hole-Vector2(44,0),hole,Ink.INK,11)
-		draw_line(hole-Vector2(44,0),hole,Ink.GOLD,5)
+		draw_line(hole-Vector2(38,0),hole,Ink.INK,11)
+		draw_line(hole-Vector2(38,0),hole,Ink.GOLD,5)
 	draw_string(bold,Vector2(308,263),"你饰 · "+actor.left(7),HORIZONTAL_ALIGNMENT_LEFT,301,26,Ink.BLUE)
 	draw_string(bold,Vector2(612,262),proof.name,HORIZONTAL_ALIGNMENT_RIGHT,222,22,Color("994327"))
 	draw_dashed_line(Vector2(317,295),Vector2(839,295),Ink.INK,2,8)
 	print_body(self,proof,regular,bold,1000000)
 	draw_line(Vector2(308,531),Vector2(838,531),Ink.INK,2)
-	draw_string(regular,Vector2(309,557),"开演戏单     ·     玩家预览",HORIZONTAL_ALIGNMENT_LEFT,520,17,Ink.BLUE)
+	draw_string(regular,Vector2(309,sheet.end.y-32 if inset.y>60 else 551),"开演戏单     ·     玩家预览",HORIZONTAL_ALIGNMENT_LEFT,520,17,Ink.BLUE)

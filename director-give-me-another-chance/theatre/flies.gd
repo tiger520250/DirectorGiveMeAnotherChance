@@ -8,6 +8,7 @@ const INK := Color("151b24")
 @onready var title = $"../Title"
 @onready var house = $"../House".motion
 var lamp_on := true
+var custom_sky := false
 var last_pull := -10.0
 var lamp := Vector2.ZERO
 
@@ -23,6 +24,7 @@ func advance() -> void:
 func hit(p: Vector2) -> String:
 	if stage.show_run.live() and (p.distance_to(lamp)<52 or p.distance_to(lamp+Vector2.DOWN*77)<26): return "lamp"
 	if stage.show_run.live() and Rect2(879-stage.scroll,178,325,514).has_point(p): return ""
+	if custom_sky: return ""
 	var key: String = house.hit(p)
 	if key.begins_with("house:piece:"): return key
 	return ""
@@ -34,12 +36,12 @@ func pull() -> void:
 
 func _draw() -> void:
 	var t: float = stage.time
-	house.decorations(self,t)
+	if not custom_sky: house.decorations(self,t)
 	for i in 32:
 		var u := fposmod(i*0.31+t*(0.066+0.009*(i%5)),1.0)
 		var p := Vector2(195+(173*i)%1202+12*sin(t+i),614-525*u)
 		InkStamp.disc(self, p,1.3+i%3,Color(CREAM,0.6*sin(PI*u)))
-	if stage.show_run.live() or stage.curtain_call:
+	if stage.show_run.live() or (stage.curtain_call and not stage.workshop_run):
 		_window(Vector2(1768-stage.scroll,314),t)
 		_lantern(t)
 

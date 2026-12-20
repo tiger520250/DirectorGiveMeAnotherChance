@@ -19,7 +19,7 @@ func reset(driver:Node) -> void:
 	for id in play.items:
 		var item=play.items[id]
 		if item.required_hands!=2 or item.fixed or play.personal.has(id): continue
-		groups[item]=[]
+		groups[item]=item.grip.joint_slots
 		revisions[item]=0
 
 func clear() -> void:
@@ -49,7 +49,7 @@ func _free_hands(item) -> void:
 		if slot.role!=play.role:
 			actor.load_weight=0.0
 			actor.load_moment=Vector2.ZERO
-	groups[item]=[]
+	item.grip.joint_slots.clear()
 	axes.erase(item)
 	anchors.erase(item)
 	item.resting=false

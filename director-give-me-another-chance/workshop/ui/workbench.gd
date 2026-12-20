@@ -108,12 +108,13 @@ func _button(parent: Control, caption: String, action: Callable, accent := false
 	if parent==props and graph.visible and panel=="event": Ticket.choice(b,accent)
 	elif accent: WorkshopSkin.button(b,true,7 if local_library else 5)
 	else: b.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+	if caption.begins_with("删除"): b.add_theme_color_override("font_color",WorkshopSkin.ROSE)
 	parent.add_child(b)
 	return b
 
 func _column(parent: Control, inner: VBoxContainer, width: int) -> void:
 	var panel_box := PanelContainer.new()
-	var style:=Ticket.binding()
+	var style:=WorkshopSkin.plate(Color("102b31f5"),Color("365355"),12,3)
 	panel_box.add_theme_stylebox_override("panel",style)
 	panel_box.custom_minimum_size.x = width
 	parent.add_child(panel_box)
@@ -140,7 +141,7 @@ func _column(parent: Control, inner: VBoxContainer, width: int) -> void:
 	inner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	inner.add_theme_constant_override("separation",6 if local_library and inner==outline else 8)
 	scroll.add_child(inner)
-	Art.bookplate(panel_box,inner,inner==outline)
+	if inner==outline: Art.bookplate(panel_box,inner,true)
 
 func _draw() -> void:
 	draw_texture_rect(preload("res://workshop/ui/stage_print.gd").SKY,Rect2(Vector2.ZERO,size),false)
@@ -157,8 +158,11 @@ var view_id:=0
 var section:=""
 var page_token:=""
 var shelf:="目录"
+var outline_toggle:=Button.new()
+var rack_closed:=false
 var extra_bar:ScrollContainer
 var _view_tabs: Array[Button] = []
+var _tab_style:=-1
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -185,8 +189,18 @@ func _ready() -> void:
 	emblem.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.custom_minimum_size=Vector2(54,50)
 	bar.add_child(emblem)
-	header = Art.ribbon(bar,"剧本工坊",19)
-	Ticket.masthead(header)
+	header = _label(bar,"剧本工坊",WorkshopSkin.PAPER,22)
+	header.horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+	header.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	header.mouse_filter=Control.MOUSE_FILTER_STOP
+	header.mouse_default_cursor_shape=Control.CURSOR_IBEAM
+	header.gui_input.connect(func(ev):
+		if ev is InputEventMouseButton and ev.button_index==MOUSE_BUTTON_LEFT and ev.pressed:
+			open_panel("book")
+			var field:LineEdit=props.find_children("*","LineEdit",true,false)[0]
+			field.grab_focus()
+			field.edit()
+			field.select_all())
 	header.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	header.custom_minimum_size.x = 104
 	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -196,6 +210,8 @@ func _ready() -> void:
 	save_btn = _button(bar,"保存",_save)
 	if local_library: copy_btn = _button(bar,"另存为副本",_file.bind(true))
 	trial_btn=_button(bar,"试演",_preview.bind("full"),true)
+	trial_btn.custom_minimum_size.x=92
+	trial_btn.tooltip_text="从全剧开头试演"
 	var export_btn:=_button(bar,"导出",func(): exchange.export_book(doc.book,true,doc.dirty))
 	export_btn.set_meta(&"cue","")
 	var more:=_button(bar,"更多 ▾",func():
@@ -205,11 +221,15 @@ func _ready() -> void:
 	for item in bar.get_children():
 		if item is Button: Ticket.tool(item,item.text=="试演")
 	var options:=adaptive.tools(self)
+	export_btn.reparent(options)
+	if copy_btn: copy_btn.reparent(options)
 	extra_bar=options.get_parent()
 	extra_bar.hide()
+	extra_bar.visibility_changed.connect(func():
+		more.set_pressed_no_signal(extra_bar.visible)
+		more.text="收起 ▴" if extra_bar.visible else "更多 ▾")
 	# 窄屏把次要工具移到「更多」，保存与试演不随工具栏滚走。
 	var fit_tools:=func():
-		var narrow:=size.x<850
 		emblem.visible=size.x>=950
 		header.visible=size.x>=740
 		bar.add_theme_constant_override("separation",2 if size.x<600 else 6)
@@ -219,10 +239,6 @@ func _ready() -> void:
 				var style:StyleBox=button.get_theme_stylebox(state)
 				style.content_margin_left=4 if size.x<600 else 10
 				style.content_margin_right=style.content_margin_left
-		var target:=options if narrow else bar
-		if export_btn.get_parent()==target: return
-		export_btn.reparent(target)
-		target.move_child(export_btn,0 if narrow else more.get_index())
 	resized.connect(fit_tools)
 	fit_tools.call_deferred()
 	_button(options,"检查剧本",_check_book)
@@ -236,6 +252,8 @@ func _ready() -> void:
 	_button(options,"新建",func(): _guard(_new))
 	if not local_library:
 		_button(options,"打开",func(): _guard(_file.bind(false)))
+	for action in options.get_children():
+		if action is Button: action.pressed.connect(extra_bar.hide)
 	var middle := HSplitContainer.new()
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(middle)
@@ -247,6 +265,14 @@ func _ready() -> void:
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right.add_child(center)
 	var tabs := _row(center)
+	outline_toggle.text="‹ 目录"
+	outline_toggle.tooltip_text="收起或展开目录"
+	outline_toggle.pressed.connect(func():
+		adaptive.folded=not adaptive.folded
+		outline_toggle.text="目录 ›" if adaptive.folded else "‹ 目录"
+		adaptive.show_page(1))
+	Ticket.tool(outline_toggle)
+	tabs.add_child(outline_toggle)
 	_view_tabs = [_button(tabs,"写剧情",show_story,true),_button(tabs,"开场布置",_switch_view.bind(true)),_button(tabs,"剧情连线",_switch_view.bind(false)),_button(tabs,"开演戏单",show_program)]
 	for tab in _view_tabs:
 		tab.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -282,23 +308,31 @@ func _ready() -> void:
 	graph.mount(center)
 	graph.hide()
 	graph.get_parent().hide()
-	stage_strip=_row(center)
+	stage_strip=adaptive.tools(center,false)
 	stage_strip.add_theme_constant_override("separation",2)
 	stage_title=_label(stage_strip,"",WorkshopSkin.PAPER,19)
 	var less:=_button(stage_strip,"−",layout_view.zoom_at.bind(1.0/1.25))
 	var ratio:=_button(stage_strip,"100%",layout_view.reset_view)
-	var zoom_in:=_button(stage_strip,"＋",layout_view.zoom_at.bind(1.25))
+	var zoom_in:=_button(stage_strip,"+",layout_view.zoom_at.bind(1.25))
 	var wide:=_button(stage_strip,"铺开",_wide_stage)
+	var rack:=_button(stage_strip,"收道具",_toggle_rack)
+	rack.name="Rack"
+	rack.tooltip_text="收起或展开道具架"
+	var proof:=_button(stage_strip,"净景",_toggle_guides)
+	proof.name="Proof"
+	proof.tooltip_text="隐藏编辑标记，查看演出构图"
+	for b in [rack,proof]: Ticket.tool(b)
 	wide.name="Wide"
 	less.tooltip_text="缩小舞台"
 	zoom_in.tooltip_text="放大舞台"
-	ratio.tooltip_text="点百分比复位。拖空白左右看，放大后可上下看。空格或中键可越过物件拖动。"
+	ratio.tooltip_text="点百分比复位。拖空白移动，双指缩放；长按重叠物件可选层。空格或中键可越过物件拖动。"
 	wide.tooltip_text="收起侧栏，专心摆放"
 	for btn in [less,ratio,zoom_in,wide]:
 		if btn==wide: Ticket.tool(btn)
-		else: Ticket.choice(btn,false)
+		else: WorkshopSkin.button(btn,false,3)
 		btn.add_theme_font_size_override("font_size",16)
-		btn.custom_minimum_size=Vector2(68 if btn==ratio else 38,40)
+		btn.custom_minimum_size=Vector2(68 if btn==ratio else (56 if OS.has_feature("mobile") else 38),46 if local_library else 40)
+		if btn==less or btn==zoom_in: btn.add_theme_font_size_override("font_size",21)
 	layout_view.zoom_changed.connect(func(value): ratio.text="%d%%"%roundi(value*100))
 	var swap:=_button(stage_strip,"本场换景",_edit_scene_flats)
 	Ticket.tool(swap)
@@ -310,12 +344,12 @@ func _ready() -> void:
 	stage_strip.add_child(stage_selector)
 	stage_edit=_button(stage_strip,"布置舞台",func():open_panel("layout"))
 	Ticket.tool(stage_edit,true)
-	stage_strip.resized.connect(func():
-		stage_title.visible=stage_strip.size.x>630
+	center.resized.connect(func():
+		stage_title.visible=center.size.x>875
 		wide.visible=not adaptive.compact
-		stage_selector.custom_minimum_size.x=94 if stage_strip.size.x<510 else 148
+		stage_selector.custom_minimum_size.x=94 if center.size.x<655 else 148
 		stage_selector.size_flags_horizontal=SIZE_SHRINK_END if stage_title.visible else SIZE_EXPAND_FILL)
-	stage_strip.hide()
+	stage_strip.get_parent().hide()
 	center.add_child(layout_view)
 	layout_view.hide()
 	center.add_child(tray)
@@ -324,8 +358,9 @@ func _ready() -> void:
 	tray.place.connect(_add_item)
 	layout_view.picked.connect(_choose_object.bind(false))
 	layout_view.moved.connect(_move_object)
+	layout_view.zone_resized.connect(_resize_zone)
 	_column(right,props,360 if local_library else 315)
-	adaptive.install(self,middle.get_child(0),center,right.get_child(1))
+	adaptive.install(self,middle.get_child(0),center,right.get_child(1),tabs)
 	resized.connect(_select_stage_index)
 	graph.picked.connect(_select)
 	if not Engine.is_editor_hint():
@@ -350,6 +385,10 @@ func _ready() -> void:
 	dialog.file_selected.connect(_chosen)
 	add_child(confirm)
 	confirm.theme=theme
+	confirm.dialog_autowrap=true
+	for choice in [confirm.get_ok_button(),confirm.get_cancel_button()]:
+		choice.custom_minimum_size=Vector2(126,48)
+	WorkshopSkin.button(confirm.get_cancel_button(),false)
 	dialog.theme=theme
 	WorkshopSkin.button(confirm.get_ok_button(),true)
 	WorkshopSkin.button(dialog.get_ok_button(),true)
@@ -366,19 +405,25 @@ func _check_book() -> void:
 	_clear(props)
 	var checks := Diagnostics.new()
 	var rows := checks.scan(doc.book)
+	rows.sort_custom(func(a,b): return not a.warning and b.warning)
 	_label(props,"剧本检查",MINT,20)
 	_label(props,"%d 个错误 · %d 条提醒" % [checks.errors,maxi(0,rows.size()-checks.errors)],GOLD,17)
-	if rows.is_empty(): _label(props,"没有发现引用和连线错误。",MINT)
+	if rows.is_empty():
+		_label(props,"没有发现引用和连线错误。",MINT)
+		_button(props,"试演全剧",_preview.bind("full"),true)
+	else: _label(props,"点击下方位置，跳到对应的编辑页。",WorkshopSkin.PAPER,16)
 	for row in rows:
 		var part := Schema.find(doc.book.acts,row.act)
 		var target := Schema.find(part.get("events",[]),row.event)
 		var where: String = part.get("name","剧本资料")
 		if row.has("rule"): where += " › 全剧规则" if row.get("global_rule",false) else " › 本幕规则"
 		if not target.is_empty(): where += "  ›  "+target.name
+		if row.has("editor"): where+="  ›  "+str({"effects":"演出效果","timeline":"时间轴"}.get(row.editor,"分支"))
 		var tint := GOLD if row.warning else Color("ff9786")
 		_label(props,"提醒" if row.warning else "错误",tint)
 		var link := _button(props,where,_show_problem.bind(row))
-		link.clip_text = true
+		link.tooltip_text=where
+		link.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		link.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var desc := _label(props,row.text,tint,16)
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -392,6 +437,8 @@ func _show_problem(row: Dictionary) -> void:
 		return
 	if row.event!="":
 		_locate(row.event)
+		if row.get("editor","")=="timeline": open_panel("timeline")
+		elif row.has("editor"): edit_cue(row.event,row.editor)
 		return
 	var part := Schema.find(doc.book.acts,row.act)
 	if part.is_empty(): _inspect("book")
@@ -494,10 +541,24 @@ func step_back() -> bool:
 		pending=Callable()
 		return true
 	var field:=get_viewport().gui_get_focus_owner()
-	if field is LineEdit and field.is_editing() and is_ancestor_of(field):
+	if (field is TextEdit or (field is LineEdit and field.is_editing())) and is_ancestor_of(field):
 		field.release_focus()
 		return true
+	if layout_view.visible and layout_view.cancel_input(): return true
+	if layout_view.expanded_map and layout_view.visible:
+		layout_view.expanded_map=false
+		layout_view._fit_stage()
+		return true
+	if layout_view.clean:
+		_toggle_guides()
+		return true
 	if graph.dismiss_overview(): return true
+	if extra_bar.visible:
+		extra_bar.hide()
+		return true
+	if adaptive.wide:
+		_wide_stage()
+		return true
 	if adaptive.compact and adaptive.selected!=1:
 		close_panel()
 		return true
@@ -515,7 +576,7 @@ func _ask(text: String, cb: Callable, discard := false) -> void:
 	confirm.ok_button_text = "放弃修改" if discard else "确定"
 	confirm.cancel_button_text = "继续编辑" if discard else "取消"
 	confirm.dialog_text = text
-	confirm.popup_centered()
+	confirm.popup_centered_clamped(Vector2i(560,220))
 	if discard: confirm.get_cancel_button().grab_focus()
 
 func _new() -> void:
@@ -554,6 +615,7 @@ func _save() -> void:
 	else: _saved(doc.save())
 
 func _saved(problem: String) -> void:
+	if problem.is_empty(): Art.stamp(save_state)
 	_note(problem if problem != "" else "已保存 · "+(str(doc.book.title) if local_library else doc.path),problem != "")
 
 func _note(text: String, error := false) -> void:
@@ -612,14 +674,19 @@ func _refresh() -> void:
 
 func _sync_header(book:Dictionary) -> void:
 	header.text = str(book.title)
-	header.tooltip_text=header.text
+	header.tooltip_text=header.text+" · 点击修改剧名"
 	var unsaved:=doc.dirty or (doc.path.is_empty() and doc.source.is_empty())
 	save_state.text="未保存" if unsaved else ("示范本" if not doc.source.is_empty() else "已保存")
 	save_state.add_theme_color_override("font_color",Color("ffca78") if unsaved else WorkshopSkin.MINT)
 	save_state.tooltip_text=header.text+" · "+save_state.text
 	if local_library:
 		save_btn.visible = doc.source.is_empty()
-		copy_btn.visible = not doc.path.is_empty() or not doc.source.is_empty()
+		var protected:=not doc.source.is_empty()
+		var home:=save_btn.get_parent() if protected else extra_bar.get_child(0)
+		if copy_btn.get_parent()!=home:
+			copy_btn.reparent(home)
+			home.move_child(copy_btn,save_btn.get_index() if protected else 1)
+		copy_btn.visible = not doc.path.is_empty() or protected
 	undo_btn.disabled = not doc.can_undo()
 	redo_btn.disabled = not doc.can_redo()
 
@@ -641,8 +708,8 @@ func _mark_outline(id:String) -> void:
 		var link:Button=outline_links[which]
 		var active:bool=which==id
 		link.flat=not active
-		link.add_theme_color_override("font_color",WorkshopSkin.PAPER if active else Color("174844"))
-		link.add_theme_color_override("font_focus_color",WorkshopSkin.PAPER if active else Color("174844"))
+		link.add_theme_color_override("font_color",WorkshopSkin.PAPER if active else Color("bbd1c6"))
+		link.add_theme_color_override("font_focus_color",WorkshopSkin.PAPER if active else Color("bbd1c6"))
 		if active: link.add_theme_stylebox_override("normal",WorkshopSkin.button_style("normal",true,6))
 	marked_cue=id
 	if outline_links.has(id): _reveal_outline.call_deferred(id)
@@ -688,26 +755,29 @@ func _build_outline(book:Dictionary,act:Dictionary) -> void:
 		edit.add_theme_font_size_override("font_size",15)
 		edit.custom_minimum_size.y=38
 		var paper:=PanelContainer.new()
-		paper.add_theme_stylebox_override("panel",WorkshopSkin.stock(7))
+		var rail:=WorkshopSkin.plate(Color("0d2227"),Color("31504c"),5)
+		rail.border_width_left=2
+		paper.add_theme_stylebox_override("panel",rail)
 		outline.add_child(paper)
 		var scenes:=VBoxContainer.new()
 		paper.add_child(scenes)
 		for sc in item.scenes:
 			var b:=_rail(scenes,sc.name+"   ·   %d 段"%counts.get(sc.id,0),_chapter.bind(item.id,sc.id),scene_id==sc.id)
-			if scene_id!=sc.id: b.add_theme_color_override("font_color",WorkshopSkin.INK)
+			if scene_id!=sc.id: b.add_theme_color_override("font_color",WorkshopSkin.PAPER)
+			else: WorkshopSkin.button(b,false,6)
 			if scene_id==sc.id:
 				var index:=0
 				for cue in story.scene_order(act,sc.id):
 					index+=1
 					var link:=_rail(scenes,"%02d   %s"%[index,cue.name],_jump_page.bind(cue.id))
 					link.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-					link.add_theme_color_override("font_color",Color("174844"))
-					link.add_theme_color_override("font_focus_color",Color("174844"))
+					link.add_theme_color_override("font_color",Color("bbd1c6"))
+					link.add_theme_color_override("font_focus_color",Color("bbd1c6"))
 					link.add_theme_font_size_override("font_size",16)
 					outline_links[cue.id]=link
 				_mark_outline(key)
 		var add:=_rail(scenes,"＋ 添加一场",_new_scene)
-		add.add_theme_color_override("font_color",Color("7d3b24"))
+		add.add_theme_color_override("font_color",WorkshopSkin.MINT)
 	outline.add_child(HSeparator.new())
 	_rail(outline,"剧本与角色",_inspect.bind("book"))
 	_rail(outline,"剧本变量",_inspect.bind("variables"))
@@ -767,21 +837,15 @@ func _assets(book:Dictionary) -> void:
 		create.size_flags_horizontal=SIZE_EXPAND_FILL
 	if not book.assets.is_empty(): _button(outline,"查看素材用在哪",_inspect.bind("media"))
 	if pending_assets.has(book.id): _button(outline,"取回待收素材",_recover_asset,true)
-	for entry in book.assets:
-		if entry.has("link"): continue
-		if entry.kind=="line":
-			var line_btn := _button(outline,"词  "+entry.name,_inspect.bind("line:"+entry.id))
-			line_btn.clip_text = true
-			line_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			continue
-		if entry.kind=="recording":
-			_button(outline,"录  "+entry.name,studio.request.bind(entry,book.id)).clip_text=true
-			continue
-		if entry.kind not in ["action","face"]: continue
-		var open_asset := _button(outline,("姿  " if entry.kind=="action" else "颜  ")+entry.name,studio.request.bind(entry,book.id))
-		open_asset.clip_text = true
-		open_asset.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		open_asset.flat = true
+	var groups:={"action":"动作","face":"表情","line":"台词","recording":"录制"}
+	for kind in groups:
+		var items:Array=book.assets.filter(func(entry): return entry.kind==kind and not entry.has("link"))
+		if items.is_empty(): continue
+		_label(outline,"%s   /   %d"%[groups[kind],items.size()],MINT,16)
+		for entry in items:
+			var edit:=_inspect.bind("line:"+entry.id) if kind=="line" else studio.request.bind(entry,book.id)
+			var open_asset:=_rail(outline,entry.name,edit)
+			open_asset.tooltip_text=entry.name
 	_button(outline,"剧情片段",open_panel.bind("pieces"))
 
 func _update_views(book:Dictionary,act:Dictionary) -> void:
@@ -937,7 +1001,7 @@ func _field(caption: String, data: Dictionary, obj: Dictionary, prop: String) ->
 	_label(props,caption)
 	var e := LineEdit.new()
 	e.text = str(obj.get(prop,""))
-	e.custom_minimum_size.y = 34
+	e.custom_minimum_size.y = 44 if local_library else 34
 	if panel in ["event","layout","act","scene","book"]: Ticket.ruled(e)
 	props.add_child(e)
 	var submit := func():
@@ -947,16 +1011,16 @@ func _field(caption: String, data: Dictionary, obj: Dictionary, prop: String) ->
 	e.focus_exited.connect(submit)
 	e.text_submitted.connect(func(_v): e.release_focus())
 
-func _option(caption: String, options: Dictionary, current: String, cb: Callable) -> void:
-	if caption != "": _label(props,caption)
+func _option(caption: String, options: Dictionary, current: String, cb: Callable, host:Control=props) -> void:
+	if caption != "": _label(host,caption)
 	var menu := OptionButton.new()
 	menu.fit_to_longest_item = false
-	menu.custom_minimum_size.y = 34
+	menu.custom_minimum_size.y = 44 if local_library else 34
 	var keys := options.keys()
 	for k in keys: menu.add_item(options[k])
 	menu.select(keys.find(current))
 	menu.item_selected.connect(func(i): cb.call(keys[i]))
-	props.add_child(menu)
+	host.add_child(menu)
 
 func _names(rows: Array) -> Dictionary:
 	var options := {}
@@ -971,7 +1035,8 @@ func _number(caption: String, data: Dictionary, obj: Dictionary, prop: String, l
 	spin.min_value = low
 	spin.max_value = high
 	spin.value = obj.get(prop,low)
-	if graph.visible and panel=="event": Ticket.ruled(spin.get_line_edit())
+	Ticket.ruled(spin.get_line_edit())
+	spin.alignment=HORIZONTAL_ALIGNMENT_CENTER
 	if local_library:
 		spin.custom_minimum_size=Vector2(110,44)
 		var field:=spin.get_line_edit()
@@ -1209,8 +1274,16 @@ func _word_field(caption: String, b: Dictionary, data: Dictionary, field: String
 	var edit := LineEdit.new()
 	edit.text = " ".join(data.get(field,[]))
 	edit.placeholder_text = "例：他 不会 回来 了"
-	edit.custom_minimum_size.y = 42
+	edit.custom_minimum_size.y = 46
 	props.add_child(edit)
+	var split:=_label(props,"",MINT,16)
+	split.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	split.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
+	var preview:=func(value:String):
+		var tokens:=Lines.split(value)
+		split.text="用空格隔开每张词牌" if tokens.is_empty() else "%d 张词牌   %s"%[tokens.size(),"  /  ".join(tokens)]
+	edit.text_changed.connect(preview)
+	preview.call(edit.text)
 	edit.text_submitted.connect(func(_text): edit.release_focus())
 	edit.focus_exited.connect(func():
 		var tokens := Lines.split(edit.text)
@@ -1377,11 +1450,25 @@ func _condition(b: Dictionary, cue: Dictionary, branch: Dictionary, cond: Dictio
 		_option("限定道具或录制",refs,cond.get("ref",""),func(v): cond.ref=v; doc.commit(b))
 		return
 	if cond.kind in ["detail","read"]:
-		var letters := {"":"请选择信件"}
+		var reading: bool = cond.kind=="read"
+		var choices := {"":"请选择信件" if reading else "请选择互动道具"}
 		for item in _act(b).opening.props:
-			if item.kind=="Letter": letters[item.id] = item.name
-		_option("信件",letters,cond.get("ref",""),func(id): cond.ref=id; doc.commit(b))
+			var data := Opening.Registry.lookup(item.kind)
+			if (reading and item.kind=="Letter") or (not reading and data.closeup_scene):
+				choices[item.id] = item.name
+		_option("信件" if reading else "互动道具", choices, cond.get("ref",""),func(id):
+			cond.ref=id
+			cond.erase("game")
+			doc.commit(b))
 		if cond.kind=="detail":
+			var selected := Schema.find(_act(b).opening.props,cond.get("ref",""))
+			var prop := Opening.Registry.lookup(selected.get("kind",""))
+			if prop and not prop.alternatives.is_empty():
+				_option("特写玩法",prop.game_options(),cond.get("game",""),func(game):
+					if game=="": cond.erase("game")
+					else: cond.game=game
+					doc.commit(b))
+				_label(props,"同一道具，下个事件可换玩法。",MINT,14)
 			_option("交互结果",{"opened":"打开","completed":"完成","cancelled":"中途退出"},cond.get("value","completed"),func(v): cond.value=v; doc.commit(b))
 		else:
 			_field("读到的内容（留空为读完整封信）",b,cond,"value")
@@ -1390,7 +1477,7 @@ func _condition(b: Dictionary, cue: Dictionary, branch: Dictionary, cond: Dictio
 	if kind=="hand_prop":
 		var options:={"":"请选择单手道具"}
 		for item in _act(b).opening.props:
-			if item.kind not in ["Crate","Desk"]: options[item.id]=item.name
+			if Opening.Registry.lookup(item.kind).one_hand(): options[item.id]=item.name
 		_option("手中道具",options,cond.get("ref",""),func(v): cond.ref=v;doc.commit(b))
 		var gestures:={"":"请选择手势"}
 		gestures.merge(preload("res://workshop/core/hand_pose.gd").NAMES)
@@ -1398,7 +1485,7 @@ func _condition(b: Dictionary, cue: Dictionary, branch: Dictionary, cond: Dictio
 		_number("保持秒数",b,cond,"seconds",0,300,0.1)
 		return
 	if kind in ["action","line","face","take_prop","hold_prop","lift_prop"]:
-		var rows: Array = _act(b).opening.props if kind.ends_with("prop") else b.assets.filter(func(a):return a.kind==kind)
+		var rows: Array = _act(b).opening.props.filter(func(item):return Opening.Registry.lookup(item.kind).portable()) if kind.ends_with("prop") else b.assets.filter(func(a):return a.kind==kind)
 		var options := {"":"请选择目标"}
 		options.merge(_names(rows))
 		if kind=="face":
@@ -1568,18 +1655,35 @@ func show_story() -> void:
 	close_panel()
 	story.reveal.call_deferred(key)
 
+func _toggle_rack() -> void:
+	rack_closed=not rack_closed
+	tray.visible=not rack_closed and not layout_view.clean
+	stage_strip.get_node("Rack").text="道具架" if rack_closed else "收道具"
+
+func _toggle_guides() -> void:
+	layout_view.set_clean(not layout_view.clean)
+	stage_strip.get_node("Proof").text="退出净景" if layout_view.clean else "净景"
+	stage_strip.get_node("Rack").disabled=layout_view.clean
+	stage_selector.disabled=layout_view.clean
+	tray.visible=not layout_view.clean and not rack_closed
+
 func _wide_stage() -> void:
 	adaptive.wide=not adaptive.wide
 	if adaptive.wide:
+		outline_toggle.hide()
 		_was_open=adaptive.inspector_open
 		close_panel()
 	elif _was_open: _inspect("layout")
 	else: adaptive.show_page(1)
+	outline_toggle.visible=not adaptive.wide and not adaptive.compact
 	stage_strip.get_node("Wide").text="还原" if adaptive.wide else "铺开"
 
 var _was_open:=false
 func _fit_view_tabs() -> void:
 	var narrow:=_view_tabs[0].get_parent_control().size.x<575
+	var style_id:=view_id*2+int(narrow)
+	if style_id==_tab_style: return
+	_tab_style=style_id
 	for i in _view_tabs.size():
 		var button:=_view_tabs[i]
 		Ticket.tab(button,view_id==i)
@@ -1591,21 +1695,22 @@ func _fit_view_tabs() -> void:
 			style.content_margin_right=6
 
 func _set_view(index:int) -> void:
+	if layout_view.clean: _toggle_guides()
 	if adaptive.wide and index!=1: _wide_stage()
 	section=""
+	var switched:=view_id!=index
 	view_id=index
 	_fit_view_tabs()
 	program_desk.visible=index==3
 	story.visible=index==0
 	layout_view.visible=index==1
-	tray.visible=index==1
-	stage_strip.visible=index==1
+	tray.visible=index==1 and not rack_closed and not layout_view.clean
+	stage_strip.get_parent().visible=index==1
 	graph.get_parent().visible=index==2
 	graph.visible=index==2
 	event_tools.visible=graph.visible
 	adaptive.buttons[2].text="编辑"
-	adaptive.buttons[1].text=["写剧情","开场布置","剧情连线","开演戏单"][index]
-	preload("res://workshop/ui/stage_print.gd").entrance([story,layout_view,graph,program_desk][index])
+	if switched: preload("res://workshop/ui/stage_print.gd").entrance([story,layout_view,graph,program_desk][index])
 	status.hide()
 
 func _switch_view(stage_mode: bool) -> void:
@@ -1650,6 +1755,7 @@ func _select_stage_index() -> void:
 		adaptive.buttons[2].text=("布置舞台" if layout_key=="" else "编辑所选") if panel=="layout" else "编辑"
 
 func _choose_object(id: String,focus:=true) -> void:
+	if layout_view.clean: _toggle_guides()
 	layout_key = id
 	layout_view.selected = id
 	if focus: layout_view.center_on(id)
@@ -1660,6 +1766,16 @@ func _choose_object(id: String,focus:=true) -> void:
 		return
 	_inspect("layout")
 	_select_stage_index()
+
+func _resize_zone(id:String,bounds:Rect2) -> void:
+	var draft:=doc.book.duplicate(true)
+	var zone:=Schema.find(_act(draft).opening.get("areas",[]),id)
+	if zone.is_empty(): return
+	zone.x=bounds.get_center().x
+	zone.y=bounds.get_center().y
+	zone.w=bounds.size.x
+	zone.h=bounds.size.y
+	doc.commit(draft)
 
 func _move_object(id: String, point: Vector2) -> void:
 	var draft := doc.book.duplicate(true)
@@ -1724,7 +1840,7 @@ func _add_challenge() -> void:
 		if not Beams.conflicts(stage).is_empty(): continue
 		if fallback<0: fallback=gate.x
 		if stage.actors.any(func(person):return absf(person.x-gate.x)<224): continue
-		if stage.props.any(func(prop):return absf(prop.x-gate.x)<Opening.SIZES[prop.kind].x/2+100): continue
+		if stage.props.any(func(prop):return not Opening.Registry.lookup(prop.kind).decorative() and absf(prop.x-gate.x)<Opening.Registry.lookup(prop.kind).size.x/2+100): continue
 		fallback=gate.x
 		break
 	if fallback>=0: gate.x=fallback
@@ -1766,7 +1882,7 @@ func _add_item(kind: String,where:=Vector2.INF) -> void:
 		item.x=where.x
 		item.y=where.y
 	else:
-		var dim:Vector2=Opening.SIZES[kind]
+		var dim:Vector2=Opening.Registry.lookup(kind).size
 		item.x=Placement.vacant_x(stage,layout_view.offset_x,dim,dim.x/2)
 		layout_view.reveal(Vector2(item.x,item.y))
 	var same := 0
@@ -1791,7 +1907,7 @@ func _box_grips(b:Dictionary,stage:Dictionary,item:Dictionary) -> void:
 			choices[token]=person.name+(" · 右手" if hand==0 else " · 左手")
 			pairs[token]={"role":actor.role,"hand":hand}
 	var first:String="" if points.is_empty() else str(points[0].role)+":"+str(int(points[0].hand))
-	_option("木箱 · 第一只手",choices,first,func(token):
+	_option(item.name+" · 第一只手",choices,first,func(token):
 		if token=="": _assign_hand(item.id,"",0); return
 		var point:Dictionary=pairs[token]
 		var second:Dictionary={"role":point.role,"hand":1-point.hand}
@@ -1802,14 +1918,14 @@ func _box_grips(b:Dictionary,stage:Dictionary,item:Dictionary) -> void:
 	other.erase("")
 	other.erase(first)
 	var selected:String=str(points[1].role)+":"+str(int(points[1].hand))
-	_option("木箱 · 第二只手",other,selected,func(token): _set_box_grips(item.id,[points[0],pairs[token]]))
+	_option(item.name+" · 第二只手",other,selected,func(token): _set_box_grips(item.id,[points[0],pairs[token]]))
 	_label(props,"两人合抬" if points[0].role!=points[1].role else "一人双手搬运",MINT)
 
 func _set_box_grips(id:String,points:Array) -> void:
 	var draft:=doc.book.duplicate(true)
 	var stage:Dictionary=_act(draft).opening
 	var item:=Schema.find(stage.props,id)
-	if item.get("kind")!="Crate": return
+	if item.is_empty() or Opening.Registry.lookup(item.kind).required_hands!=2: return
 	Opening._set_grips(item,points)
 	var problems:=Opening.issues(stage)
 	if not problems.is_empty():
@@ -1855,7 +1971,7 @@ func _inherit_option(part: Dictionary, field: String, role: String, caption: Str
 	if field=="props":
 		for other in doc.book.acts:
 			for prop in other.opening.props:
-				if prop.kind!="Desk" and not choices.has(prop.id): choices[prop.id]=prop.get("name",Opening.TITLES.get(prop.kind,prop.kind))+" · "+other.name
+				if Opening.Registry.lookup(prop.kind).portable() and not choices.has(prop.id): choices[prop.id]=prop.get("name",Opening.Registry.lookup(prop.kind).title)+" · "+other.name
 	var free:=choices.duplicate()
 	free.erase("")
 	var all_items:=false
@@ -1912,6 +2028,7 @@ var scenery_open:=false
 
 var editing_flats:=false
 func _edit_scene_flats() -> void:
+	if layout_view.clean: _toggle_guides()
 	layout_key=""
 	layout_view.selected=""
 	layout_view.queue_redraw()
@@ -2009,7 +2126,7 @@ func _stage_tool(parent:Control,caption:String,cb:Callable,active:=false) -> But
 	btn.size_flags_horizontal=SIZE_EXPAND_FILL
 	btn.clip_text=true
 	btn.custom_minimum_size.y=43
-	Ticket.choice(btn,active)
+	WorkshopSkin.button(btn,active,5)
 	return btn
 
 func _stage_settings(b:Dictionary,act:Dictionary,stage:Dictionary) -> void:
@@ -2050,7 +2167,9 @@ func _stage_settings(b:Dictionary,act:Dictionary,stage:Dictionary) -> void:
 	for n in range(1,Span.MAX_PAGES+1): lengths[str(n)]="%d 屏"%n
 	_option("舞台长度",lengths,str(int(stage.get("pages",1))),_resize_stage)
 	_scenery_options(stage)
-	if stage.get("pages",1)>1: _label(props,"拖动空白处平移，点底部导览条跳转。",MINT,14)
+	var help:=_label(props,"长按重叠物件选层。拖空白平移，放大后可上下看。"+("点全览切换屏幕。" if stage.get("pages",1)>1 else ""),MINT,16)
+	help.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	help.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
 	_label(props,"添加机关")
 	var grid:=GridContainer.new()
 	grid.columns=2
@@ -2081,11 +2200,11 @@ func _stage_settings(b:Dictionary,act:Dictionary,stage:Dictionary) -> void:
 
 func _place_tools(stage:Dictionary,item:Dictionary) -> void:
 	var row:=_row(props)
-	var half:Vector2=Opening.SIZES[item.kind]*0.5
+	var half:Vector2=Opening.Registry.lookup(item.kind).size*0.5
 	var at:=layout_view.item_at(item)
 	var floor_at:=Vector2(clampf(at.x,half.x,Span.width(stage)-half.x),688-half.y)
 	_stage_tool(row,"放到地上",_move_object.bind(item.id,floor_at))
-	if item.kind not in ["Cup","Letter","Ring"]: return
+	if not Opening.Registry.lookup(item.kind).one_hand() or Opening.Registry.lookup(item.kind).platform>0: return
 	var pos:=Placement.table_slot(stage,item,at)
 	if pos.is_finite(): _stage_tool(row,"放上书桌",_move_object.bind(item.id,pos))
 
@@ -2152,7 +2271,7 @@ func _layout_panel(b: Dictionary, act: Dictionary) -> void:
 		else: _option("进入判定",preload("res://workshop/core/areas.gd").PARTS,zone.part,func(v): zone.part=v;doc.commit(b))
 		_number("宽度",b,zone,"w",40,2*minf(zone.x,Span.width(stage)-zone.x))
 		_number("高度",b,zone,"h",40,2*minf(zone.y,688-zone.y))
-		_label(props,"拖框改位置，改宽高调范围。",MINT,14)
+		_label(props,"拖动框内移动，拉金色方块调整范围。",MINT,14)
 		preload("res://workshop/ui/scene_exit.gd").show_options(self,act,zone)
 		_button(props,"删除区域",func():
 			stage.areas.erase(zone)
@@ -2187,7 +2306,8 @@ func _layout_panel(b: Dictionary, act: Dictionary) -> void:
 	elif not item.is_empty():
 		_place_tools(stage,item)
 		_field("道具名",b,item,"name")
-		if item.kind in ["Letter","Ring"]:
+		var data := Opening.Registry.lookup(item.kind)
+		if data.fits_bag:
 			var bags:={"":"放在舞台或手中"}
 			for actor in stage.actors:
 				var wearer:=Schema.find(b.roles,actor.role)
@@ -2209,7 +2329,7 @@ func _layout_panel(b: Dictionary, act: Dictionary) -> void:
 				_label(props,"手搭上包扣后点击，取出才算拿到。",MINT,14)
 				_button(props,"移除道具",func(): stage.props.erase(item);layout_key="";doc.commit(b))
 				return
-		if item.kind!="Desk":
+		if data.portable():
 			_option("道具归属",{"shared":"全场共用","personal":"每人一份"},"personal" if item.get("personal",false) else "shared",func(v):
 				if v=="personal": item.personal=true
 				else: item.erase("personal")
@@ -2220,12 +2340,12 @@ func _layout_panel(b: Dictionary, act: Dictionary) -> void:
 					return
 				doc.commit(b))
 			if item.get("personal",false): _label(props,"各自拿放，淡色虚影仅供观看",MINT,14)
-		if item.kind=="Crate" and not item.get("personal",false): _box_grips(b,stage,item)
-		elif item.kind != "Desk":
+		if data.required_hands==2 and not item.get("personal",false): _box_grips(b,stage,item)
+		elif data.portable():
 			var holders := {"":"放在舞台上"}
 			holders.merge(_names(b.roles.filter(func(r):return r.control=="player") if item.get("personal",false) else b.roles))
 			_option("开场持有者",holders,item.get("owner",""),func(v):_assign_hand(item.id,v,int(item.get("hand",0))))
-			if item.get("owner","") != "" and item.kind!="Crate":
+			if item.get("owner","") != "" and data.required_hands==1:
 				_option("用手",{"0":"右手","1":"左手"},str(int(item.get("hand",0))),func(v): _assign_hand(item.id,item.owner,int(v)))
 		_button(props,"移出本幕",func(): stage.props.erase(item); layout_key=""; doc.commit(b))
 
@@ -2376,7 +2496,7 @@ func _keyboard_edge(height:int,window_height:int) -> float:
 	var visible:=get_viewport().get_visible_rect()
 	if height<=0 or window_height<=0:
 		var focused:=get_viewport().gui_get_focus_owner()
-		if not focused is LineEdit or not focused.is_editing() or not (props.is_ancestor_of(focused) or program_desk.form.is_ancestor_of(focused)): return 0.0
+		if not (focused is TextEdit or (focused is LineEdit and focused.is_editing())) or not (props.is_ancestor_of(focused) or program_desk.form.is_ancestor_of(focused)): return 0.0
 		return visible.position.y+visible.size.y*0.5
 	return visible.position.y+visible.size.y*clampf(1.0-float(height)/window_height,0.01,1.0)
 
@@ -2385,7 +2505,7 @@ func _keep_input_visible(keyboard_top:float) -> void:
 	var box:=program_desk.form if focused and program_desk.form.is_ancestor_of(focused) else props
 	if _typing_box!=box and _typing_box: _typing_box.custom_minimum_size.y=0
 	_typing_box=box
-	if keyboard_top<=0.0 or not focused is LineEdit or not box.is_ancestor_of(focused) or not focused.is_visible_in_tree():
+	if keyboard_top<=0.0 or not (focused is LineEdit or focused is TextEdit) or not box.is_ancestor_of(focused) or not focused.is_visible_in_tree():
 		if _extra_height!=0: box.custom_minimum_size.y=0
 		_extra_height=0
 		_typing_field=0
@@ -2418,7 +2538,7 @@ func _reveal_input(field_id:int,edge:float) -> void:
 func _process(_dt: float) -> void:
 	if local_library and (OS.has_feature("android") or OS.has_feature("ios")):
 		var height:=DisplayServer.virtual_keyboard_get_height()
-		if height>0 or _typing_field!=0 or get_viewport().gui_get_focus_owner() is LineEdit:
+		if height>0 or _typing_field!=0 or get_viewport().gui_get_focus_owner() is LineEdit or get_viewport().gui_get_focus_owner() is TextEdit:
 			_keep_input_visible(_keyboard_edge(height,DisplayServer.window_get_size().y))
 	if preview_pid<0 or OS.is_process_running(preview_pid): return
 	var out:=preview_file+".return"

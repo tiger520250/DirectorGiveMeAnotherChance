@@ -74,7 +74,7 @@ func run():
 	touch(plan,blank,true)
 	drag(plan,blank+Vector2(-37,51))
 	touch(plan,blank+Vector2(-37,51),false)
-	expect((plan.origin()-origin).distance_to(Vector2(-37,51))<0.01 and moves.size()==1,"blank touch pan leaves actor intact")
+	expect((plan.origin()-origin).distance_to(Vector2(-37,0))<0.01 and moves.size()==1,"touch pan locks the floor at 100% and leaves actor intact")
 	plan.zoom_at(9.0)
 	expect(plan.zoom_factor==plan.MAX_ZOOM,"zoom ceiling")
 	plan.reset_view()
@@ -89,7 +89,13 @@ func run():
 	middle.pressed=false
 	middle.position=motion.position
 	plan._gui_input(middle)
-	expect((plan.origin()-origin).distance_to(Vector2(24,-16))<0.01 and moves.size()==1,"middle over actor pans regardless of hit")
+	expect((plan.origin()-origin).distance_to(Vector2(24,0))<0.01 and moves.size()==1,"middle over actor pans with the same floor lock")
+	plan.zoom_at(2.0)
+	var zoomed:Vector2=plan.origin()
+	touch(plan,blank,true)
+	drag(plan,blank+Vector2(-37,51))
+	touch(plan,blank+Vector2(-37,51),false)
+	expect((plan.origin()-zoomed).distance_to(Vector2(-37,51))<0.01 and moves.size()==1,"zoomed camera can move vertically without moving the actor")
 	plan.queue_free()
 	await process_frame
 	print("Workshop input: ",total," checks, ",errors," failures")

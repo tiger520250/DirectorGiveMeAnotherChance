@@ -14,6 +14,47 @@ var pockets:={}
 const DoorTask=preload("res://workshop/runtime/understudy_door.gd")
 var doors:={}
 
+var interactions := {}
+
+func _stop_interaction(play, key: String, cancelled := true) -> void:
+	if not interactions.has(key): return
+	var state: Dictionary = interactions[key]
+	interactions.erase(key)
+	state.view.cancel()
+	state.view.queue_free()
+	if cancelled:
+		play.moments.append({"kind":"detail","role":key,"ref":state.id,"status":"cancelled","act_epoch":state.epoch})
+
+func _interact(play, key: String, directions: Dictionary, dt: float) -> bool:
+	var id: String = directions.get("detail",{}).get("id","")
+	var item = props.copies.get(key,{}).get(id,null if play.personal.has(id) else play.items.get(id))
+	var choice: String = directions.get("detail",{}).get("game","")
+	if interactions.has(key) and (interactions[key].id!=id or interactions[key].game!=choice or not item or (not item.fixed and play.ensemble.owner(item)!=key)):
+		_stop_interaction(play,key)
+	if not item or item is LetterProp or not item.closeup_scene: return false
+	if not item.fixed and play.ensemble.owner(item)!=key:
+		props.advance(play,key,{"hold_prop":{"id":id}},dt)
+		return true
+	if not interactions.has(key):
+		var scene: PackedScene = item.definition.scene_for(choice)
+		if not scene: return false
+		var view = scene.instantiate()
+		if not view.has_method("perform_step"):
+			view.free()
+			return false
+		view.hide()
+		play.add_child(view)
+		view.bind(item,play.stage)
+		interactions[key] = {"id":id,"game":choice,"view":view,"epoch":play.runner.act_epoch}
+		play.moments.append({"kind":"detail","role":key,"ref":id,"status":"opened","act_epoch":play.runner.act_epoch})
+		return true
+	var current = interactions[key].view
+	current.perform_step(dt)
+	if current.complete():
+		play.moments.append({"kind":"detail","role":key,"ref":id,"status":"completed","act_epoch":play.runner.act_epoch})
+		_stop_interaction(play,key,false)
+	return true
+
 func _stop_door(key:String,cancelled:=true) -> void:
 	if doors.has(key):
 		doors[key].stop(cancelled)
@@ -42,6 +83,7 @@ func stop_pocket(key:String,cancelled:=true) -> void:
 		reader.waiting.erase(key)
 
 func reset_interactions() -> void:
+	for key in interactions.keys(): _stop_interaction(null,key,false)
 	for actor in doors.keys(): _stop_door(actor,false)
 	for actor in pockets.keys(): stop_pocket(actor,false)
 
@@ -85,6 +127,7 @@ func reset(play) -> void:
 
 func yield_control(play,key:String) -> void:
 	if key not in slots: return
+	_stop_interaction(play,key)
 	_stop_door(key)
 	stop_pocket(key)
 	props.leave(play,key)
@@ -99,11 +142,13 @@ func tick(play,dt:float) -> void:
 	var cast=play.ensemble
 	for key in slots:
 		if not cast.drivers.has(key) or cast.puppets.has(key) or cast.manual==key:
+			_stop_interaction(play,key)
 			_stop_door(key)
 			stop_pocket(key)
 			continue
 		var body=cast.actors[key]
 		if cast.jobs.has(key) or cast.performances.has(key) or cast.recovering.has(key) or body.fallen or body.held>=0:
+			_stop_interaction(play,key)
 			_stop_door(key)
 			stop_pocket(key)
 			props.leave(play,key)
@@ -116,12 +161,15 @@ func tick(play,dt:float) -> void:
 			continue
 		var directions:Dictionary=play.runner.directions(key)
 		var handling:=_door(play,key,directions,dt) or _pocket(play,key,directions,dt)
+		if handling: _stop_interaction(play,key)
+		else: handling = _interact(play,key,directions,dt)
 		if handling:
 			# 手正在操作特写，不能同时摆姿或走位；表情与说话仍然独立。
 			steps.erase(key)
 			walks.erase(key)
-			cast.posed.erase(key)
-			props.leave(play,key)
+			if not directions.has("detail") or interactions.has(key):
+				cast.posed.erase(key)
+				props.leave(play,key)
 			carry.leave(play,key)
 			directions=directions.duplicate()
 			directions.erase("action")

@@ -1,16 +1,7 @@
 Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+ERROR: Can't create shader cache folder, no shader caching will happen: user://
+   at: RasterizerGLES3 (drivers/gles3/rasterizer_gles3.cpp:345)
+OpenGL API 3.3.0 NVIDIA 596.49 - Compatibility - Using Device: NVIDIA - NVIDIA GeForce RTX 4050 Laptop GPU
 
 [godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
-Elbow 0 bend drift (degrees) 0.00011952831048Probe elbow 1 outward travelCircle 0 elbow drift 2.21890497207642 hand error 0.3447328209877
-Inward 0 travel 28.5214233398438 other bend drift 0.00000038743019 feet [(697.0, 655.0), (807.0, 655.0)]
-Knee 0 foot shift for 2px correction Side 0 balance after 6s: 0.46 -> 0.00, offset 5.0
-Hand 1 reverse by 20px after full reach: 19.9
-Foot 1 release after lifting 24px: 24.0
-Side 1 balance after 6s: 0.46 -> 0.00, offset -5.0
-Control check: 0 failures
- [(697.0, 655.0), (807.0, 655.0)]
-Knee 1 foot shift for 2px correction 0.00006103515625
-Gesture check:Probe released hand (0.0, -49.8432)
-Probe catch -0.34596106410027 (0.0, -3.337646)
-Probe final true (888.6243, 601.5336) { 3: (1019.198, 688.0) } 0.00002531299776
-Whole body check: 0 failures
+WORKSHOP_PNG 0

@@ -12,6 +12,19 @@ const FacePaint = preload("res://actors/face_paint.gd")
 	set(value):
 		head = value
 		emit_changed()
+## 胯后挂件随骨架一起移动，不额外参与碰撞和抓取。
+@export var back_piece: Texture2D:
+	set(value):
+		back_piece = value
+		emit_changed()
+
+func paint_back(canvas: CanvasItem, pose, hips: Transform2D) -> void:
+	if not back_piece: return
+	var angle: float = pose.gaze[0].x*0.24 - pose.jaw*0.32
+	canvas.draw_set_transform_matrix(hips * Transform2D(angle,Vector2.ZERO))
+	canvas.draw_texture_rect(back_piece,Rect2(-15,-108,180,172),false)
+	canvas.draw_set_transform(Vector2.ZERO)
+
 @export var torso: Texture2D:
 	set(value):
 		torso = value

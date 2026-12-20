@@ -23,7 +23,10 @@ func run() -> void:
 	panel.doc.commit(original)
 	await settle()
 	panel._inspect("practice")
-	var menus:=panel.props.find_children("*","OptionButton",false,false)
+	var fold:Button=panel.props.get_node("PropSettings")
+	fold.pressed.emit()
+	var menus:=panel.props.find_children("*","OptionButton",true,false)
+	expect(menus.back().is_visible_in_tree(),"expand prop settings")
 	expect(menus.size()>=2,"actor and prop choices")
 	if menus.size()<2: quit(1);return
 	menus[0].item_selected.emit(2)

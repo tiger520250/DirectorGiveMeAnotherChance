@@ -23,7 +23,7 @@ func run():
 	var start:Vector2=plan.global_position+initial+Vector2(330,270)*plan.fit()
 	var delta:=Vector2(63,-54)
 	await drag(start,start+delta)
-	check((plan.origin()-initial).distance_to(delta)<1.0 and not desk.doc.dirty,"单屏双轴平移不修改作品")
+	check((plan.origin()-initial).distance_to(Vector2(delta.x,0))<1.0 and not desk.doc.dirty,"原始倍率下台板锁定、横向平移不修改作品")
 	var point:=Vector2(752,360)
 	var focus:Vector2=plan.origin()+point*plan.fit()
 	var wheel:=InputEventMouseButton.new()

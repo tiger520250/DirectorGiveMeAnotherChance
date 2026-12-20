@@ -5,7 +5,7 @@ const Catalog=preload("res://workshop/assets/catalog.gd")
 const Scorer=preload("res://workshop/assets/scorer.gd")
 const Schema=preload("res://workshop/core/schema.gd")
 const Wardrobe=preload("res://workshop/core/wardrobe.gd")
-const Skins=[preload("res://actors/skins/print/mime.tres"),preload("res://actors/skins/print/velvet.tres")]
+const Skins=Wardrobe.SKINS
 var skin:ActorSkin
 var face=preload("res://actors/face_pose.gd").new()
 var points:=PackedVector2Array([Vector2(-118,503),Vector2(118,503),Vector2(-41,666),Vector2(41,666),Vector2(-29,567),Vector2(29,567),Vector2(-83,420),Vector2(83,420),Vector2(0,270),Vector2(0,404),Vector2(0,467),Vector2(-51,348),Vector2(51,348),Vector2(-29,467),Vector2(29,467)])
@@ -33,6 +33,7 @@ func _bone(c:Control,root:Transform2D,texture:Texture2D,a:Vector2,b:Vector2,widt
 	c.draw_texture_rect(texture,Rect2(-width/2,-width*0.44,width,a.distance_to(b)+width*0.85),false)
 
 func paint(c:Control,root:Transform2D) -> void:
+	skin.paint_back(c,face,root*Transform2D(0,points[10]))
 	var angle:=Vector2.UP.angle_to(points[9]-points[10])
 	for i in 2:
 		var side:=2*i-1

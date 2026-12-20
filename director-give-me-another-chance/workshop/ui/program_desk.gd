@@ -6,7 +6,8 @@ const Casting=preload("res://workshop/core/casting.gd")
 const Schema=preload("res://workshop/core/schema.gd")
 var form:=VBoxContainer.new()
 var preview:=Leaf.new()
-var fields:Array[LineEdit]=[]
+const PaperSkin=preload("res://workshop/ui/workshop_skin.gd")
+var fields:Array[TextEdit]=[]
 var pages:Array[Dictionary]=[]
 var page:=0
 var acts:=OptionButton.new()
@@ -57,59 +58,75 @@ func mount(owner_view:Control,parent:Control) -> void:
 	var area:=BoxContainer.new()
 	area.size_flags_vertical=SIZE_EXPAND_FILL
 	add_child(area)
-	area.resized.connect(func(): area.vertical=area.size.x<740 and area.size.y>=460)
+	area.resized.connect(func(): area.vertical=area.size.x<750 and area.size.y>=465)
 	preview.size_flags_horizontal=SIZE_EXPAND_FILL
 	preview.size_flags_vertical=SIZE_EXPAND_FILL
-	preview.size_flags_stretch_ratio=1.5
+	preview.size_flags_stretch_ratio=1.26
 	area.add_child(preview)
 	var scroll:=ScrollContainer.new()
 	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus=true
 	scroll.size_flags_horizontal=SIZE_EXPAND_FILL
 	scroll.size_flags_vertical=SIZE_EXPAND_FILL
-	area.add_theme_constant_override("separation",18)
+	area.add_theme_constant_override("separation",4)
 	var frame:=PanelContainer.new()
 	frame.size_flags_horizontal=SIZE_EXPAND_FILL
 	frame.size_flags_vertical=SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel",preload("res://workshop/ui/workshop_skin.gd").plate(Color("102d34f5"),Color("b28b4b"),14,5))
+	frame.add_theme_stylebox_override("panel",PaperSkin.stock(22))
 	area.add_child(frame)
 	frame.add_child(scroll)
 	form.size_flags_vertical=SIZE_EXPAND_FILL
 	form.alignment=BoxContainer.ALIGNMENT_CENTER
 	form.size_flags_horizontal=SIZE_EXPAND_FILL
-	form.add_theme_constant_override("separation",14)
+	form.add_theme_constant_override("separation",10)
 	scroll.add_child(form)
-	var heading:Label=desk._label(form,"戏单文案",desk.MINT,21)
+	var heading:Label=desk._label(form,"导演手记   /   编辑戏单",Ticket.SEAL,23)
 	heading.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	form.add_child(HSeparator.new())
 	for i in 3:
-		var label:=desk._label(form,["01   剧情    ·    发生了什么","02   动作    ·    玩家要做什么","03   台词    ·    玩家要说什么"][i],desk.GOLD,16) as Label
+		var label:=desk._label(form,["01   剧情    ·    发生了什么","02   动作    ·    玩家要做什么","03   台词    ·    玩家要说什么"][i],Ticket.SEA,17) as Label
 		label.size_flags_vertical=SIZE_SHRINK_CENTER
-		var field:=LineEdit.new()
+		var field:=TextEdit.new()
 		field.placeholder_text=["留空沿用开场提示","写下演员要做的事","写下要说的台词"][i]
-		field.custom_minimum_size.y=46
-		field.add_theme_font_size_override("font_size",17)
-		field.clear_button_enabled=true
-		field.add_theme_stylebox_override("normal",preload("res://workshop/ui/workshop_skin.gd").plate(Color("193e43"),Color("37605d"),9,3))
-		field.add_theme_stylebox_override("focus",preload("res://workshop/ui/workshop_skin.gd").plate(Color("214c4d"),desk.GOLD,9,3))
-		field.text_changed.connect(_write.bind(i))
-		field.text_submitted.connect(func(_v): field.release_focus())
+		field.custom_minimum_size.y=78
+		field.wrap_mode=TextEdit.LINE_WRAPPING_BOUNDARY
+		field.scroll_fit_content_height=false
+		field.scroll_past_end_of_file=false
+		field.language="zh_CN"
+		field.add_theme_font_override("font",preview.regular)
+		field.add_theme_font_size_override("font_size",19)
+		field.add_theme_color_override("font_color",Ticket.INK)
+		field.add_theme_color_override("caret_color",Ticket.SEAL)
+		field.add_theme_color_override("font_placeholder_color",Color("80644e"))
+		field.add_theme_color_override("selection_color",Color("ebad68"))
+		var paper:=PaperSkin.plate(Color("fff8dc99"),Color("b69261"),8,0)
+		paper.set_border_width_all(0)
+		paper.border_width_bottom=2
+		field.add_theme_stylebox_override("normal",paper)
+		var focus:=PaperSkin.plate(Color.TRANSPARENT,Ticket.SEAL,0)
+		focus.set_border_width_all(2)
+		field.add_theme_stylebox_override("focus",focus)
+		field.text_changed.connect(func(): _write(field.text,i))
 		field.focus_exited.connect(func(): desk.doc.finish_edit())
 		form.add_child(field)
 		fields.append(field)
-	var tip:Label=desk._label(form,"只改开演提示。过关条件请到「写剧情」设置。",desk.MINT,16)
+	var tip:Label=desk._label(form,"此处只改提示，过关条件在「写剧情」中设置。",Color("684b35"),16)
 	tip.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	tip.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
-	form.add_child(HSeparator.new())
 	var rehearse:=Button.new()
 	rehearse.text="试演本幕"
 	rehearse.custom_minimum_size.y=50
-	Ticket.tool(rehearse)
+	Ticket.tool(rehearse,true)
+	rehearse.custom_minimum_size.x=126
+	rehearse.size_flags_horizontal=SIZE_SHRINK_CENTER
 	rehearse.pressed.connect(desk._preview.bind("act"))
-	form.add_child(rehearse)
+	bar.add_child(rehearse)
 
 func display(book:Dictionary,part:Dictionary) -> void:
-	if part.id!=part_id: page=0
+	if part.id!=part_id or book.id!=book_id:
+		page=0
+		role_id=""
+		form.get_parent().scroll_vertical=0
 	part_id=part.id
 	acts.clear()
 	for item in book.acts:
@@ -117,7 +134,11 @@ func display(book:Dictionary,part:Dictionary) -> void:
 		if item.id==part_id: acts.select(acts.item_count-1)
 	for i in fields.size():
 		var text:String=part.get(Leaf.KEYS[i],"")
-		if fields[i].text!=text: fields[i].text=text
+		if fields[i].text!=text:
+			fields[i].set_block_signals(true)
+			fields[i].text=text
+			fields[i].clear_undo_history()
+			fields[i].set_block_signals(false)
 	if book_id!=book.id:
 		role_id=""
 		book_id=book.id
@@ -135,8 +156,15 @@ func display(book:Dictionary,part:Dictionary) -> void:
 	preview.actor=Schema.find(book.roles,seat.get_item_metadata(seat.selected)).get("name","未登场") if seat.item_count else "未登场"
 	_proof(part)
 
-func _proof(part:Dictionary) -> void:
+func _proof(part:Dictionary,edited:TextEdit=null) -> void:
 	pages=Leaf.pages_for(part,Schema.find(part.events,part.entry),preview.regular,preview.bold)
+	if edited and pages.size()>1:
+		var end:=edited.get_caret_line()
+		var lines:=edited.text.split("\n").slice(0,end+1)
+		lines[end]=lines[end].left(edited.get_caret_column())
+		var prefix:="\n".join(lines)
+		var proof:Dictionary={"name":part.name,Leaf.KEYS[fields.find(edited)]:prefix}
+		page=Leaf.pages_for(proof,{},preview.regular,preview.bold).size()-1
 	page=mini(page,pages.size()-1)
 	_paint()
 
@@ -148,6 +176,7 @@ func _paint() -> void:
 	preview.queue_redraw()
 
 func _write(text:String,index:int) -> void:
+	if Schema.find(desk.doc.book.acts,part_id).get(Leaf.KEYS[index],"")==text: return
 	var book:Dictionary=desk.doc.book.duplicate(true)
 	var part:=Schema.find(book.acts,part_id)
 	if part.is_empty(): return
@@ -156,5 +185,4 @@ func _write(text:String,index:int) -> void:
 	updating=true
 	desk.doc.commit(book,"program/"+part_id+"/"+str(index))
 	updating=false
-	page=0
-	_proof(part)
+	_proof(part,fields[index])

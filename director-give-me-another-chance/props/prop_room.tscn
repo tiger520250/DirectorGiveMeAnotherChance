@@ -2,12 +2,14 @@
 
 [ext_resource type="Script" path="res://props/prop_room.gd" id="1"]
 [ext_resource type="Script" path="res://props/prop.gd" id="2"]
-[ext_resource type="Texture2D" path="res://theatre/art/chair.png" id="3"]
-[ext_resource type="Texture2D" path="res://theatre/art/crate.png" id="4"]
-[ext_resource type="Texture2D" path="res://theatre/art/cup.png" id="5"]
+[ext_resource type="Resource" path="res://props/functional/cup.tres" id="CupDef"]
+[ext_resource type="Resource" path="res://props/functional/chair.tres" id="ChairDef"]
+[ext_resource type="Resource" path="res://props/functional/crate.tres" id="CrateDef"]
+[ext_resource type="Resource" path="res://props/functional/desk.tres" id="DeskDef"]
+[ext_resource type="Resource" path="res://props/interactive/letter.tres" id="LetterDef"]
+
 [ext_resource type="Script" path="res://props/desk.gd" id="6"]
 [ext_resource type="Script" path="res://props/letter.gd" id="7"]
-[ext_resource type="PackedScene" path="res://props/letter_view.tscn" id="8"]
 
 [node name="Props" type="Node2D"]
 script = ExtResource("1")
@@ -15,43 +17,24 @@ script = ExtResource("1")
 [node name="Chair" type="Node2D" parent="."]
 position = Vector2(1740, 562)
 script = ExtResource("2")
-title = "绒椅"
-artwork = ExtResource("3")
-size = Vector2(156, 252)
-weight = 9.0
-platform = 135.0
-can_turn = true
+definition = ExtResource("ChairDef")
 
 [node name="Crate" type="Node2D" parent="."]
 position = Vector2(2163, 610)
 script = ExtResource("2")
-title = "木箱"
-artwork = ExtResource("4")
-size = Vector2(176, 156)
-weight = 16.0
-platform = 156.0
-required_hands = 2
+definition = ExtResource("CrateDef")
 
 [node name="Cup" type="Node2D" parent="."]
 position = Vector2(2129, 496.5)
 script = ExtResource("2")
-title = "水杯"
-artwork = ExtResource("5")
-size = Vector2(84, 71)
-can_turn = true
+definition = ExtResource("CupDef")
 
 [node name="Desk" type="Node2D" parent="."]
 position = Vector2(2510, 595)
 script = ExtResource("6")
-title = "书桌"
-size = Vector2(270, 186)
-platform = 186.0
-fixed = true
+definition = ExtResource("DeskDef")
 
 [node name="Letter" type="Node2D" parent="."]
 position = Vector2(2453, 469)
 script = ExtResource("7")
-title = "信封"
-size = Vector2(108, 66)
-weight = 0.15
-closeup_scene = ExtResource("8")
+definition = ExtResource("LetterDef")

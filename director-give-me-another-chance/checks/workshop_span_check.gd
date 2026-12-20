@@ -17,7 +17,7 @@ func tap(view,where:Vector2):
 	for down in [true,false]:
 		var e:=InputEventScreenTouch.new()
 		e.index=1
-		e.position=view._map.position+view._map.size*Vector2(where.x/1504.0,0.5)
+		e.position=view._map.position+Vector2(view.MAP_LEFT+(view._map.size.x-view.MAP_LEFT-12)*where.x/1504.0,view._map.size.y/2)
 		e.pressed=down
 		view._gui_input(e)
 func picture(label:String):

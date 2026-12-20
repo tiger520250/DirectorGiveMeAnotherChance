@@ -259,7 +259,9 @@ func directions(role:String,guide:=false) -> Array:
 			return rows
 	if spec.kind in ["door","bag","detail"] and spec.get("value","completed")=="cancelled": return []
 	if (spec.get("role","")==role or (guide and spec.kind=="face" and spec.get("role","")=="")) and spec.kind in ["door","bag","detail","area","action","face","voice","read","lift_prop","hold_prop","take_prop"]:
-		return [{"kind":spec.kind,"ref":spec.get("ref",""),"step":get_instance_id()}]
+		var row := {"kind":spec.kind,"ref":spec.get("ref",""),"step":get_instance_id()}
+		if spec.has("game"): row.game=spec.game
+		return [row]
 	return []
 
 func explain() -> Dictionary:

@@ -49,7 +49,7 @@ static func unit_size(area:Vector2) -> float:
 # 同一组台口尺寸同时约束绘制与 GraphEdit 的裁切区域。画布本身不伸进边幕。
 static func opening(area:Vector2) -> Rect2:
 	var unit:=unit_size(area)
-	var side:=ceilf(unit*1.26)+1
+	var side:=ceilf(unit*0.82)+1
 	var top:=ceilf(unit*0.88)
 	return Rect2(side,top,maxf(1,area.x-2*side),maxf(1,area.y-top-ceilf(unit*0.91)-10))
 
@@ -105,7 +105,7 @@ func _star(at:Vector2,r:float,angle:float,color:Color) -> void:
 func _wings(unit:float, floor_y:float) -> void:
 	# 从原画台口左右各取一片，随画布宽度收拢；舞台中间的眼睛不拉伸。
 	var top:=-unit*0.018
-	var edge:=unit*1.26
+	var edge:=unit*0.82
 	var cap:=unit*0.93
 	var half:=size.x*0.5
 	for side in [0,1]:

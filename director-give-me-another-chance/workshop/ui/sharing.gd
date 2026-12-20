@@ -27,6 +27,12 @@ func _ready() -> void:
 	var look:Theme=proof.theme if proof.theme else Look.theme_for(not Engine.is_editor_hint())
 	for window in [review,proof]:
 		window.theme=look
+		window.dialog_autowrap=true
+		window.get_label().add_theme_constant_override("line_spacing",5)
+		window.get_label().add_theme_stylebox_override("normal",Look.stock(18))
+		window.get_label().add_theme_color_override("font_color",Color("322223"))
+		window.get_label().vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		window.get_cancel_button().custom_minimum_size=Vector2(116,46)
 		window.get_ok_button().custom_minimum_size=Vector2(116,46)
 		Look.button(window.get_ok_button(),true)
 		Look.button(window.get_cancel_button(),false)
@@ -102,7 +108,7 @@ func export_book(book: Dictionary, preview:=false, dirty:=false) -> void:
 		var version: String = "草稿" if book.revision<1 else "第 %d 版"%book.revision
 		proof.dialog_text="《%s》   %s\n\n%d 幕  ·  %d 个角色  ·  %d 个事件  ·  %d 项素材\n%s\n\n%s   ·   %.1f KiB" % [book.title.left(32),version,book.acts.size(),book.roles.size(),events,book.assets.size(),Package.Trials.describe(packed.manifest.get("trials",{})),picker.current_file,pending.size()/1024.0]
 		if dirty: proof.dialog_text+="\n包含尚未保存的修改。导出不会覆盖原稿。"
-		proof.popup_centered_clamped(Vector2i(680,326))
+		proof.popup_centered_clamped(Vector2i(680,320))
 	else: _pick_destination()
 
 func _pick_destination() -> void:
@@ -145,11 +151,11 @@ func _selected(path: String) -> void:
 	incoming=meta.id
 	shelf.refresh()
 	var duplicate:=shelf.entries.has(incoming)
-	review.dialog_text="《%s》  ·  %s\n%d 幕    %d 个角色    %d 项依赖    %.1f KiB"%[meta.title.left(40),"草稿" if meta.revision<1 else "第 %d 版"%meta.revision,info.book.acts.size(),info.book.roles.size(),meta.dependencies.size(),pending.size()/1024.0]
+	review.dialog_text="《%s》  ·  %s\n\n%d 幕    %d 个角色    %d 项依赖    %.1f KiB"%[meta.title.left(40),"草稿" if meta.revision<1 else "第 %d 版"%meta.revision,info.book.acts.size(),info.book.roles.size(),meta.dependencies.size(),pending.size()/1024.0]
 	review.dialog_text+="\n"+("分享方试演 · " if meta.has("trials") else "")+Package.Trials.describe(meta.get("trials",{}))
 	if duplicate: review.dialog_text+="\n\n剧库中已有这部作品。将另存副本，保留本机版本。"
 	review.ok_button_text="保存副本" if duplicate else "加入剧库"
-	review.popup_centered_clamped(Vector2i(580,290))
+	review.popup_centered_clamped(Vector2i(620,344))
 
 func _accept() -> void:
 	var info:=Package.unpack_book(pending)

@@ -19,12 +19,14 @@ func _draw() -> void:
 				if is_instance_valid(actor) and actor.is_visible_in_tree(): _costume_bag(actor)
 		elif theatre.show_run.live() or theatre.curtain_call: _costume_bag(body)
 	if theatre.detail.visible: return
-	if not theatre.intermission: theatre.speech_cards.draw(self)
+	var buttons: Dictionary = theatre.buttons()
+	if not theatre.intermission: theatre.speech_cards.draw(self,buttons)
 	if theatre.room.dancing() and theatre.room.dance.phase!="opening":
 		theatre.room.dance.cards.draw(self,theatre.room.dance)
 		return
-	if theatre.show_run.state=="review":
-		_bow_lights()
+	if theatre.curtain_call:
+		if theatre.workshop_run: theatre.workshop_run.paint(self)
+		else: _bow_lights()
 		if theatre.can_pose():
 			draw_set_transform(body.position)
 			_handles()
@@ -51,7 +53,6 @@ func _draw() -> void:
 		draw_rect(board.grow(-10),GOLD,false,4,true)
 		_text("中 场 休 息",Vector2(800,275),51,PAPER)
 		draw_line(Vector2(584,315),Vector2(1016,315),GOLD,2,true)
-	var buttons: Dictionary = theatre.buttons()
 	for key in buttons:
 		if key in ["mirror_board","workshop_door","workshop_bag"] or buttons.has("near:"+key): continue
 		if theatre.menu:
@@ -122,12 +123,15 @@ func _caption() -> void:
 	if line.is_empty() or theatre.actor_speaking: return
 	if theatre.offstage:
 		var door=theatre.get_node("Door")
-		theatre.speech_cards.paint(self,heavy,theatre.reveal.partial(),door.position+door.KNOCKER,[])
+		var occupied: Array[Rect2] = []
+		theatre.speech_cards.paint(self,heavy,theatre.reveal.partial(),door.position+door.KNOCKER,occupied)
 		return
 	draw_line(Vector2(546,790), Vector2(683,790), GOLD,2, true)
 	draw_line(Vector2(824,790), Vector2(960,790), GOLD,2, true)
 	_shape(Rect2(689,768,126,42),RED if not theatre.audience_speaking else BLUE)
 	var who := "观 众" if theatre.audience_speaking else "导 演"
+	if theatre.workshop_run and theatre.workshop_run.caption_source!="":
+		who = theatre.workshop_run.caption_source
 	_text(who,Vector2(752,788),27,PAPER)
 	var words := "「" + line + "」"
 	var size := 38
@@ -186,8 +190,17 @@ func _prop_marks() -> void:
 	if (run.outside() or run.state=="scene") and run.bag_track.step<5:
 		_shine(bag_clasp(),43,run.contact_hand("bag")>=0)
 	for item in theatre.props.items:
-		if item.visible and item.closeup_scene and item.lifted():
-			_shine(theatre.to_local(item.global_position),46,true)
+		if item.visible and item.inspectable():
+			var p: Vector2 = theatre.to_local(item.global_position)
+			if not item.fixed:
+				_shine(p,46,true)
+				continue
+			var radius: float = item.size.x*0.5+5
+			_shine(p,radius,true)
+			var tag: Rect2 = item.detail_tag(p,theatre.time)
+			draw_rect(tag.grow(4),INK)
+			draw_rect(tag,GOLD)
+			_text(item.action_label(),tag.get_center(),26,INK)
 
 
 func _costume_bag(actor:Body) -> void:

@@ -32,7 +32,7 @@ var winners := []
 var trace := []
 var variables := {}
 var paused := false
-# Only the LAN authority installs this barrier. The runner owns the destination.
+# The host waits for the final pose; a local show waits for the curtain.
 var before_transition := Callable()
 var _transition := {}
 
@@ -225,7 +225,9 @@ func directions(role:String,guide:=false) -> Dictionary:
 			selected=rows
 			priority=r.get("priority",0)
 		for spec in selected:
-			if not result.has(spec.kind): result[spec.kind]={"id":spec.get("ref",""),"instance":frame.instance,"step":spec.step}
+			if not result.has(spec.kind):
+				result[spec.kind]={"id":spec.get("ref",""),"instance":frame.instance,"step":spec.step}
+				if spec.has("game"): result[spec.kind].game=spec.game
 	return result
 
 func personal_progress(role:String) -> Vector2i:

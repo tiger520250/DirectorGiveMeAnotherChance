@@ -18,6 +18,8 @@ static func overflow(stage:Dictionary,pages:int) -> String:
 				"doors": margin=294
 				"beams": margin=obj.width*0.5+6
 				"areas": margin=obj.w*0.5
-				"props": margin=preload("res://workshop/core/opening.gd").SIZES.get(obj.kind,Vector2.ZERO).x*0.5
+				"props":
+					var data = preload("res://props/core/prop_registry.gd").lookup(obj.kind)
+					if data: margin = data.size.x*0.5
 			if obj.x+margin>end+0.001: return "请先把「%s」移回保留的区域"%obj.get("name","舞台物件")
 	return ""

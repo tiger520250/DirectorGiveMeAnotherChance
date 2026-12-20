@@ -11,7 +11,7 @@ const Cast=preload("res://workshop/ui/cast_print.gd")
 const Placement=preload("res://workshop/ui/stage_placement.gd")
 var apron:=preload("res://workshop/ui/stage_apron.gd").new()
 var _stack:=[]
-var _lamp_boxes:={}
+var _extra_boxes:={}
 var _titles:={}
 var _hover:=""
 var _sample:=""
@@ -27,6 +27,115 @@ const CENTER:=Vector2(752,423)
 const MIN_ZOOM:=0.55
 const MAX_ZOOM:=4.0
 signal zoom_changed(value:float)
+signal zone_resized(id:String,bounds:Rect2)
+var clean:=false
+var _handles:Dictionary={}
+var _grip:=Vector2.ZERO
+var _initial:=Rect2()
+var _resized:=Rect2()
+var _touches:Dictionary={}
+var _pinch:=false
+var _snap_y:=INF
+
+func cancel_input() -> bool:
+	var popup_open:=_overlap.visible
+	if popup_open: _overlap.hide()
+	if _pointer==-2 and _touches.is_empty(): return popup_open
+	_cancel_gesture()
+	_touches.clear()
+	_pinch=false
+	return true
+
+func set_clean(value:bool) -> void:
+	cancel_input()
+	clean=value
+	if value: expanded_map=false
+	clear_sample()
+	_fit_stage()
+
+# Drag is measured from the original edge, even for a handle inset below the drape.
+func _zone_handles(box:Rect2) -> void:
+	var center:=box.get_center()
+	var top:float=(apron.transform*Vector2(800,139)).y
+	for x in [-1,0,1]:
+		for y in [-1,0,1]:
+			var corner:=Vector2(x,y)
+			if corner==Vector2.ZERO: continue
+			var at:Vector2=center+box.size*corner*0.5
+			if y<0: at.y=maxf(at.y,minf(top,center.y-12))
+			if not _on_stage(at): continue
+			_handles[corner]=at
+			draw_rect(Rect2(at-Vector2(8,8),Vector2(16,16)),Ticket.INK)
+			draw_rect(Rect2(at-Vector2(5,5),Vector2(10,10)),Color("ffcd65"))
+	if _grip!=Vector2.ZERO:
+		var text:="%d × %d"%[roundi(_resized.size.x),roundi(_resized.size.y)]
+		var base:=center-Vector2(64,15)
+		draw_rect(Rect2(base,Vector2(128,30)),Ticket.SEA)
+		draw_string(get_theme_default_font(),base+Vector2(0,21),text,HORIZONTAL_ALIGNMENT_CENTER,128,17,Ticket.CREAM)
+
+func _handle_at(at:Vector2,touch:bool) -> Vector2:
+	var radius:=24.0 if touch else 13.0
+	var closest:=Vector2.ZERO
+	for handle in _handles:
+		var distance:=at.distance_to(_handles[handle])
+		if distance<radius:
+			closest=handle
+			radius=distance
+	return closest
+
+func _stretch(at:Vector2) -> void:
+	var delta:=((at-_gesture.origin)/fit()).round()
+	var a:=_initial.position
+	var b:=_initial.end
+	if _grip.x<0: a.x=clampf(a.x+delta.x,0,b.x-40)
+	if _grip.x>0: b.x=clampf(b.x+delta.x,a.x+40,span)
+	if _grip.y<0: a.y=clampf(a.y+delta.y,0,b.y-40)
+	if _grip.y>0:
+		b.y=clampf(b.y+delta.y,a.y+40,688)
+		if 688-b.y<8/fit(): b.y=688
+	_resized=Rect2(a,b-a)
+	queue_redraw()
+
+func _snap(kind:String,at:Vector2) -> Vector2:
+	_snap_y=INF
+	if Input.is_key_pressed(KEY_SHIFT) or Opening.Registry.lookup(kind).decorative(): return at
+	var half:Vector2=Opening.Registry.lookup(kind).size*0.5
+	var tolerance:=minf(24,12/fit())
+	var bottom:=at.y+half.y
+	if absf(bottom-688)<tolerance: _snap_y=688
+	for base in opening.props:
+		if Opening.Registry.lookup(base.kind).platform<=0 or not Placement.loose(base) or base in _stack or base.id==_drag: continue
+		var dim:Vector2=Opening.Registry.lookup(base.kind).size
+		var y:float=base.y+dim.y/2-Opening.Registry.lookup(base.kind).platform
+		if absf(at.x-base.x)>=dim.x/2 or y<half.y*2: continue
+		if absf(bottom-y)<minf(tolerance,absf(bottom-_snap_y)): _snap_y=y
+	if is_finite(_snap_y): at.y=_snap_y-half.y
+	return at
+
+func _two_fingers(ev:InputEvent) -> bool:
+	if ev is InputEventScreenTouch:
+		if ev.pressed and not ev.canceled:
+			_touches[ev.index]=ev.position
+			if _touches.size()==2:
+				_cancel_gesture()
+				_pinch=true
+		else:
+			_touches.erase(ev.index)
+			if _pinch:
+				_pinch=not _touches.is_empty()
+				return true
+	elif _touches.has(ev.index):
+		var last:Vector2=_touches[ev.index]
+		_touches[ev.index]=ev.position
+		if _pinch and _touches.size()==2:
+			var ids:=_touches.keys()
+			var other:Vector2=_touches[ids[1] if ids[0]==ev.index else ids[0]]
+			var distance:=last.distance_to(other)
+			if distance>12:
+				zoom_at(ev.position.distance_to(other)/distance,(other+last)*0.5)
+				_set_focus(_focus+(last-ev.position)*0.5/fit())
+	return _pinch
+
 var zoom_factor:=1.0
 var _focus:=CENTER
 var _pan_at:=Vector2.ZERO
@@ -85,6 +194,12 @@ func reveal(point:Vector2) -> void:
 	if not _on_stage(at) or not Rect2(Vector2.ZERO,size).grow(-38).has_point(at): _set_focus(point)
 
 var _map:=Control.new()
+const MAP_LEFT:=82.0
+var expanded_map:=false
+var _hold:=Timer.new()
+var _overlap:=PanelContainer.new()
+var _layers:=VBoxContainer.new()
+
 signal picked(id: String)
 signal moved(id: String, point: Vector2)
 var opening: Dictionary
@@ -107,6 +222,18 @@ func _ready() -> void:
 	_map.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	_map.draw.connect(_draw_map)
 	add_child(_map)
+	_hold.one_shot=true
+	_hold.wait_time=0.45
+	_hold.timeout.connect(_show_overlap)
+	add_child(_hold)
+	_overlap.hide()
+	_overlap.add_theme_stylebox_override("panel",preload("res://workshop/ui/workshop_skin.gd").surface(8))
+	add_child(_overlap)
+	var scroll:=ScrollContainer.new()
+	scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	_overlap.add_child(scroll)
+	_layers.size_flags_horizontal=SIZE_EXPAND_FILL
+	scroll.add_child(_layers)
 	resized.connect(_fit_stage)
 	_fit_stage()
 	moved.connect(func(_id,_point): apron.cheer())
@@ -116,14 +243,18 @@ var _cast:={}
 var _actors:={}
 var shown_scene:Dictionary={}
 func show_plan(part: Dictionary, roles: Array, selection: String,scene:Dictionary={},assets:Array=[],preferred:=0) -> void:
+	_overlap.hide()
 	shown_scene=scene
 	opening = part.opening
 	var old_span:=span
 	span=Span.width(opening)
 	apron.set_scene(opening,scene)
-	if span!=old_span: _fit_stage()
-	if shown_act!=part.get("id",""):
-		_cancel_gesture()
+	var changed:bool=shown_act!=part.get("id","")
+	if changed or span!=old_span:
+		cancel_input()
+		expanded_map=false
+		_fit_stage()
+	if changed:
 		shown_act=part.get("id","")
 		zoom_factor=1.0
 		pan_to(0.0)
@@ -148,8 +279,11 @@ func show_plan(part: Dictionary, roles: Array, selection: String,scene:Dictionar
 	queue_redraw()
 
 func _fit_stage() -> void:
-	var h:=clampf(size.y*0.1,32,52) if span>Span.PAGE else 0.0
-	_map.visible=span>Span.PAGE
+	_overlap.hide()
+	var h:=clampf(size.y*0.1,48 if OS.has_feature("mobile") else 40,56)
+	if expanded_map: h=clampf(size.y*0.24,72,140)
+	if span<=Span.PAGE or clean: h=0
+	_map.visible=span>Span.PAGE and not clean
 	_map.position=Vector2(0,size.y-h)
 	_map.size=Vector2(size.x,h)
 	apron.fit_stage(Vector2(size.x,maxf(1,size.y-h)))
@@ -179,16 +313,17 @@ func _marker(id: String, rect: Rect2, title: String) -> void:
 
 func clear_sample() -> void:
 	_sample=""
+	_snap_y=INF
 	queue_redraw()
 
 func sample_at(kind:String,at:Vector2) -> Vector2:
 	var point:=(at-origin())/fit()
-	if _pointer!=-2 or not _on_stage(at) or not Rect2(0,0,span,722).has_point(point):
+	if clean or _pointer!=-2 or not _on_stage(at) or not Rect2(0,0,span,722).has_point(point):
 		clear_sample()
 		return Vector2.INF
 	_sample=kind
-	var half:Vector2=Opening.SIZES[kind]*0.5
-	_drop=point.clamp(half,Vector2(span,688)-half)
+	var half:Vector2=Opening.Registry.lookup(kind).size*0.5
+	_drop=_snap(kind,point.clamp(half,Vector2(span,688)-half))
 	queue_redraw()
 	return _drop
 
@@ -253,8 +388,13 @@ func _nameplates() -> void:
 
 func _guides() -> void:
 	draw_set_transform(Vector2.ZERO)
+	if clean: return
+	if is_finite(_snap_y) and (_sample!="" or _drag!=""):
+		var at:=origin()+(_drop if _sample!="" else _preview)*fit()
+		at.y=origin().y+_snap_y*fit()
+		draw_line(at-Vector2(86,0),at+Vector2(86,0),Color("94f6ce"),3,true)
 	if _sample!="":
-		var dim:Vector2=Opening.SIZES[_sample]
+		var dim:Vector2=Opening.Registry.lookup(_sample).size
 		Props.paint(self,_sample,origin()+_drop*fit(),fit())
 		_corners(Rect2(origin()+(_drop-dim/2)*fit(),dim*fit()),true)
 		return
@@ -264,14 +404,50 @@ func _guides() -> void:
 		var r:Rect2=_boxes[id]
 		var box:=Rect2(origin()+r.position*fit(),r.size*fit())
 		_corners(box,id==selected)
+		if id==selected and not Schema.find(opening.get("areas",[]),id).is_empty(): _zone_handles(box)
 		if id==_drag and _gesture.moved and r.end.y<687:
 			draw_dashed_line(Vector2(box.get_center().x,box.end.y+3),Vector2(box.get_center().x,origin().y+688*fit()),Color("ffd973ad"),1.5,5)
 		if id==selected and _hover==selected: break
 
+# Only interrupt a normal tap/drag when at least two actual silhouettes overlap.
+func _show_overlap() -> void:
+	if _drag=="" or _gesture.moved or _grip!=Vector2.ZERO: return
+	var point:=(_gesture.origin-origin())/fit()
+	var hits:=[]
+	for id in _boxes:
+		if _boxes[id].has_point(point) or (_extra_boxes.has(id) and _extra_boxes[id].has_point(point)):
+			hits.push_front(id)
+	if hits.size()<2: return
+	cancel_input()
+	# Use the existing canvas rather than opening another window during a touch.
+	for child in _layers.get_children():
+		_layers.remove_child(child)
+		child.queue_free()
+	for id in hits:
+		var choice:=Button.new()
+		choice.text=_titles[id]
+		choice.clip_text=true
+		choice.custom_minimum_size.y=52
+		choice.mouse_filter=MOUSE_FILTER_PASS
+		choice.pressed.connect(_choose_layer.bind(id))
+		_layers.add_child(choice)
+	_overlap.size=Vector2(minf(260,size.x-8),minf(18+56*hits.size(),size.y*0.65))
+	_overlap.position=(_gesture.origin+Vector2(20,14)).clamp(Vector2(4,4),size-_overlap.size-Vector2(4,4))
+	_overlap.show()
+	_layers.get_parent().scroll_vertical=0
+
+func _choose_layer(id:String) -> void:
+	_overlap.hide()
+	if not _boxes.has(id): return
+	selected=id
+	_priority=id
+	picked.emit(id)
+	queue_redraw()
+
 func _hit(point:Vector2,touch:bool) -> String:
 	var keys:=_boxes.keys()
 	keys.reverse()
-	if keys.has(selected) and Schema.find(opening.get("areas",[]),selected).is_empty() and (_priority==selected or not Schema.find(opening.get("beams",[])+opening.get("gates",[]),selected).is_empty()):
+	if keys.has(selected) and (_priority==selected or not Schema.find(opening.get("beams",[])+opening.get("gates",[]),selected).is_empty()):
 		keys.erase(selected)
 		keys.push_front(selected)
 	var radius:=clampf((12.0 if touch else 4.0)/fit(),6.0,48.0)
@@ -279,7 +455,7 @@ func _hit(point:Vector2,touch:bool) -> String:
 		for id in keys:
 			if _boxes[id].grow(margin).has_point(point): return id
 			# 台灯是书桌的一部分，不扩大整张桌子的点击区域。
-			if _lamp_boxes.has(id) and _lamp_boxes[id].has_point(point): return id
+			if _extra_boxes.has(id) and _extra_boxes[id].has_point(point): return id
 	return ""
 
 func item_at(item:Dictionary) -> Vector2:
@@ -300,24 +476,46 @@ func item_at(item:Dictionary) -> Vector2:
 	return center/grips.size()
 
 func _draw() -> void:
+	_handles.clear()
 	_boxes.clear()
-	_lamp_boxes.clear()
+	_extra_boxes.clear()
 	_titles.clear()
 	_map.queue_redraw()
 	if opening.is_empty(): return
 	draw_set_transform(origin(),0,Vector2.ONE*fit())
-	for page in range(1,int(span/Span.PAGE)):
-		var left:=page*Span.PAGE
-		draw_dashed_line(Vector2(left,0),Vector2(left,688),Color("f4dfb385"),3,14)
-	if shown_scene.get("level",0)!=0:
+	var furniture := []
+	var loose := []
+	for item in opening.props:
+		var data := Opening.Registry.lookup(item.kind)
+		if not data: continue
+		if data.decorative():
+			var point := item_at(item)
+			Props.paint(self,item.kind,origin()+point*fit(),fit())
+			draw_set_transform(origin(),0,Vector2.ONE*fit())
+			_marker(item.id,Rect2(point-data.size/2,data.size),item.name)
+		elif data.platform>0:
+			furniture.append(item)
+		else:
+			loose.append(item)
+	if not clean:
+		for page in range(1,int(span/Span.PAGE)):
+			var left:=page*Span.PAGE
+			draw_dashed_line(Vector2(left,0),Vector2(left,688),Color("f4dfb385"),3,14)
+	if not clean and shown_scene.get("level",0)!=0:
 		var level_label:String=preload("res://workshop/core/scenery.gd").LEVELS.get(str(int(shown_scene.level)),"")
 		draw_string(get_theme_default_font(),Vector2(offset_x+180,135),level_label,HORIZONTAL_ALIGNMENT_LEFT,-1,28,Color("95e1c7"))
 	for area in opening.get("areas",[]):
 		var zone:=preload("res://workshop/core/areas.gd").rect(area)
-		if area.id==_drag: zone.position=_preview-zone.size*0.5
+		if area.id==_drag:
+			if _grip!=Vector2.ZERO: zone=_resized
+			else: zone.position=_preview-zone.size*0.5
 		var ink:=Color("8aedd4") if area.id==selected else Color("f9d086")
-		draw_rect(zone,Color(ink,0.22))
-		draw_rect(zone,ink,false,4,true)
+		if not clean:
+			draw_rect(zone,Color(ink,0.13 if area.id==selected else 0.045))
+			if area.id==selected: draw_rect(zone,ink,false,4,true)
+			else:
+				var corners:=[zone.position,Vector2(zone.end.x,zone.position.y),zone.end,Vector2(zone.position.x,zone.end.y)]
+				for i in 4: draw_dashed_line(corners[i],corners[(i+1)%4],ink,3,14)
 		if area.get("finish",false):
 			draw_line(Vector2(zone.position.x,160),Vector2(zone.position.x,688),Color("ffc24b"),7,true)
 			for j in 6:
@@ -344,7 +542,7 @@ func _draw() -> void:
 		var box:=Beams.bounds(beam)
 		if _drag==beam.id: box.position=_preview-box.size*0.5
 		Beams.Art.paint(self,box.get_center().x,beam.width,box.end.y,0.0)
-		if selected==beam.id:
+		if not clean and selected==beam.id:
 			var foot:=Vector2(box.get_center().x,688)
 			draw_dashed_line(Vector2(foot.x,box.end.y),foot,Color("95e1c7"),4,13)
 			var note:="净高 %d"%roundi(688-box.end.y)
@@ -363,10 +561,9 @@ func _draw() -> void:
 		stamp.paint(self,Transform2D(0,Vector2.ONE*fit(),0,origin()+Vector2(x,0)*fit()))
 		draw_set_transform(origin(),0,Vector2.ONE*fit())
 		_marker(actor.role,Rect2(stamp.bounds.position+Vector2(x,0),stamp.bounds.size),names.get(actor.role,"未绑定"))
-	var furniture:Array=opening.props.filter(func(row):return row.kind in ["Desk","Chair","Crate"])
-	for item in furniture+opening.props.filter(func(row):return not row.kind in ["Desk","Chair","Crate"]):
+	for item in furniture + loose:
 		var point:=item_at(item)
-		var dim: Vector2 = Opening.SIZES.get(item.kind,Vector2(96,76))
+		var dim: Vector2 = Opening.Registry.lookup(item.kind).size
 		var rect := Rect2(point-dim*0.5,dim)
 		if item.get("bag","")!="" and item.id!=_drag:
 			rect=Rect2(point-Vector2(63,45),Vector2(126,90))
@@ -378,34 +575,54 @@ func _draw() -> void:
 			Props.paint(self,item.kind,origin()+point*fit(),fit())
 			draw_set_transform(origin(),0,Vector2.ONE*fit())
 		_marker(item.id,rect,item.get("name",item.kind))
-		if item.kind=="Desk": _lamp_boxes[item.id]=Rect2(point+Vector2(5,-264),Vector2(114,171))
+		var extra := Opening.Registry.lookup(item.kind).extra_bounds
+		if extra.has_area(): _extra_boxes[item.id]=Rect2(point+extra.position,extra.size)
 
 	_guides()
 
 # 导览条独占观众席下方的空间，不会盖住前排或跟随布置镜头缩放。
 func _draw_map() -> void:
-	if span<=Span.PAGE or _map.size.x<32: return
-	var w:=_map.size.x-24
+	if span<=Span.PAGE or _map.size.x<MAP_LEFT+24: return
+	var font:=get_theme_default_font()
+	var w:=_map.size.x-MAP_LEFT-12
 	var h:=_map.size.y
+	var sx:=w/span
+	var sy:=(h-28)/688.0
 	_map.draw_rect(Rect2(Vector2.ZERO,_map.size),Color("101c22"))
+	_map.draw_rect(Rect2(0,1,MAP_LEFT-10,h-2),Ticket.SEA)
+	_map.draw_string(font,Vector2(0,h*0.5+6),"收起 ▾" if expanded_map else "全览 ▴",HORIZONTAL_ALIGNMENT_CENTER,MAP_LEFT-10,16,Ticket.CREAM)
 	var x0:=maxf(0,(apron.position.x-origin().x)/fit())
 	var x1:=minf(span,(apron.position.x+1600*_base()-origin().x)/fit())
-	_map.draw_rect(Rect2(12+x0*w/span,2,(x1-x0)*w/span,h-4),Color("58dac151"))
-	for group in ["actors","areas","beams","doors","gates","props"]:
-		for row in opening.get(group,[]):
-			var at:=Vector2(12+row.x*w/span,h*0.3)
-			var ink:=Color("8ef1d5") if group=="actors" else Color("ffc052")
-			_map.draw_circle(at,5.0 if group=="actors" else 3.0,ink,true,-1,true)
+	var viewport:=Rect2(MAP_LEFT+x0*sx,2,(x1-x0)*sx,h-4)
+	_map.draw_rect(viewport,Color("58dac13b"))
 	for page in int(span/Span.PAGE):
-		_map.draw_string(get_theme_default_font(),Vector2(12+page*Span.PAGE*w/span,h-4),"第 %d 屏"%(page+1) if Span.PAGE*w/span>58 else str(page+1),HORIZONTAL_ALIGNMENT_CENTER,Span.PAGE*w/span,14,Color("ffe9c1"))
+		var x:=MAP_LEFT+page*Span.PAGE*sx
+		_map.draw_line(Vector2(x,3),Vector2(x,h-4),Color("f9d68754"),1)
+		var label:="第 %d 屏"%(page+1) if Span.PAGE*sx>58 else str(page+1)
+		_map.draw_string(font,Vector2(x,h-5),label,HORIZONTAL_ALIGNMENT_CENTER,Span.PAGE*sx,15,Ticket.CREAM)
+	for id in _boxes:
+		var box:Rect2=_boxes[id]
+		var ink:=Color("8ef1d5") if names.has(id) else Color("ffc052")
+		if id==selected: ink=Color("ff8062")
+		if expanded_map:
+			var rect:=Rect2(Vector2(MAP_LEFT,5)+box.position*Vector2(sx,sy),(box.size*Vector2(sx,sy)).max(Vector2(4,4)))
+			_map.draw_rect(rect,Color(ink,0.28))
+			_map.draw_rect(rect,ink,false,1.6)
+		else:
+			_map.draw_circle(Vector2(MAP_LEFT+box.get_center().x*sx,h*0.3),5 if names.has(id) else 3,ink,true,-1,true)
+	_map.draw_rect(viewport,Color("85d8c4"),false,1.5)
 
 func _seek_to(screen_x:float) -> void:
-	var x:float=(screen_x-12)*span/maxf(1,_map.size.x-24)
+	var x:float=(screen_x-MAP_LEFT)*span/maxf(1,_map.size.x-MAP_LEFT-12)
 	var edge:=CENTER.x/maxf(1.0,zoom_factor)
 	_set_focus(Vector2(clampf(x,edge,span-edge),_focus.y))
 
 func _cancel_gesture() -> void:
+	_hold.stop()
 	if _drag!="": selected=_previous
+	_grip=Vector2.ZERO
+	_snap_y=INF
+	_stack=[]
 	_drag=""
 	_pointer=-2
 	_panning=false
@@ -415,16 +632,28 @@ func _cancel_gesture() -> void:
 
 func _notification(what:int) -> void:
 	if what==NOTIFICATION_WM_WINDOW_FOCUS_OUT or (what==NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree()):
-		if _pointer!=-2: _cancel_gesture()
+		cancel_input()
 
 func _gui_input(ev: InputEvent) -> void:
 	if ev is InputEventKey and ev.pressed and ev.keycode==KEY_ESCAPE and _pointer!=-2:
 		_cancel_gesture()
 		accept_event()
 		return
+	# Android sends a synthetic click after the touch; do not toggle the map twice.
+	if ev is InputEventMouse and ev.device==InputEvent.DEVICE_ID_EMULATION: return
 	var touch := ev is InputEventScreenTouch or ev is InputEventScreenDrag
 	if not touch and not ev is InputEventMouse: return
+	if _overlap.visible:
+		if (ev is InputEventScreenTouch or ev is InputEventMouseButton) and ev.pressed: _overlap.hide()
+		accept_event()
+		return
+	if touch and _two_fingers(ev):
+		accept_event()
+		return
 	if ev is InputEventMouseButton:
+		if ev.button_index==MOUSE_BUTTON_RIGHT and ev.pressed and cancel_input():
+			accept_event()
+			return
 		if ev.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			if ev.pressed: zoom_at(1.2 if ev.button_index==MOUSE_BUTTON_WHEEL_UP else 1.0/1.2,ev.position)
 			accept_event()
@@ -443,7 +672,7 @@ func _gui_input(ev: InputEvent) -> void:
 		if button and not ev.pressed:
 			_panning=false
 			_pointer=-2
-			if not _seek and not _middle and not _gesture.moved:
+			if not clean and not _seek and not _middle and not _gesture.moved:
 				selected=""
 				picked.emit("")
 				queue_redraw()
@@ -456,6 +685,11 @@ func _gui_input(ev: InputEvent) -> void:
 		if ev.pressed:
 			_middle=not touch and ev.button_index==MOUSE_BUTTON_MIDDLE
 			if _on_map(ev.position):
+				if ev.position.x<MAP_LEFT:
+					expanded_map=not expanded_map
+					_fit_stage()
+					accept_event()
+					return
 				_pointer=id
 				_panning=true
 				_seek=true
@@ -463,11 +697,18 @@ func _gui_input(ev: InputEvent) -> void:
 				accept_event()
 				return
 			_gesture.begin(ev.position,touch)
-			var pan_only:=_middle or (not touch and Input.is_key_pressed(KEY_SPACE))
+			var pan_only:=clean or _middle or (not touch and Input.is_key_pressed(KEY_SPACE))
 			var k:="" if pan_only or not _on_stage(ev.position) else _hit(point,touch)
+			_grip=Vector2.ZERO if pan_only else _handle_at(ev.position,touch)
+			if _grip!=Vector2.ZERO and _boxes.has(selected):
+				k=selected
+				_initial=_boxes[k]
+				_resized=_initial
+			else: _grip=Vector2.ZERO
 			_priority=""
 			_hover=""
 			if k!="":
+				if _grip==Vector2.ZERO: _hold.start()
 				var base:=Schema.find(opening.props,k)
 				_stack=Placement.stack(opening,base) if not base.is_empty() else []
 				_previous=selected
@@ -485,11 +726,18 @@ func _gui_input(ev: InputEvent) -> void:
 				_seek=false
 				_pan_at=_focus
 		elif _drag != "":
+			_hold.stop()
 			var key := _drag
 			_drag = ""
 			_pointer = -2
-			picked.emit(key)
-			if _preview.distance_to(_start)>0.01: moved.emit(key,_preview)
+			_snap_y=INF
+			_stack=[]
+			if _grip!=Vector2.ZERO:
+				_grip=Vector2.ZERO
+				if _initial!=_resized: zone_resized.emit(key,_resized)
+			else:
+				picked.emit(key)
+				if _preview.distance_to(_start)>0.01: moved.emit(key,_preview)
 			queue_redraw()
 	elif _drag != "":
 		if not _boxes.has(_drag):
@@ -498,16 +746,21 @@ func _gui_input(ev: InputEvent) -> void:
 		if not _gesture.crossed(ev.position):
 			accept_event()
 			return
+		if _grip!=Vector2.ZERO:
+			_stretch(ev.position)
+			accept_event()
+			return
 		var half: Vector2 = _boxes[_drag].size*0.5
-		if not _stack.is_empty(): half=Opening.SIZES[_stack[0].kind]*0.5
+		if not _stack.is_empty(): half=Opening.Registry.lookup(_stack[0].kind).size*0.5
 		_preview = (point+_shift).clamp(Vector2(half.x,half.y),Vector2(span,688)-half)
 		if not Schema.find(opening.get("doors",[]),_drag).is_empty(): _preview=Vector2(clampf(_preview.x,534.5,span-269.5),_start.y)
 		if not Schema.find(opening.get("beams",[]),_drag).is_empty(): _preview.y=clampf(_preview.y,Beams.MIN_BOTTOM-half.y,Beams.MAX_BOTTOM-half.y)
 		if not Schema.find(opening.get("gates",[]),_drag).is_empty(): _preview=Vector2(clampf(_preview.x,Challenges.MIN_X,span-Challenges.MIN_X),_start.y)
+		if not _stack.is_empty(): _preview=_snap(_stack[0].kind,_preview)
 		if _stack.size()>1: _preview=Placement.constrain(_stack,_preview,span)
 		if names.has(_drag): _preview=Vector2(clampf(point.x+_shift.x,190,span-190),_start.y)
 		queue_redraw()
-	elif not touch:
+	elif not touch and not clean:
 		var id_under_mouse:=_hit(point,false) if _on_stage(ev.position) else ""
 		if _hover==id_under_mouse: return
 		_hover=id_under_mouse

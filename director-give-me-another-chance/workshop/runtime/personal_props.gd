@@ -28,9 +28,8 @@ func reset(show:Node) -> void:
 	play=show.play
 	for id in play.personal:
 		var item=play.items[id]
-		var shadow:=Sprite2D.new()
-		shadow.texture=item.artwork
-		if shadow.texture: shadow.scale=item.size/shadow.texture.get_size()
+		var shadow := preload("res://props/core/prop_base.gd").new()
+		shadow.definition = item.definition
 		shadow.modulate=Color(0.78,0.9,1,0.32)
 		shadow.hide()
 		shadow.z_index=0
@@ -98,7 +97,7 @@ func receive(msg:Array) -> void:
 	if msg[9]>prior and not play.replica: awaiting[id]=true
 	serial[id]=msg[5]
 	samples[id]={"grips":grips,"point":msg[7],"angle":msg[8],"count":msg[9]}
-	var ghost:Sprite2D=shadows[id]
+	var ghost:Node2D=shadows[id]
 	ghost.position=msg[7]
 	ghost.rotation=msg[8]
 	_refresh(id)
@@ -110,7 +109,7 @@ func refresh_shadows() -> void:
 
 func _refresh(id:String) -> void:
 	var item=play.items[id]
-	var ghost:Sprite2D=shadows[id]
+	var ghost:Node2D=shadows[id]
 	ghost.modulate=Color.WHITE if play.race_view.watching else Color(0.78,0.9,1,0.32)
 	ghost.visible=play.race_view.watching or ghost.position.distance_to(item.position)>4 or absf(angle_difference(ghost.rotation,item.rotation))>0.05
 

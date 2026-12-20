@@ -1,5 +1,6 @@
 @tool
 extends RefCounted
+const Registry = preload("res://props/core/prop_registry.gd")
 const S=preload("res://workshop/core/schema.gd")
 const Practice=preload("res://workshop/core/rehearsal.gd")
 var options:={}
@@ -85,13 +86,13 @@ func local_settings(w) -> void:
 	var cast:={}
 	for actor in part.opening.actors: cast[actor.role]=S.find(b.roles,actor.role).get("name",actor.role)
 	for item in part.opening.props:
-		if needs.items.has(item.id) and item.kind!="Desk": _item_control(w,item,cast,local_draft)
+		if needs.items.has(item.id) and Registry.lookup(item.kind).portable(): _item_control(w,item,cast,local_draft)
 	w._button(box,"开始局部试演",w._preview.bind("cue",local_draft),true)
 	w._button(box,"按原稿从幕首演起",w._preview.bind("act"))
 	w._button(box,"还原临时设置",stage_local.bind(w,ids,{}))
 	_wrap(w,"临时修改只用于本次试演，记为辅助。")
 
-func _item_control(w,item:Dictionary,cast:Dictionary,settings:Dictionary) -> void:
+func _item_control(w,item:Dictionary,cast:Dictionary,settings:Dictionary,host:Control=null) -> void:
 	var holders:=PackedStringArray()
 	for grip in Local.Opening.grips(item):
 		var person:String=cast.get(grip.role,grip.role)
@@ -101,14 +102,14 @@ func _item_control(w,item:Dictionary,cast:Dictionary,settings:Dictionary) -> voi
 	var refs:={"drop":{"owner":"","hand":0}}
 	for role in cast:
 		if role=="": continue
-		for side in (1 if item.kind=="Crate" else 2):
+		for side in (1 if Registry.lookup(item.kind).required_hands==2 else 2):
 			var code:=str(role)+":"+str(side)
-			choices[code]=cast[role]+" · "+("双手" if item.kind=="Crate" else ["右手","左手"][side])
+			choices[code]=cast[role]+" · "+("双手" if Registry.lookup(item.kind).required_hands==2 else ["右手","左手"][side])
 			refs[code]={"owner":role,"hand":side}
 	var current: String=refs.find_key(settings.props[item.id]) if settings.props.has(item.id) and refs.values().has(settings.props[item.id]) else ""
 	w._option(item.name,choices,current,func(code):
 		if code=="": settings.props.erase(item.id)
-		else: settings.props[item.id]=refs[code])
+		else: settings.props[item.id]=refs[code],host if host else w.props)
 
 func show_settings(w) -> void:
 	if source!=w.doc.book.id or part_id!=w.act_id: reset(w)
@@ -119,9 +120,17 @@ func show_settings(w) -> void:
 	var cast:={"":"默认演员"}
 	for actor in part.opening.actors: cast[actor.role]=S.find(b.roles,actor.role).get("name",actor.role)
 	w._option("我来扮演",cast,options.role,func(id): options.role=id)
-	for item in part.opening.props:
-		if item.kind=="Desk": continue
-		_item_control(w,item,cast,options)
+	w._label(box,"只影响本次试演，不改变正式演出。",w.GOLD,16)
+	var items:Array=part.opening.props.filter(func(item): return Registry.lookup(item.kind).portable())
+	if not items.is_empty():
+		var choices:=VBoxContainer.new()
+		var fold:Button=w._button(box,"道具起始位置  ·  %d 件  ▾"%items.size(),func(): choices.visible=not choices.visible)
+		fold.toggle_mode=true
+		fold.name="PropSettings"
+		box.add_child(choices)
+		choices.hide()
+		for item in items:
+			_item_control(w,item,cast,options,choices)
 	w._button(box,"按此设置试演本幕",w._preview.bind("act",options),true)
 	if w.key!="": w._button(box,"从选中事件试演",w._preview.bind("cue",options))
 	w._button(box,"自由试演 · 不触发剧情",func():
@@ -129,7 +138,7 @@ func show_settings(w) -> void:
 		opts.free=true
 		w._preview("free",opts))
 	w._button(box,"还原试演设置",func(): reset(w); w._inspect("practice"))
-	var note: Label=w._label(box,"这里的设置只用于试演。需要保留现场布置时，暂停后选择写回项目。")
+	var note: Label=w._label(box,"想保留现场布置？暂停后选择「写回项目」。")
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.text_overrun_behavior=TextServer.OVERRUN_NO_TRIMMING
 
@@ -143,12 +152,21 @@ func show_report(w) -> void:
 	var history=preload("res://workshop/core/trial_history.gd")
 	var tally:Dictionary=history.tally(w.doc.book,report)
 	w._label(box,"自然触发 %d / %d · 仅辅助 %d"%[tally.natural,tally.total,tally.assisted],w.MINT,17)
+	if tally.total>0:
+		var meter:=ProgressBar.new()
+		meter.show_percentage=false
+		meter.custom_minimum_size.y=9
+		meter.max_value=tally.total
+		meter.value=tally.natural
+		meter.add_theme_stylebox_override("fill",preload("res://workshop/ui/workshop_skin.gd").plate(w.MINT,w.MINT,0,0))
+		box.add_child(meter)
 	for row in history.rows(w.doc.book):
 		if report.natural.has(row.id): continue
 		var caption:String=("辅助" if report.assisted.has(row.id) else "未试")+" · "+row.label
 		var go:Button=w._button(box,caption,w._show_problem.bind(row))
 		go.clip_text=true
 		go.tooltip_text=caption
+		go.alignment=HORIZONTAL_ALIGNMENT_LEFT
 	if tally.total>0 and tally.natural==tally.total: w._label(box,"所有分支与规则均已自然触发。")
 	w._button(box,"清除本稿记录",func():
 		if history.clear(w.doc.book)!=OK:

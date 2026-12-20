@@ -41,6 +41,14 @@ func button(parent: Control,text: String,fn: Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+var meter:=ProgressBar.new()
+
+func _meter(total:float,ink:Color) -> void:
+	meter.max_value=maxf(total,0.01)
+	meter.value=0
+	meter.add_theme_stylebox_override("fill",preload("res://workshop/ui/workshop_skin.gd").plate(ink,ink,0,0))
+	meter.show()
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme=preload("res://workshop/ui/workshop_skin.gd").theme_for(true)
@@ -74,6 +82,10 @@ func _ready() -> void:
 	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	status.add_theme_color_override("font_color",Color("f5c686"))
+	meter.show_percentage=false
+	meter.custom_minimum_size.y=8
+	meter.hide()
+	box.add_child(meter)
 	box.add_child(status)
 	get_viewport().size_changed.connect(_fit_toolbar)
 	_fit_toolbar()
@@ -94,6 +106,7 @@ func edit(asset: Dictionary) -> void:
 	_idle()
 
 func _idle() -> void:
+	meter.hide()
 	var valid:=Tape.validate(draft.get("data",{}))==""
 	preview.disabled=not valid
 	save.disabled=not valid
@@ -118,6 +131,7 @@ func _record() -> void:
 	recorder=Tape.new()
 	recorder.start(stage.body)
 	record.text="停止录制"
+	_meter(90,Color("ff7454"))
 	preview.disabled=true
 	save.disabled=true
 
@@ -130,16 +144,19 @@ func _review() -> void:
 	stage.reset()
 	stage.mouse_filter=MOUSE_FILTER_IGNORE
 	preview.text="停止回看"
+	_meter(draft.data.duration,Color("85d8c4"))
 	replay=Replay.new()
 	replay.begin(stage.body,draft.data,{})
 
 func _physics_process(dt: float) -> void:
 	if recorder:
 		recorder.advance(dt)
+		meter.value=recorder.elapsed
 		status.text="●  录制中   %.1f / 90 秒"%recorder.elapsed
 		if recorder.full: _record()
 	elif replay:
 		var result:=replay.advance(dt)
+		meter.value=replay.time
 		status.text="回看   %.1f / %.1f 秒"%[replay.time,draft.data.duration]
 		if result!="":
 			var at:=replay.first_offset

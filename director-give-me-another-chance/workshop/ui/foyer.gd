@@ -51,6 +51,7 @@ var old_caption:String
 var old_duration:float
 var _book:Volume
 var filter: LineEdit
+var heading:Label
 var previous_mode: int
 var previous_audio: bool
 var leaving := false
@@ -155,7 +156,7 @@ func _input(ev:InputEvent) -> void:
 				m.fan=hit.get_slice(":",2).to_int()
 				m.cheer_at=house.clock
 				music.cue("clap",1.0,-6.0)
-		if scroll.get_global_rect().has_point(ev.position) and not library.entries.is_empty():
+		if scroll.get_global_rect().has_point(ev.position) and cards.get_child_count()>0 and cards.get_child(0) is Volume:
 			if turning: turning.kill()
 			_press=at
 			_from_x=scroll.scroll_horizontal
@@ -276,7 +277,7 @@ func open(stage, shelf: Library) -> void:
 		refresh())
 	var options := _inset_row(content,GUTTER+28)
 	options.add_theme_constant_override("separation",8)
-	var heading:=_label(options,"我的作品",25,"ffe3a4")
+	heading=_label(options,"我的作品",25,"ffe3a4")
 	heading.add_theme_constant_override("outline_size",6)
 	heading.add_theme_color_override("font_outline_color",Ticket.INK)
 	options.add_spacer(false)
@@ -323,6 +324,13 @@ func open(stage, shelf: Library) -> void:
 	cards.alignment=BoxContainer.ALIGNMENT_CENTER
 	cards.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	cards.add_theme_constant_override("separation",GAP)
+	# A short shelf, centered under the actual number of books.
+	scroll.draw.connect(func():
+		if not cards.get_child_count() or not cards.get_child(0) is Volume: return
+		var width:=minf(scroll.size.x-6,cards.get_child_count()*STRIDE+40)
+		var base:=Vector2((scroll.size.x-width)*0.5,(scroll.size.y+cards.get_child(0).size.y)*0.5-4)
+		scroll.draw_rect(Rect2(base,Vector2(width,10)),Ticket.INK)
+		scroll.draw_rect(Rect2(base,Vector2(width,3)),Color("eab772")))
 	scroll.add_child(cards)
 	scroll.get_h_scroll_bar().value_changed.connect(_pages)
 	scroll.get_h_scroll_bar().changed.connect(_pages)
@@ -396,7 +404,9 @@ func _sync_footer() -> void:
 
 func _toggle_search() -> void:
 	filter.visible=not filter.visible
-	if filter.visible: filter.grab_focus()
+	if filter.visible:
+		filter.grab_focus()
+		filter.edit()
 	elif not filter.text.is_empty():
 		filter.clear()
 		scroll.scroll_horizontal=0
@@ -430,6 +440,8 @@ func _populate(staged:=false) -> void:
 		if staged and cards.get_child_count()%3==0:
 			await get_tree().process_frame
 			if leaving: return
+	scroll.queue_redraw()
+	heading.text=("找到 %d 部" if query!="" else "我的作品  ·  %d 部")%cards.get_child_count()
 	_pages.call_deferred()
 	if cards.get_child_count()==0:
 		if query.is_empty() and library.issues.is_empty():
@@ -440,6 +452,12 @@ func _populate(staged:=false) -> void:
 		prompt.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		prompt.add_theme_constant_override("outline_size",7)
 		prompt.add_theme_color_override("font_outline_color",Ticket.INK)
+		if query!="":
+			var reset:=_button(cards,"清空搜索",func():
+				filter.clear()
+				_populate())
+			reset.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+			Marquee.style(reset,"plain",140)
 
 func _first_play() -> void:
 	var plate:=PanelContainer.new()
@@ -462,7 +480,7 @@ func _ask_delete(item: Dictionary) -> void:
 	if item.builtin: return
 	pending_delete = item
 	delete_dialog.dialog_text = "删除《%s》？\n删除后无法撤销，已导出的作品包不受影响。" % item.title
-	delete_dialog.popup_centered(Vector2i(540,190))
+	delete_dialog.popup_centered_clamped(Vector2i(560,224))
 	delete_dialog.get_cancel_button().grab_focus()
 
 func _delete_confirmed() -> void:

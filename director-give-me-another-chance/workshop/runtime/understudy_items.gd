@@ -55,7 +55,7 @@ func plan(part:Dictionary,previous:Dictionary) -> Dictionary:
 		var resolved:=Opening.resolve_for(part,previous,key)
 		result[key]={}
 		for record in resolved.stage.props:
-			if not record.get("personal",false) or record.kind=="Crate": continue
+			if not record.get("personal",false) or not Opening.Registry.lookup(record.kind).one_hand(): continue
 			result[key][record.id]=record
 	return result
 
@@ -71,14 +71,8 @@ func populate(play) -> void:
 		for id in play.opening.get("private_items",{}).get(key,{}):
 			var entry:Dictionary=play.opening.private_items[key][id]
 			if not play.personal.has(id) and entry.owner!=key: continue
-			var prop=preload("res://props/ring.gd").new() if entry.kind=="Ring" else play.stage.props.get_node(entry.kind).duplicate(Node.DUPLICATE_SCRIPTS)
-			prop.name="UnderstudyProp%d"%play._clones.size()
-			play.stage.props.add_child(prop)
-			play._clones.append(prop)
-			prop.reset()
-			prop.position=Vector2(entry.x,entry.y)
+			var prop = play.prop_manager.private_copy(play.stage.props, entry)
 			prop.modulate=GHOST
-			prop.hide()
 			copies[key][id]=prop
 			if entry.owner==key and not play.ensemble.hold(prop,key,int(entry.hand),true):
 				play.opening.warnings.append(entry.name+"：替演开场没有空手")

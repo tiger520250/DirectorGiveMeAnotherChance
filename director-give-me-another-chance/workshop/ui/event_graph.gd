@@ -114,7 +114,7 @@ func _print_tools() -> void:
 	scale_button=_tool(strip,"100%","还原大小",func(): zoom=1.0)
 	scale_button.custom_minimum_size.x=68
 	draw.connect(_sync_zoom)
-	_tool(strip,"＋","放大",func(): zoom=minf(zoom_max,zoom*zoom_step))
+	_tool(strip,"+","放大",func(): zoom=minf(zoom_max,zoom*zoom_step))
 	overview_button=_tool(strip,"全览","查看本场全部段落，再点返回原视野",_toggle_overview)
 	_tool(strip,"整理","自动排列剧情",arrange_nodes)
 
@@ -506,6 +506,10 @@ func frame_event(key: String) -> void:
 	for current in cards.values():
 		bounds = bounds.merge(Rect2(current.position_offset,current.size.max(current.get_combined_minimum_size())))
 	if bounds.size.x*zoom<size.x-36: target.x = bounds.get_center().x*zoom-size.x*0.5
+	else:
+		# Keep the first and last cards inside the opening without wasting a third of it.
+		var margin:=64.0 if size.x<1050 else 28.0
+		target.x=clampf(target.x,bounds.position.x*zoom-margin,bounds.end.x*zoom-size.x+margin)
 	if bounds.size.y*zoom<size.y-76: target.y = bounds.get_center().y*zoom-(size.y+42)*0.5
 	target.y=minf(target.y,card.position_offset.y*zoom-56.0)
 	scroll_offset = target
@@ -536,6 +540,9 @@ func _caption(c: Dictionary, act: Dictionary, cue:Dictionary={}) -> String:
 		if asset.is_empty() and c.kind in ["door","area"]:
 			asset=Schema.find(act.opening.get("doors" if c.kind=="door" else "areas",[]),ref)
 		what += " · "+str(asset.get("name",asset.get("kind","缺少素材")))
+		if c.kind=="detail":
+			var prop := preload("res://props/core/prop_registry.gd").lookup(asset.get("kind",""))
+			if prop and not prop.alternatives.is_empty(): what+=" · "+str(c.get("game",prop.action_label))
 	var actor := Schema.find(book.roles,str(c.get("role","")))
 	return what if actor.is_empty() else actor.name+"  ·  "+what
 
@@ -581,7 +588,7 @@ func show_scene(data: Dictionary, part_id: String, scene: String, chosen: Array)
 		if is_visible_in_tree() and (switched or cue.id not in previous): card.arrive()
 		for i in cue.routes.size():
 			var branch: Dictionary = cue.routes[i]
-			var col := ROSE if branch.when.kind in ["timeout","show_timeout"] else JADE
+			var col := ROSE if branch.to=="@fail" or branch.when.kind in ["timeout","show_timeout"] else JADE
 			var text: String = describe.call(branch.when,act,cue) if describe.is_valid() else _caption(branch.when,act,cue)
 			var prefix: String = {"parallel":"同时 · ","insert":"插入 · "}.get(branch.mode,"")
 			var target: String = EXITS.get(branch.to,locations.get(branch.to,""))

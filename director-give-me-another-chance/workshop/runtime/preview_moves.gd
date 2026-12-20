@@ -37,7 +37,7 @@ func refresh() -> void:
 		picker.add_item("演员 · "+Schema.find(play.book.roles,entry.role).get("name",entry.role))
 		picker.set_item_metadata(picker.item_count-1,[true,entry.role])
 	for item in play.opening.stage.props:
-		if not play.items[item.id].visible: continue
+		if not play.items.has(item.id) or not play.items[item.id].visible: continue
 		picker.add_item("道具 · "+item.name)
 		picker.set_item_metadata(picker.item_count-1,[false,item.id])
 	var focus:String=play.ensemble.manual if play.ensemble.manual!="" else play.role

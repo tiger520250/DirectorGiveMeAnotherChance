@@ -3,9 +3,7 @@ const DetailInk = preload("res://actors/ink.gd")
 
 func _init() -> void:
 	name = "Ring"
-	title = "戒指"
-	weight = 0.1
-	size = Vector2(58,75)
+	definition = load("res://props/functional/ring.tres")
 
 static func jewel(c: CanvasItem, center: Vector2, scale_factor: float) -> void:
 	var ink := Color("161a21")
@@ -25,3 +23,6 @@ func draw_badge(c: Node2D, rect: Rect2) -> void:
 func _draw() -> void:
 	jewel(self,Vector2.ZERO,1)
 	super._draw()
+
+static func paint_prop(c: CanvasItem) -> void:
+	jewel(c,Vector2.ZERO,1.0)
